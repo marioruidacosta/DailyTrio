@@ -18,3 +18,13 @@ export function scoreGlyph(
   const base = Math.max(20, 100 - 20 * r.wrongTries);
   return Math.round(r.hintUsed ? base * 0.7 : base);
 }
+
+/** Bridge: solved 100 (at or under the common-word shortest), 80 for one more link, 60 for two more; x0.7 with hint; gave up 0. */
+export function scoreBridge(
+  r: { status: Status; links: number; shortest: number; hintUsed: boolean },
+): number {
+  if (r.status !== "solved") return 0;
+  const extra = Math.max(0, r.links - r.shortest);
+  const base = Math.max(60, 100 - 20 * extra);
+  return Math.round(r.hintUsed ? base * 0.7 : base);
+}
