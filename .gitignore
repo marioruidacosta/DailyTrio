@@ -1,0 +1,6 @@
+.env*
+node_modules/
+supabase/.temp/
+*.log
+tools/conceptnet/cache/
+.superpowers/
