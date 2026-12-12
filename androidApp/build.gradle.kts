@@ -23,8 +23,9 @@ android {
 
         fun setting(name: String, placeholder: String) =
             (localProperties.getProperty(name) ?: System.getenv(name))?.trim()?.takeIf { it.isNotEmpty() } ?: placeholder
-        buildConfigField("String", "SUPABASE_URL", "\"${setting("SUPABASE_URL", "https://example.invalid")}\"")
-        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${setting("SUPABASE_PUBLISHABLE_KEY", "missing")}\"")
+        fun literal(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+        buildConfigField("String", "SUPABASE_URL", literal(setting("SUPABASE_URL", "https://example.invalid")))
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", literal(setting("SUPABASE_PUBLISHABLE_KEY", "missing")))
     }
 
     compileOptions {
@@ -66,7 +67,10 @@ abstract class CopyWordAssets : DefaultTask() {
         val out = outputDir.get().asFile
         out.deleteRecursively()
         out.mkdirs()
-        sources.files.forEach { it.copyTo(out.resolve(it.name)) }
+        sources.files.forEach {
+            if (!it.isFile) throw GradleException("Missing word list: ${it.absolutePath}")
+            it.copyTo(out.resolve(it.name))
+        }
     }
 }
 

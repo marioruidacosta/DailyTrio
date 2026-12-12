@@ -18,6 +18,11 @@ on:
       - "gradle.properties"
       - "data/**"
       - ".github/workflows/android.yml"
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
