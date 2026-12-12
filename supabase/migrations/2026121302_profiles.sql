@@ -10,6 +10,7 @@ create table profiles (
   photo_path text,
   photo_hidden boolean not null default false,
   username_hidden boolean not null default false,
+  photo_set_at timestamptz,
   created_at timestamptz default now()
 );
 create unique index profiles_username_lower_idx on profiles (lower(username));
@@ -48,7 +49,9 @@ begin
   begin
     insert into profiles (user_id, username, avatar_builtin)
     values (uid, p_username, 1 + floor(random() * 24)::int)
-    on conflict (user_id) do update set username = excluded.username, username_hidden = false
+    on conflict (user_id) do update set username = excluded.username,
+      -- only a real rename (not a case-only change) un-hides an auto-hidden name
+      username_hidden = case when lower(profiles.username) <> lower(excluded.username) then false else profiles.username_hidden end
     returning * into r;
   exception when unique_violation then
     raise exception 'username_taken';
@@ -77,9 +80,16 @@ create function set_avatar_photo() returns profiles
 language plpgsql security definer set search_path = public as $$
 declare
   uid uuid := require_real_user();
+  obj_ts timestamptz;
   r profiles;
 begin
-  update profiles set photo_path = uid::text || '/avatar.jpg', photo_hidden = false
+  select coalesce(updated_at, created_at) into obj_ts from storage.objects
+  where bucket_id = 'avatars' and name = uid::text || '/avatar.jpg';
+  if not found then raise exception 'no_photo'; end if;
+  -- a hidden photo is un-hidden only by an upload newer than the last time this was called
+  update profiles set photo_path = uid::text || '/avatar.jpg',
+    photo_hidden = case when photo_set_at is null or obj_ts > photo_set_at then false else photo_hidden end,
+    photo_set_at = now()
   where user_id = uid returning * into r;
   if not found then raise exception 'no_profile'; end if;
   return r;

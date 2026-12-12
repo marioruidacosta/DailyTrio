@@ -35,16 +35,41 @@ select throws_ok($$select claim_username('xxBadWordxx')$$, 'P0001', 'username_bl
 select lives_ok($$select claim_username('abc_ab')$$, 'short blocked entries (<3) are ignored');
 select lives_ok($$select claim_username('Owl_Brain')$$, 'ana can go back to her old name');
 
-select is((select photo_path from set_avatar_photo()), '11111111-1111-1111-1111-111111111111/avatar.jpg', 'photo path set');
+select throws_ok($$select set_avatar_photo()$$, 'P0001', 'no_photo', 'photo needs an uploaded object');
+
+-- auto-hidden name: same-name and case-only re-claims keep it hidden, a real rename clears it
+reset role;
+update profiles set username_hidden = true where user_id = '11111111-1111-1111-1111-111111111111';
+set local role authenticated;
+select claim_username('Owl_Brain');
+select ok((select username_hidden from my_profile()), 'same-name re-claim keeps the name hidden');
+select claim_username('OWL_BRAIN');
+select ok((select username_hidden from my_profile()), 'case-only re-claim keeps the name hidden');
+select claim_username('Owl_Brain3');
+select ok(not (select username_hidden from my_profile()), 'real rename clears hidden');
+select claim_username('Owl_Brain');
+
 select is((select photo_path from set_avatar_builtin(7)), null, 'builtin clears photo path');
 select is((select avatar_builtin from my_profile()), 7, 'builtin avatar set');
-select throws_ok($$select set_avatar_builtin(25)$$, null, null, 'avatar 25 refused');
-select throws_ok($$select set_avatar_builtin(0)$$, null, null, 'avatar 0 refused');
+select throws_ok($$select set_avatar_builtin(25)$$, 'P0001', 'invalid_avatar', 'avatar 25 refused');
+select throws_ok($$select set_avatar_builtin(0)$$, 'P0001', 'invalid_avatar', 'avatar 0 refused');
 
 -- avatars bucket: own path only
 select lives_ok($$insert into storage.objects (bucket_id, name, owner, owner_id)
   values ('avatars', '11111111-1111-1111-1111-111111111111/avatar.jpg', '11111111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111')$$,
   'ana uploads her own avatar path');
+
+select is((select photo_path from set_avatar_photo()), '11111111-1111-1111-1111-111111111111/avatar.jpg', 'photo path set');
+reset role;
+update profiles set photo_hidden = true where user_id = '11111111-1111-1111-1111-111111111111';
+set local role authenticated;
+select set_avatar_photo();
+select ok((select photo_hidden from my_profile()), 'hidden photo stays hidden on re-call with the same object');
+reset role;
+update storage.objects set updated_at = now() + interval '1 hour' where name = '11111111-1111-1111-1111-111111111111/avatar.jpg';
+set local role authenticated;
+select set_avatar_photo();
+select ok(not (select photo_hidden from my_profile()), 'a newer object un-hides the photo');
 select throws_ok($$insert into storage.objects (bucket_id, name)
   values ('avatars', '22222222-2222-2222-2222-222222222222/avatar.jpg')$$, '42501', null, 'ana cannot write bruno''s path');
 select throws_ok($$insert into storage.objects (bucket_id, name)
