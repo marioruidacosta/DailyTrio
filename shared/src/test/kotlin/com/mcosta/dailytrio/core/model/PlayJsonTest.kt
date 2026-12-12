@@ -6,6 +6,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -74,5 +75,22 @@ class PlayJsonTest {
         val obj = Json.parseToJsonElement(fixture("today.json")).jsonObject
         val extended = JsonObject(obj + ("future" to JsonPrimitive("x"))).toString()
         assertEquals(3, PlayJson.day(extended).puzzles.size)
+    }
+
+    @Test fun `malformed verdicts throw SerializationException`() {
+        val head = """{"attempt":{"status":"playing","practice":false,"score":0,"hintUsed":false}"""
+        for ((action, verdict) in listOf(
+            "rule_test" to """{"item":"x"}""",
+            "rule_test" to """{"item":"x","fits":"yes"}""",
+            "rule_classify" to """{}""",
+            "bridge_link" to """{}""",
+            "bridge_submit" to """{"links":2}""",
+        )) {
+            assertFailsWith<kotlinx.serialization.SerializationException>("$action $verdict") {
+                PlayJson.action("$head,\"verdict\":$verdict}", Kind.BRIDGE, action)
+            }
+        }
+        assertFailsWith<kotlinx.serialization.SerializationException> { PlayJson.action("{}", Kind.BRIDGE, "hint") }
+        assertFailsWith<kotlinx.serialization.SerializationException> { PlayJson.action("[]", Kind.BRIDGE, "hint") }
     }
 }

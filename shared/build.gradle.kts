@@ -17,9 +17,13 @@ kotlin {
 dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.ktor.client.core)
+    runtimeOnly(libs.ktor.client.okhttp)
 
     testImplementation(kotlin("test"))
     testImplementation(libs.junit)
+    testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 tasks.test {

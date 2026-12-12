@@ -1,0 +1,17 @@
+package com.mcosta.dailytrio.core.play
+
+import com.mcosta.dailytrio.core.model.ActionResult
+import com.mcosta.dailytrio.core.model.DayView
+import com.mcosta.dailytrio.core.model.Kind
+
+interface PlayApi {
+    suspend fun today(): DayView
+    suspend fun day(date: String): DayView
+    suspend fun ruleTest(date: String, item: String): ActionResult
+    suspend fun ruleClassify(date: String, answers: List<Boolean>): ActionResult
+    suspend fun glyphSubmit(date: String, tokens: List<String>): ActionResult
+    suspend fun bridgeLink(date: String, from: String, to: String): ActionResult
+    suspend fun bridgeSubmit(date: String, chain: List<String>): ActionResult
+    suspend fun hint(date: String, kind: Kind): ActionResult
+    suspend fun giveUp(date: String, kind: Kind): ActionResult
+}

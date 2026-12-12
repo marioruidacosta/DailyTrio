@@ -158,23 +158,32 @@ object PlayJson {
 
     fun day(text: String): DayView = json.decodeFromString(DayView.serializer(), text)
 
-    /** The reply carries no verdict tag, so the verdict shape follows the request [action]. */
+    /**
+     * The reply carries no verdict tag, so the verdict shape follows the request [action].
+     * Any malformed reply throws [SerializationException].
+     */
     fun action(text: String, kind: Kind, action: String): ActionResult {
-        val o = json.parseToJsonElement(text).jsonObject
-        val attempt = json.decodeFromJsonElement(AttemptView.serializer(), o.getValue("attempt"))
-        val v = o["verdict"]?.jsonObject ?: return ActionResult(attempt, null)
+        val o = json.parseToJsonElement(text) as? JsonObject ?: throw SerializationException("reply is not an object")
+        val attempt = json.decodeFromJsonElement(AttemptView.serializer(), o["attempt"] ?: throw SerializationException("missing attempt"))
+        val v = o["verdict"] as? JsonObject ?: return ActionResult(attempt, null)
         val verdict: Verdict? = when (action) {
-            "rule_test" -> Verdict.RuleTested(v.getValue("item").jsonPrimitive.content, v.getValue("fits").jsonPrimitive.booleanOrNull!!)
-            "rule_classify", "glyph_submit" -> Verdict.Correct(v.getValue("correct").jsonPrimitive.booleanOrNull!!)
-            "bridge_link" -> Verdict.Link(v.getValue("link").jsonPrimitive.content)
+            "rule_test" -> Verdict.RuleTested(v.text("item"), v.bool("fits"))
+            "rule_classify", "glyph_submit" -> Verdict.Correct(v.bool("correct"))
+            "bridge_link" -> Verdict.Link(v.text("link"))
             "bridge_submit" -> Verdict.Chain(
-                ok = v.getValue("ok").jsonPrimitive.booleanOrNull!!,
-                links = v["links"]?.jsonPrimitive?.intOrNull,
-                reason = v["reason"]?.jsonPrimitive?.contentOrNull,
-                at = v["at"]?.jsonPrimitive?.intOrNull,
+                ok = v.bool("ok"),
+                links = (v["links"] as? JsonPrimitive)?.intOrNull,
+                reason = (v["reason"] as? JsonPrimitive)?.contentOrNull,
+                at = (v["at"] as? JsonPrimitive)?.intOrNull,
             )
             else -> null
         }
         return ActionResult(attempt, verdict)
     }
+
+    private fun JsonObject.text(key: String): String =
+        (this[key] as? JsonPrimitive)?.contentOrNull ?: throw SerializationException("missing $key")
+
+    private fun JsonObject.bool(key: String): Boolean =
+        (this[key] as? JsonPrimitive)?.booleanOrNull ?: throw SerializationException("missing $key")
 }
