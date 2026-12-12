@@ -9,3 +9,12 @@ export function scoreSecretRule(
   const base = Math.max(40, 100 - 5 * Math.max(0, r.tests - 3));
   return Math.round(r.hintUsed ? base * 0.7 : base);
 }
+
+/** Glyph: solved 100 minus 20 per wrong try (floor 20), x0.7 with hint; failed or gave up 0. */
+export function scoreGlyph(
+  r: { status: Status; wrongTries: number; hintUsed: boolean },
+): number {
+  if (r.status !== "solved") return 0;
+  const base = Math.max(20, 100 - 20 * r.wrongTries);
+  return Math.round(r.hintUsed ? base * 0.7 : base);
+}

@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { scoreSecretRule } from "./score.ts";
+import { scoreGlyph, scoreSecretRule } from "./score.ts";
 
 Deno.test("scores", () => {
   assertEquals(
@@ -36,6 +36,37 @@ Deno.test("scores", () => {
   );
   assertEquals(
     scoreSecretRule({ status: "playing", tests: 2, hintUsed: false }),
+    0,
+  );
+});
+
+Deno.test("glyph scores", () => {
+  assertEquals(
+    scoreGlyph({ status: "solved", wrongTries: 0, hintUsed: false }),
+    100,
+  );
+  assertEquals(
+    scoreGlyph({ status: "solved", wrongTries: 4, hintUsed: false }),
+    20,
+  );
+  assertEquals(
+    scoreGlyph({ status: "solved", wrongTries: 1, hintUsed: true }),
+    56,
+  );
+  assertEquals(
+    scoreGlyph({ status: "solved", wrongTries: 4, hintUsed: true }),
+    14,
+  );
+  assertEquals(
+    scoreGlyph({ status: "failed", wrongTries: 5, hintUsed: false }),
+    0,
+  );
+  assertEquals(
+    scoreGlyph({ status: "gave_up", wrongTries: 2, hintUsed: false }),
+    0,
+  );
+  assertEquals(
+    scoreGlyph({ status: "playing", wrongTries: 0, hintUsed: false }),
     0,
   );
 });
