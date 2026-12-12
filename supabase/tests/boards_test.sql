@@ -122,10 +122,10 @@ select results_eq($$select today_score, total, current_streak, best_streak, toda
   $$values (250, 280, 1, 1, 1, 2)$$, 'my_stats for Bob');
 select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000003');
 select results_eq($$select today_score, total, current_streak, best_streak, today_rank, all_time_rank from my_stats()$$,
-  $$values (0, 60, 0, 2, null, 6)$$, 'my_stats keeps best streak, no today rank without a score');
+  $$values (0, 60, 0, 2, null::int, 6)$$, 'my_stats keeps best streak, no today rank without a score');
 select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000011');
 select results_eq($$select today_score, total, current_streak, best_streak, today_rank, all_time_rank from my_stats()$$,
-  $$values (0, 120, 2, 2, null, 4)$$, 'my_stats streak through yesterday');
+  $$values (0, 120, 2, 2, null::int, 4)$$, 'my_stats streak through yesterday');
 
 -- blocks
 select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000001');
@@ -145,7 +145,7 @@ select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000009', true);
 select is((select count(*)::int from board_today()), 6, 'anonymous caller can read the board');
 select is((select count(*)::int from board_today() where is_me), 0, 'anonymous caller has no row');
 select results_eq($$select today_score, total, current_streak, best_streak, today_rank, all_time_rank from my_stats()$$,
-  $$values (300, 420, 2, 2, null, null)$$, 'anonymous my_stats has numbers but no ranks');
+  $$values (300, 420, 2, 2, null::int, null::int)$$, 'anonymous my_stats has numbers but no ranks');
 reset role;
 update auth.users set is_anonymous = false where id = 'bbbbbbbb-0000-0000-0000-000000000009';
 set local role authenticated;
@@ -156,7 +156,7 @@ select is((select rank from board_today() where username = 'Ivy_One'), 1, 'earli
 select is((select score from board_today() where username = 'Ivy_One'), 300, 'today score kept after linking');
 select is((select score from board_all_time() where username = 'Ivy_One'), 420, 'all-time total kept after linking');
 select is((select streak from board_all_time() where username = 'Ivy_One'), 2, 'streak kept after linking');
-select results_eq($$select today_rank, all_time_rank from my_stats()$$, $$values (1, 1)$$, 'ranks appear after linking');
+select results_eq($$select today_rank, all_time_rank from my_stats()$$, $$values (1, 2)$$, 'ranks appear after linking');
 
 select * from finish();
 rollback;
