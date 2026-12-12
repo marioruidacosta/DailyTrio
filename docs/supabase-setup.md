@@ -4,7 +4,7 @@ One-time setup of the live Daily Trio backend. Every step that touches an accoun
 
 Who: **Owner** does it in a browser. **Agent** runs it only after the owner says OK.
 
-Never commit or print `SUPABASE_SERVICE_ROLE_KEY`. Set it in the shell only.
+Keep `SUPABASE_SERVICE_ROLE_KEY` only in the git-ignored `.env.local` (or the shell). Never commit or print it.
 
 ## 1. Create the Supabase project (Owner)
 
@@ -12,7 +12,7 @@ Never commit or print `SUPABASE_SERVICE_ROLE_KEY`. Set it in the shell only.
 - The free tier allows two active projects. Libravio already uses one, so this is the second.
 - Save the database password in your password manager.
 - Note the project ref (the `<ref>` in `https://<ref>.supabase.co`), the project URL, the **anon key** (needed for the smoke test) and the service-role key (Project settings, API).
-- In the repo root create the git-ignored file `.env.local` (`.env*` is in `.gitignore`) with two lines, no quotes: `SUPABASE_URL=https://<ref>.supabase.co` and `SUPABASE_SERVICE_ROLE_KEY=<service-role key>`. Steps 6 and 7 load it.
+- In the repo root create the git-ignored file `.env.local` (`.env*` is in `.gitignore`) with two lines, no quotes: `SUPABASE_URL=https://<ref>.supabase.co` and `SUPABASE_SERVICE_ROLE_KEY=<service-role key>`. Save it with LF line endings (VS Code: bottom-right CRLF, click, choose LF), or the key gets a trailing `\r`. Steps 6 and 7 load it.
 
 ## 2. Auth settings (Owner)
 
@@ -50,10 +50,15 @@ Option B (Owner): paste each file into Dashboard, SQL editor, and run it. In ord
 
 The history fix below matters only if you will later use `supabase db push`. CI tests against a local database, so skipping it is valid.
 
-Option A (MCP) wrote history rows with 14-digit timestamp versions. Look first, then rename to the file versions:
+Option A (MCP) wrote history rows with 14-digit timestamp versions. Look first:
 
 ```sql
 select version, name from supabase_migrations.schema_migrations order by version;
+```
+
+Then rename to the file versions:
+
+```sql
 update supabase_migrations.schema_migrations set version = '2026121301' where name = 'core';
 update supabase_migrations.schema_migrations set version = '2026121302' where name = 'profiles';
 update supabase_migrations.schema_migrations set version = '2026121303' where name = 'moderation';
@@ -70,7 +75,7 @@ values ('2026121301','core'),('2026121302','profiles'),('2026121303','moderation
 on conflict do nothing;
 ```
 
-If the schema or table does not exist, skip the history fix. Or, with the owner's OK, run from the repo root: `npx supabase migration repair --status applied 2026121301 2026121302 2026121303 2026121304 --project-ref <ref>`.
+If the schema or table does not exist, skip the history fix.
 
 Then set the photo base URL used by the board functions (Owner, SQL editor):
 
