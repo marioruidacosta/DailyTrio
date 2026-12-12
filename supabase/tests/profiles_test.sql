@@ -66,7 +66,8 @@ set local role authenticated;
 select set_avatar_photo();
 select ok((select photo_hidden from my_profile()), 'hidden photo stays hidden on re-call with the same object');
 reset role;
-update storage.objects set updated_at = now() + interval '1 hour' where name = '11111111-1111-1111-1111-111111111111/avatar.jpg';
+-- storage has an updated_at trigger, so age the last call instead: the object is now newer than photo_set_at
+update profiles set photo_set_at = now() - interval '1 hour' where user_id = '11111111-1111-1111-1111-111111111111';
 set local role authenticated;
 select set_avatar_photo();
 select ok(not (select photo_hidden from my_profile()), 'a newer object un-hides the photo');
