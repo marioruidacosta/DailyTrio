@@ -1228,7 +1228,6 @@ arise
 aristate
 aristocracy
 aristocrat
-aristocratic
 arithmetic
 arity
 arizona
@@ -2389,8 +2388,6 @@ bismuth
 bisque
 bissextile
 bit
-bitched
-bitchy
 bite
 biting
 bitmap
@@ -3483,7 +3480,6 @@ caribbean
 caricature
 carina
 cariole
-carl
 carletonite
 carline
 carlisle
@@ -5816,7 +5812,6 @@ deceitful
 deceive
 deceiver
 deceiving
-decelerate
 decemvir
 decemvirate
 decenary
@@ -7538,7 +7533,6 @@ engineering
 enginery
 england
 english
-englishite
 englishman
 englyn
 engorge
@@ -8279,8 +8273,6 @@ fascinate
 fascinating
 fascination
 fascine
-fascism
-fascist
 fashion
 fashionable
 fashioning
@@ -9460,7 +9452,6 @@ gemstone
 gen
 gender
 genderfluid
-genderfuck
 genderism
 genderqueer
 gene
@@ -9720,7 +9711,6 @@ gobbing
 gobble
 gobbler
 goblin
-gobshite
 god
 goddamned
 goddess
@@ -10214,7 +10204,6 @@ hamstring
 han
 hand
 handbag
-handbags
 handball
 handbill
 handcart
@@ -10721,7 +10710,6 @@ hive
 hmh
 hoar
 hoard
-hoarder
 hoarding
 hoarfrost
 hoarse
@@ -11115,7 +11103,6 @@ ideolatry
 ideological
 ideology
 ides
-idiocy
 idiolect
 idiom
 idiomatic
@@ -12438,7 +12425,6 @@ keyword
 khaki
 khaman
 khamaseen
-khanneshite
 khazaria
 khazi
 khomyakovite
@@ -13415,7 +13401,6 @@ machine
 machinery
 machinist
 macho
-mackerel
 mackinaw
 mackinawite
 macon
@@ -14808,8 +14793,6 @@ navigator
 navvy
 navy
 nay
-nazi
-nazism
 neap
 neapolitan
 near
@@ -14966,8 +14949,6 @@ niece
 niflheim
 niger
 nigeria
-niggard
-niggardly
 niggle
 nigh
 night
@@ -17038,9 +17019,6 @@ porch
 porcupine
 pore
 pork
-pornocracy
-pornographic
-pornotrope
 porotype
 porous
 porphyrin
@@ -18716,10 +18694,6 @@ retain
 retainer
 retake
 retaliation
-retard
-retardation
-retarded
-retarder
 retention
 retentive
 rethe
@@ -20032,11 +20006,6 @@ shirozulite
 shirt
 shirts
 shirttail
-shitcan
-shite
-shithouse
-shittah
-shitting
 shiva
 shivaree
 shive
@@ -22791,7 +22760,6 @@ tossy
 tot
 total
 totalism
-totalitarian
 totality
 totalizator
 totally
@@ -23709,7 +23677,6 @@ unwarranted
 unwary
 unwashed
 unwavering
-unwed
 unwell
 unwholesome
 unwieldy
@@ -24318,7 +24285,6 @@ wandering
 wandwork
 wane
 wang
-wanker
 want
 wanted
 wanting
@@ -24633,8 +24599,6 @@ wholly
 whoop
 whopper
 whopping
-whorehouse
-whoreson
 whorl
 why
 wicca

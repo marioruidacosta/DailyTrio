@@ -29,16 +29,28 @@ export function parseAssertionLine(line: string): [string, string] | null {
   return [a, b];
 }
 
+/**
+ * Two lists keep offensive words out of the data:
+ * - `blocked` (data/blocked-words.txt, LDNOOBW) matches whole words only. Many entries are short
+ *   or ordinary in other senses, so a substring match would drop innocent words (glass, title).
+ * - `strong` (data/strong-substrings.txt) are strong slurs and profanity that are never innocent
+ *   inside another word, so any word containing one is dropped (genderfuck, gobshite, whorehouse).
+ *   Keep that list free of substrings of ordinary words ("rape" is in grape, "rapist" in therapist).
+ */
+export function isBlocked(word: string, blocked: ReadonlySet<string>, strong: readonly string[]): boolean {
+  return blocked.has(word) || strong.some((s) => word.includes(s));
+}
+
 /** Accumulates unique undirected links without holding the raw input. */
 export class GraphBuilder {
   private edges = new Set<string>();
-  constructor(private blocked: Set<string>) {}
+  constructor(private blocked: Set<string>, private strong: readonly string[] = []) {}
 
   add(line: string): void {
     const p = parseAssertionLine(line);
     if (!p) return;
     const [a, b] = p[0] < p[1] ? p : [p[1], p[0]];
-    if (this.blocked.has(a) || this.blocked.has(b)) return;
+    if (isBlocked(a, this.blocked, this.strong) || isBlocked(b, this.blocked, this.strong)) return;
     this.edges.add(a + "\t" + b);
   }
 
@@ -62,18 +74,19 @@ export class GraphBuilder {
   }
 }
 
-export function buildGraph(lines: Iterable<string>, blocked: Set<string>) {
-  const g = new GraphBuilder(blocked);
+export function buildGraph(lines: Iterable<string>, blocked: Set<string>, strong: readonly string[] = []) {
+  const g = new GraphBuilder(blocked, strong);
   for (const l of lines) g.add(l);
   return g.build();
 }
 
 async function main() {
   const cache = "tools/conceptnet/cache/assertions.csv.gz";
-  const blocked = new Set(
-    (await Deno.readTextFile("data/blocked-words.txt")).split("\n").map((s) => s.trim().toLowerCase()).filter(Boolean),
-  );
-  const g = new GraphBuilder(blocked);
+  const readList = async (path: string) =>
+    (await Deno.readTextFile(path)).split("\n").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const blocked = new Set(await readList("data/blocked-words.txt"));
+  const strong = await readList("data/strong-substrings.txt");
+  const g = new GraphBuilder(blocked, strong);
   const file = await Deno.open(cache);
   const lines = file.readable
     .pipeThrough(new DecompressionStream("gzip"))

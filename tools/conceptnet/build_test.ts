@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { buildGraph, parseAssertionLine } from "./build.ts";
+import { buildGraph, isBlocked, parseAssertionLine } from "./build.ts";
 
 const line = (rel: string, a: string, b: string, w = 1) =>
   `/a/[${rel}/,${a}/,${b}/]\t${rel}\t${a}\t${b}\t{"weight": ${w}, "surfaceText": "x"}`;
@@ -55,4 +55,29 @@ Deno.test("buildGraph removes blocked words and cascades pruning; dedupes", () =
   assertEquals(g, { words: [], links: [] });
   const g2 = buildGraph(lines, new Set());
   assertEquals(g2.links.length, 36);
+});
+
+Deno.test("isBlocked: exact list by whole word, strong list by substring", () => {
+  const blocked = new Set(["ass", "bastard"]);
+  const strong = ["fuck", "shit"];
+  assertEquals(isBlocked("ass", blocked, strong), true);
+  assertEquals(isBlocked("glass", blocked, strong), false);
+  assertEquals(isBlocked("bass", blocked, strong), false);
+  assertEquals(isBlocked("genderfuck", blocked, strong), true);
+  assertEquals(isBlocked("shithouse", blocked, strong), true);
+  assertEquals(isBlocked("ocean", blocked, strong), false);
+});
+
+Deno.test("buildGraph drops words containing a strong substring", () => {
+  const names = ["alpha", "bravo", "cobra", "delta", "eagle", "fjord", "grape", "hotel", "igloo"];
+  const lines: string[] = [];
+  for (let i = 0; i < 9; i++) {
+    for (let j = i + 1; j < 9; j++) {
+      lines.push(line("/r/RelatedTo", `/c/en/${names[i]}`, `/c/en/${names[j]}`));
+    }
+  }
+  // "grape" must survive: the strong list holds no substring of it
+  assertEquals(buildGraph(lines, new Set(), ["shit"]).words, names);
+  // blocking "igloo" through a substring prunes the rest to degree 7
+  assertEquals(buildGraph(lines, new Set(), ["glo"]).words, []);
 });

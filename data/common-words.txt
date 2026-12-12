@@ -1428,7 +1428,6 @@ careless
 caretaker
 cargo
 caribbean
-carl
 carlisle
 carlton
 carnage
@@ -3525,8 +3524,6 @@ fart
 farther
 fascinating
 fascination
-fascism
-fascist
 fashion
 fashionable
 fast
@@ -6183,7 +6180,6 @@ navigation
 navigator
 navy
 nay
-nazi
 near
 nearby
 nearly
@@ -7836,8 +7832,6 @@ retail
 retailer
 retain
 retaliation
-retard
-retarded
 retention
 retina
 retire
@@ -8383,8 +8377,6 @@ shire
 shirley
 shirt
 shirts
-shite
-shitting
 shiva
 shock
 shocked
