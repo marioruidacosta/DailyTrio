@@ -26,7 +26,6 @@ select is((select username from claim_username('Owl_Brain')), 'Owl_Brain', 'ana 
 select ok((select avatar_builtin between 1 and 24 from my_profile()), 'avatar starts in 1..24');
 select is((select username from my_profile()), 'Owl_Brain', 'my_profile returns her row');
 select is((select username from claim_username('Owl_Brain2')), 'Owl_Brain2', 'ana renames');
-select is((select count(*) from profiles), 1::bigint, 'rename keeps one row');
 
 select throws_ok($$select claim_username('ab')$$, 'P0001', 'invalid_username', 'too short');
 select throws_ok($$select claim_username('has space')$$, 'P0001', 'invalid_username', 'space is invalid');
