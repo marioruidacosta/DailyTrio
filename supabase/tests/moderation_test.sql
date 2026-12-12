@@ -107,8 +107,8 @@ select set_avatar_photo();
 reset role;
 select ok((select photo_hidden from profiles where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'), 'old object keeps photo hidden');
 select is((select count(*)::int from reports where target = 'aaaaaaaa-0000-0000-0000-000000000001' and what = 'photo'), 4, 'old object keeps photo reports');
-update storage.objects set updated_at = now() + interval '1 minute'
-  where bucket_id = 'avatars' and name = 'aaaaaaaa-0000-0000-0000-000000000001/avatar.jpg';
+-- age the last call so the object (1 hour old) is newer than photo_set_at
+update profiles set photo_set_at = now() - interval '2 hours' where user_id = 'aaaaaaaa-0000-0000-0000-000000000001';
 set local role authenticated;
 select set_avatar_photo();
 reset role;
