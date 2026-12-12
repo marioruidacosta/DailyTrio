@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import type { Kind } from "./types.ts";
 
 /** Seeded PRNG returning floats in [0,1). */
@@ -12,15 +13,31 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-/** FNV-1a 32-bit hash of `${date}|${kind}|${salt ?? 0}`. */
-export function seedFor(date: string, kind: Kind, salt?: number): number {
-  const s = `${date}|${kind}|${salt ?? 0}`;
-  let h = 0x811c9dc5;
-  for (const byte of new TextEncoder().encode(s)) {
-    h ^= byte;
-    h = Math.imul(h, 0x01000193) >>> 0;
+export const MIN_SEED_KEY_LENGTH = 32;
+
+/**
+ * 32-bit seed for one puzzle: the first 4 bytes (big-endian) of
+ * HMAC-SHA256(key, `${date}|${kind}|${salt}`).
+ *
+ * The key is the secret PUZZLE_SEED_KEY. Without it, the public repo and data
+ * would let anyone compute every future puzzle. A keyed cryptographic hash
+ * (not FNV with the key mixed in) is used because FNV folds any key into a
+ * 32-bit state, which one published puzzle would give away by brute force.
+ */
+export function seedFor(
+  key: string,
+  date: string,
+  kind: Kind,
+  salt = 0,
+): number {
+  if (typeof key !== "string" || key.length < MIN_SEED_KEY_LENGTH) {
+    throw new Error(
+      `seed key must be at least ${MIN_SEED_KEY_LENGTH} characters`,
+    );
   }
-  return h >>> 0;
+  const mac = createHmac("sha256", key).update(`${date}|${kind}|${salt}`)
+    .digest();
+  return mac.readUInt32BE(0);
 }
 
 export function pick<T>(rng: () => number, items: readonly T[]): T {

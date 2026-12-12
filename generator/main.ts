@@ -3,6 +3,7 @@ import { loadGraph, type MemoryGraph } from "../supabase/functions/_shared/engin
 import { generateBridge } from "../supabase/functions/_shared/engine/bridge/generate.ts";
 import { todayUtc } from "../supabase/functions/_shared/engine/day.ts";
 import { generateGlyph } from "../supabase/functions/_shared/engine/glyph/generate.ts";
+import { MIN_SEED_KEY_LENGTH } from "../supabase/functions/_shared/engine/rng.ts";
 import { generateSecretRule } from "../supabase/functions/_shared/engine/secret_rule/generate.ts";
 import type { GeneratedPuzzle } from "../supabase/functions/_shared/engine/types.ts";
 
@@ -19,15 +20,32 @@ function addDays(date: string, n: number): string {
 }
 
 /**
+ * The secret seed key from the environment. Throws with a clear message when it
+ * is missing or shorter than MIN_SEED_KEY_LENGTH characters.
+ */
+export function readSeedKey(get: (name: string) => string | undefined): string {
+  const key = get("PUZZLE_SEED_KEY");
+  if (!key || key.length < MIN_SEED_KEY_LENGTH) {
+    throw new Error(
+      `PUZZLE_SEED_KEY must be set to a secret of at least ${MIN_SEED_KEY_LENGTH} characters ` +
+        "(see docs/supabase-setup.md); without it future puzzles could be computed from the public repo",
+    );
+  }
+  return key;
+}
+
+/**
  * Generates every missing puzzle from `today` to `today + days` inclusive.
- * Secret Rule items come from the common words of `graph`. Any generator
- * error propagates before anything is inserted, so a bad day fails the run.
+ * Secret Rule items come from the common words of `graph`. `key` is the secret
+ * seed key. Any generator error propagates before anything is inserted, so a
+ * bad day fails the run.
  */
 export async function generateRange(
   today: string,
   days: number,
   sink: PuzzleSink,
   graph: MemoryGraph,
+  key: string,
 ): Promise<number> {
   const words = [...graph.common].sort();
   const last = addDays(today, days);
@@ -36,9 +54,9 @@ export async function generateRange(
   for (let i = 0; i <= days; i++) {
     const date = addDays(today, i);
     const makers: [string, () => GeneratedPuzzle<unknown, unknown>][] = [
-      ["secret_rule", () => generateSecretRule(date, words)],
-      ["glyph", () => generateGlyph(date)],
-      ["bridge", () => generateBridge(date, graph)],
+      ["secret_rule", () => generateSecretRule(date, words, key)],
+      ["glyph", () => generateGlyph(date, key)],
+      ["bridge", () => generateBridge(date, graph, key)],
     ];
     for (const [kind, make] of makers) {
       if (have.has(`${date}|${kind}`)) continue;
@@ -81,8 +99,15 @@ async function main(): Promise<number> {
     console.error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set");
     return 1;
   }
+  let seedKey: string;
+  try {
+    seedKey = readSeedKey((name) => Deno.env.get(name));
+  } catch (e) {
+    console.error((e as Error).message);
+    return 1;
+  }
   const graph = await loadGraph("data");
-  const n = await generateRange(todayUtc(new Date()), 21, supabaseSink(url, key), graph);
+  const n = await generateRange(todayUtc(new Date()), 21, supabaseSink(url, key), graph, seedKey);
   console.log(`inserted ${n} puzzles`);
   return 0;
 }

@@ -1,6 +1,7 @@
 import { assert, assertEquals, assertFalse } from "@std/assert";
 import { difficultyFor } from "../day.ts";
 import { generateSecretRule } from "./generate.ts";
+import { TEST_SEED_KEY as K } from "../testing.ts";
 import { RULES } from "./rules.ts";
 
 const WORDS = [
@@ -75,8 +76,8 @@ function tierOf(id: string) {
 }
 
 Deno.test("generation is deterministic and well-formed", () => {
-  const a = generateSecretRule("2026-12-14", WORDS);
-  const b = generateSecretRule("2026-12-14", WORDS);
+  const a = generateSecretRule("2026-12-14", WORDS, K);
+  const b = generateSecretRule("2026-12-14", WORDS, K);
   assertEquals(a, b);
   assertEquals(a.kind, "secret_rule");
   assertEquals(a.public.examples.length, 3);
@@ -98,7 +99,7 @@ Deno.test("every day for a year: tier, examples and answers are consistent", () 
       0,
       10,
     );
-    const g = generateSecretRule(date, WORDS);
+    const g = generateSecretRule(date, WORDS, K);
     const r = rule(g.secret.ruleId);
     assertEquals(g.difficulty, difficultyFor(date));
     assertEquals(r.tier, tierFor(g.difficulty), date);
@@ -127,7 +128,7 @@ Deno.test("public part never names the rule", () => {
       0,
       10,
     );
-    const g = generateSecretRule(date, WORDS);
+    const g = generateSecretRule(date, WORDS, K);
     assertFalse(JSON.stringify(g.public).includes(g.secret.ruleId));
     assertFalse("answers" in g.public);
   }
@@ -139,7 +140,7 @@ Deno.test("tiny vocabulary falls back to number rules, never loops", () => {
       0,
       10,
     );
-    const g = generateSecretRule(date, ["cat", "dog"]);
+    const g = generateSecretRule(date, ["cat", "dog"], K);
     assertEquals(g.public.domain, "number");
   }
 });

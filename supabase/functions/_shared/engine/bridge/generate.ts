@@ -20,10 +20,11 @@ const MAX_CANDIDATES = 5000;
 export function generateBridge(
   date: string,
   g: MemoryGraph,
+  key: string,
 ): GeneratedPuzzle<BridgePublic, BridgeSecret> {
   const difficulty = difficultyFor(date);
   const want = difficulty <= 3 ? 2 : 3;
-  const rng = mulberry32(seedFor(date, "bridge"));
+  const rng = mulberry32(seedFor(key, date, "bridge"));
   const eligible = (w: string) =>
     g.common.has(w) && g.neighbours(w).length >= MIN_DEGREE;
   const pool = g.words().filter(eligible);

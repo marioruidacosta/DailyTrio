@@ -23,9 +23,10 @@ function poolFor(rule: Rule, words: readonly string[]): string[] {
 export function generateSecretRule(
   date: string,
   words: readonly string[],
+  key: string,
 ): GeneratedPuzzle<SecretRulePublic, SecretRuleSecret> {
   const difficulty = difficultyFor(date);
-  const rng = mulberry32(seedFor(date, "secret_rule"));
+  const rng = mulberry32(seedFor(key, date, "secret_rule"));
   const candidates = shuffle(
     rng,
     RULES.filter((r) => r.tier === tierFor(difficulty)),

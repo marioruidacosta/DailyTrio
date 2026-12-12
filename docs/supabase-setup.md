@@ -4,7 +4,7 @@ One-time setup of the live Daily Trio backend. Every step that touches an accoun
 
 Who: **Owner** does it in a browser. **Agent** runs it only after the owner says OK.
 
-Keep `SUPABASE_SERVICE_ROLE_KEY` only in the git-ignored `.env.local` (or the shell). Never commit or print it.
+Keep `SUPABASE_SERVICE_ROLE_KEY` and `PUZZLE_SEED_KEY` only in the git-ignored `.env.local` (or the shell) and in GitHub secrets. Never commit or print them.
 
 ## 1. Create the Supabase project (Owner)
 
@@ -13,6 +13,11 @@ Keep `SUPABASE_SERVICE_ROLE_KEY` only in the git-ignored `.env.local` (or the sh
 - Save the database password in your password manager.
 - Note the project ref (the `<ref>` in `https://<ref>.supabase.co`), the project URL, the **anon key** (needed for the smoke test) and the service-role key (Project settings, API).
 - In the repo root create the git-ignored file `.env.local` (`.env*` is in `.gitignore`) with two lines, no quotes: `SUPABASE_URL=https://<ref>.supabase.co` and `SUPABASE_SERVICE_ROLE_KEY=<service-role key>`. Save it with LF line endings (VS Code: bottom-right CRLF, click, choose LF), or the key gets a trailing `\r`. Steps 6 and 7 load it.
+- Add the puzzle seed key as a third line, without showing it on screen (Git Bash, repo root):
+  ```
+  echo "PUZZLE_SEED_KEY=$(openssl rand -hex 32)" >> .env.local
+  ```
+  (Without openssl: `deno eval "console.log(Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join(''))"` and paste the output after `PUZZLE_SEED_KEY=`.) The generator refuses to run without a key of at least 32 characters. The key is mixed into every puzzle's random seed; the code and word data are public, so without a secret key anyone could compute every future puzzle and its answer. Never commit it. Save it in your password manager too. Losing it only means past puzzles can no longer be re-derived from code; they are stored in the database, so nothing breaks. Changing it changes only puzzles not yet generated.
 
 ## 2. Auth settings (Owner)
 
@@ -131,7 +136,7 @@ deno task generate
 
 **After the merge**:
 
-1. Owner: GitHub repo, Settings, Secrets and variables, Actions, add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+1. Owner: GitHub repo, Settings, Secrets and variables, Actions, add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `PUZZLE_SEED_KEY` (the same value as in `.env.local`).
 2. Run the `generate` workflow once by hand (Actions, generate, Run workflow). It then runs daily at 03:00 UTC and makes a keepalive commit on the 1st of each month.
 
 Check (SQL editor):
@@ -173,6 +178,7 @@ From a Deno script in the scratchpad, not in the repo, using the anon key and `@
 - **TLS or certificate errors (Deno, curl, Node):** corporate proxy. Deno: `DENO_TLS_CA_STORE=system`. curl: `--ssl-no-revoke`.
 - **`supabase db push` wants to re-apply migrations:** the history rows still carry timestamps. Redo the rename in step 4.
 - **Loader says `SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set`:** the variables are not exported in this shell.
+- **Generator says `PUZZLE_SEED_KEY must be set`:** the key is missing from `.env.local` (step 1) or the GitHub secrets (step 7), or is shorter than 32 characters.
 - **Generator makes fewer than 66 puzzles:** run `deno task generate` again; it only fills what is missing. The generator reads `data/` from disk, so the loaders are not the cause; read its error output.
 - **Sign-in code never arrives:** check the Brevo sender is verified and the SMTP key is right; check Brevo's logs and the spam folder.
 - **Photo URLs lack the host:** `app.supabase_url` is not set (step 4).

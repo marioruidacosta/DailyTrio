@@ -2,6 +2,7 @@ import { assert, assertEquals, assertFalse } from "@std/assert";
 import { difficultyFor } from "../day.ts";
 import { connected, edgeCount } from "./glyphs.ts";
 import { generateGlyph } from "./generate.ts";
+import { TEST_SEED_KEY as K } from "../testing.ts";
 import { decodable, solveGlyph } from "./solve.ts";
 import { ADJECTIVES, NOT } from "./words.ts";
 
@@ -16,14 +17,14 @@ function days(start: string, count: number, step = 1): string[] {
 
 Deno.test("200 consecutive days generate and are decodable", () => {
   for (const d of days("2027-01-04", 200)) {
-    const p = generateGlyph(d);
+    const p = generateGlyph(d, K);
     assert(decodable(p.public), d);
   }
 });
 
 Deno.test("200 days: the solver's translation is the answer and the puzzle is well-formed", () => {
   for (const d of days("2027-01-04", 200)) {
-    const p = generateGlyph(d);
+    const p = generateGlyph(d, K);
     const { examples, target, tiles } = p.public;
     assertEquals(p.kind, "glyph");
     assertEquals(p.date, d);
@@ -67,7 +68,7 @@ Deno.test("200 days: the solver's translation is the answer and the puzzle is we
 
 Deno.test("difficulty sets order, adjectives and negation", () => {
   for (const d of days("2027-01-04", 140)) {
-    const p = generateGlyph(d);
+    const p = generateGlyph(d, K);
     const words = [
       ...p.public.examples.flatMap((e) => e.english),
       ...p.secret.answer,
@@ -84,17 +85,17 @@ Deno.test("difficulty sets order, adjectives and negation", () => {
     if (p.difficulty <= 4) assertFalse(hasNot, d);
   }
   const orders = new Set(
-    days("2027-01-06", 60, 7).map((d) => generateGlyph(d).secret.order),
+    days("2027-01-06", 60, 7).map((d) => generateGlyph(d, K).secret.order),
   );
   assertEquals(orders.size, 6);
 });
 
 Deno.test("generation is deterministic", () => {
-  assertEquals(generateGlyph("2027-03-07"), generateGlyph("2027-03-07"));
+  assertEquals(generateGlyph("2027-03-07", K), generateGlyph("2027-03-07", K));
 });
 
 Deno.test("Monday is plain SVO with three words", () => {
-  const p = generateGlyph("2026-12-14");
+  const p = generateGlyph("2026-12-14", K);
   assertEquals(p.difficulty, 1);
   assertEquals(p.secret.order, "SVO");
   assertEquals(p.secret.answer.length, 3);
@@ -103,14 +104,14 @@ Deno.test("Monday is plain SVO with three words", () => {
 Deno.test("Sunday can use negation", () => {
   assert(
     days("2027-01-10", 30, 7).some((d) =>
-      generateGlyph(d).secret.answer.includes("not")
+      generateGlyph(d, K).secret.answer.includes("not")
     ),
   );
 });
 
 Deno.test("tiles contain the answer and no secret fields leak", () => {
   for (const d of days("2027-01-04", 14)) {
-    const p = generateGlyph(d);
+    const p = generateGlyph(d, K);
     for (const w of p.secret.answer) assert(p.public.tiles.includes(w));
     assertEquals(Object.keys(p.public).sort(), ["examples", "target", "tiles"]);
     assertFalse("dictionary" in p.public);

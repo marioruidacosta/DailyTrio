@@ -17,6 +17,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PUZZLE_SEED_KEY: ${{ secrets.PUZZLE_SEED_KEY }}
       # A commit on the 1st of each month keeps GitHub from disabling the schedule after 60 quiet days.
       - name: Keepalive commit
         if: ${{ success() }}

@@ -147,10 +147,11 @@ function attempt(
 /** Four examples and a target; retries with the next salt until decodable. */
 export function generateGlyph(
   date: string,
+  key: string,
 ): GeneratedPuzzle<GlyphPublic, GlyphSecret> {
   const difficulty = difficultyFor(date);
   for (let salt = 0; salt < MAX_GENERATION_TRIES; salt++) {
-    const rng = mulberry32(seedFor(date, "glyph", salt));
+    const rng = mulberry32(seedFor(key, date, "glyph", salt));
     const p = attempt(rng, date, difficulty);
     if (p !== null && decodable(p.public)) return p;
   }

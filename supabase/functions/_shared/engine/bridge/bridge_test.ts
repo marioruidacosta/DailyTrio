@@ -3,6 +3,7 @@ import { difficultyFor } from "../day.ts";
 import { scoreBridge } from "../score.ts";
 import { loadGraph, MemoryGraph } from "./graph.ts";
 import { generateBridge } from "./generate.ts";
+import { TEST_SEED_KEY as K } from "../testing.ts";
 import {
   bridgeHint,
   type BridgePublic,
@@ -186,7 +187,7 @@ Deno.test("big graph: loaded with common words", () => {
 
 Deno.test("60 days generate: common, bounded difficulty, deterministic", () => {
   for (const d of days("2026-12-14", 60)) {
-    const p = generateBridge(d, big);
+    const p = generateBridge(d, big, K);
     const { start, target } = p.public;
     assertEquals(p.kind, "bridge");
     assertEquals(p.date, d);
@@ -202,19 +203,19 @@ Deno.test("60 days generate: common, bounded difficulty, deterministic", () => {
     assert(big.neighbours(start).length >= 10, d);
     assert(big.neighbours(target).length >= 10, d);
     assertFalse(big.hasLinkSync(start, target), d);
-    assertEquals(generateBridge(d, big), p);
+    assertEquals(generateBridge(d, big, K), p);
   }
 });
 
 Deno.test("Monday pair is 2 links apart and not adjacent", () => {
-  const p = generateBridge("2026-12-14", big);
+  const p = generateBridge("2026-12-14", big, K);
   assertEquals(p.secret.shortest, 2);
 });
 
 Deno.test("generation errors clearly when no pair exists", () => {
   let threw = false;
   try {
-    generateBridge("2026-12-14", g);
+    generateBridge("2026-12-14", g, K);
   } catch (e) {
     threw = true;
     assert((e as Error).message.includes("bridge"));
