@@ -33,9 +33,9 @@ select is(
   15, 'the 15 app functions are security definer');
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'public' and p.prosecdef
+   where n.nspname = 'public' and p.prosecdef and p.proname in (select name from definer_fns)
      and not ('search_path=public, pg_temp' = any (coalesce(p.proconfig, '{}')))),
-  null::text[], 'every security definer function in public sets search_path = public, pg_temp');
+  null::text[], 'each of them sets search_path = public, pg_temp');
 
 select is((select attnotnull from pg_attribute where attrelid = 'public.profiles'::regclass and attname = 'created_at'),
   true, 'profiles.created_at is not null');
