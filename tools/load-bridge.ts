@@ -1,14 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-
-async function readText(path: string, gz: boolean): Promise<string> {
-  if (!gz) return await Deno.readTextFile(path);
-  const file = await Deno.open(path);
-  const stream = file.readable.pipeThrough(new DecompressionStream("gzip"))
-    .pipeThrough(new TextDecoderStream());
-  let text = "";
-  for await (const chunk of stream) text += chunk;
-  return text;
-}
+import { parseLinkLines, readText } from "../supabase/functions/_shared/engine/bridge/graph.ts";
 
 export const BATCH = 1000;
 
@@ -23,14 +14,10 @@ export function batches<T>(items: readonly T[], size = BATCH): T[][] {
   return out;
 }
 
-/** "a\tb" lines to pairs with a < b; blank lines and self links dropped. */
+/** "a\tb" lines to pairs with a < b; blank, tab-less and self links dropped. */
 export function parseLinks(text: string): [string, string][] {
   const out: [string, string][] = [];
-  for (const line of text.split("\n")) {
-    if (line === "") continue;
-    const tab = line.indexOf("\t");
-    const x = line.slice(0, tab);
-    const y = line.slice(tab + 1).trimEnd();
+  for (const [x, y] of parseLinkLines(text)) {
     if (x === y) continue;
     out.push(x < y ? [x, y] : [y, x]);
   }
@@ -67,16 +54,26 @@ function restSink(url: string, key: string): BridgeSink {
   };
 }
 
-if (import.meta.main) {
+async function main(): Promise<number> {
   const url = Deno.env.get("SUPABASE_URL");
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !key) {
     console.error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set");
-    Deno.exit(1);
+    return 1;
   }
   const words = (await readText("data/bridge/words.txt", false)).split("\n")
     .map((w) => w.trim()).filter((w) => w !== "");
   const links = parseLinks(await readText("data/bridge/links.tsv.gz", true));
   await loadBridge(restSink(url, key), words, links);
   console.log(`loaded ${words.length} words, ${links.length} links`);
+  return 0;
+}
+
+if (import.meta.main) {
+  try {
+    Deno.exit(await main());
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    Deno.exit(1);
+  }
 }

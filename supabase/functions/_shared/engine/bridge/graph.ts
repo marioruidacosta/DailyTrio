@@ -42,8 +42,18 @@ export class MemoryGraph implements LinkSource {
     return this.adj.has(w);
   }
 
+  /** Binary search: neighbour lists are sorted. */
   hasLinkSync(a: string, b: string): boolean {
-    return this.neighbours(a).includes(b);
+    const list = this.neighbours(a);
+    let lo = 0;
+    let hi = list.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (list[mid] === b) return true;
+      if (list[mid] < b) lo = mid + 1;
+      else hi = mid - 1;
+    }
+    return false;
   }
 
   isWord(w: string): Promise<boolean> {
@@ -120,7 +130,8 @@ export class MemoryGraph implements LinkSource {
   }
 }
 
-async function readText(path: string, gz: boolean): Promise<string> {
+/** A text file, gunzipped when `gz`. */
+export async function readText(path: string, gz: boolean): Promise<string> {
   if (!gz) return await Deno.readTextFile(path);
   const file = await Deno.open(path);
   const stream = file.readable.pipeThrough(new DecompressionStream("gzip"))
@@ -130,20 +141,27 @@ async function readText(path: string, gz: boolean): Promise<string> {
   return text;
 }
 
+/** "a\tb" lines to pairs, trimmed; blank, tab-less and half-empty lines are skipped. */
+export function parseLinkLines(text: string): [string, string][] {
+  const out: [string, string][] = [];
+  for (const line of text.split("\n")) {
+    const tab = line.indexOf("\t");
+    if (tab < 0) continue;
+    const a = line.slice(0, tab).trim();
+    const b = line.slice(tab + 1).trim();
+    if (a !== "" && b !== "") out.push([a, b]);
+  }
+  return out;
+}
+
 /** Reads `${dataDir}/bridge/links.tsv.gz` and `${dataDir}/common-words.txt`. */
 export async function loadGraph(dataDir: string): Promise<MemoryGraph> {
   const [linksText, commonText] = await Promise.all([
     readText(`${dataDir}/bridge/links.tsv.gz`, true),
     readText(`${dataDir}/common-words.txt`, false),
   ]);
-  const links: [string, string][] = [];
-  for (const line of linksText.split("\n")) {
-    if (line === "") continue;
-    const tab = line.indexOf("\t");
-    links.push([line.slice(0, tab), line.slice(tab + 1).trimEnd()]);
-  }
-  const common = commonText.split("\n").map((w) => w.trim()).filter((w) =>
-    w !== ""
-  );
+  const links = parseLinkLines(linksText);
+  const common = commonText.split("\n").map((w) => w.trim().toLowerCase())
+    .filter((w) => w !== "");
   return new MemoryGraph(links, common);
 }

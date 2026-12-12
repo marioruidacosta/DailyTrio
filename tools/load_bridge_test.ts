@@ -8,6 +8,7 @@ Deno.test("batches splits in order, last one short", () => {
 
 Deno.test("parseLinks orders each pair a<b, drops blanks and self links", () => {
   assertEquals(parseLinks("b\ta\nc\td\n\nx\tx\n"), [["a", "b"], ["c", "d"]]);
+  assertEquals(parseLinks("notab\ne\tf\r\n\tg\n"), [["e", "f"]]);
 });
 
 Deno.test("loadBridge writes words before links, 1000 per request", async () => {

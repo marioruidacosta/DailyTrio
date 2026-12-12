@@ -1,7 +1,7 @@
-import { assert, assertEquals, assertFalse } from "@std/assert";
+import { assert, assertEquals, assertFalse, assertThrows } from "@std/assert";
 import { difficultyFor } from "../day.ts";
 import { scoreBridge } from "../score.ts";
-import { loadGraph, MemoryGraph } from "./graph.ts";
+import { loadGraph, MemoryGraph, parseLinkLines } from "./graph.ts";
 import { generateBridge } from "./generate.ts";
 import { TEST_SEED_KEY as K } from "../testing.ts";
 import {
@@ -119,13 +119,13 @@ Deno.test("repeated word", async () => {
 Deno.test("target used mid-chain", async () =>
   assertEquals(
     await judgeChain(g, pub, ["ocean", "piano", "hand", "piano"]),
-    { ok: false, reason: "repeated_word" },
+    { ok: false, reason: "repeated_word", at: 3 },
   ));
 
 Deno.test("start used mid-chain", async () =>
   assertEquals(
     await judgeChain(g, pub, ["ocean", "wave", "ocean", "water", "piano"]),
-    { ok: false, reason: "repeated_word" },
+    { ok: false, reason: "repeated_word", at: 2 },
   ));
 
 Deno.test("unknown word in chain", async () =>
@@ -221,4 +221,50 @@ Deno.test("generation errors clearly when no pair exists", () => {
     assert((e as Error).message.includes("bridge"));
   }
   assert(threw);
+});
+
+Deno.test("unknown word is reported before a repeated one; repeats carry at", async () => {
+  assertEquals(
+    await judgeChain(g, pub, ["ocean", "wave", "wave", "zzz", "piano"]),
+    { ok: false, reason: "unknown_word", at: 3 },
+  );
+  assertEquals(
+    await judgeChain(g, pub, ["ocean", "wave", "ocean", "wave", "piano"]),
+    { ok: false, reason: "repeated_word", at: 2 },
+  );
+});
+
+Deno.test("players may link through uncommon words (judging uses the full graph)", async () => {
+  const c = new MemoryGraph(
+    [["ocean", "kelp"], ["kelp", "piano"]],
+    ["ocean", "piano"],
+  );
+  assertFalse(c.common.has("kelp"));
+  assertEquals(await judgeChain(c, pub, ["ocean", "kelp", "piano"]), { ok: true, links: 2 });
+});
+
+Deno.test("scoreBridge never pays for fewer than one link", () => {
+  assertEquals(scoreBridge({ status: "solved", links: 0, shortest: 2, hintUsed: false }), 0);
+  assertEquals(scoreBridge({ status: "solved", links: Number.NaN, shortest: 2, hintUsed: false }), 0);
+});
+
+Deno.test("generation gives up after MAX_CANDIDATES when no pair is far enough apart", () => {
+  // a clique of 11 common words: degree 10 each, every pair 1 link apart, none at 2
+  const names = Array.from({ length: 11 }, (_, i) => `w${String.fromCharCode(97 + i)}`);
+  const links: [string, string][] = [];
+  for (let i = 0; i < names.length; i++) {
+    for (let j = i + 1; j < names.length; j++) links.push([names[i], names[j]]);
+  }
+  assertThrows(() => generateBridge("2026-12-14", new MemoryGraph(links), K), Error, "after 5000 candidates");
+});
+
+Deno.test("hasLinkSync finds every neighbour of a hub and nothing else", () => {
+  const n = big.neighbours("water");
+  for (const w of n) assert(big.hasLinkSync("water", w), w);
+  assertFalse(big.hasLinkSync("water", "zzzz"));
+  assertFalse(big.hasLinkSync("zzzz", "water"));
+});
+
+Deno.test("link lines: tab-less, blank and half-empty lines are skipped", () => {
+  assertEquals(parseLinkLines("a\tb\nnotab\n\n\tc\nd\t\ne\tf\r\n"), [["a", "b"], ["e", "f"]]);
 });

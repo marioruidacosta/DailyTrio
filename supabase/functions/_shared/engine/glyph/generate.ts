@@ -7,6 +7,8 @@ import { decodable } from "./solve.ts";
 import { ADJECTIVES, NOT, NOUNS, VERBS } from "./words.ts";
 
 export const MAX_GENERATION_TRIES = 200;
+/** Draws allowed to find an unused glyph for one word; the glyph space is far larger than a puzzle's words. */
+export const MAX_GLYPH_DRAWS = 1000;
 
 const ORDERS = ["SVO", "SOV", "VSO", "VOS", "OSV", "OVS"] as const;
 
@@ -116,7 +118,12 @@ function attempt(
   const used = new Set<Glyph>();
   for (const w of new Set(all.flatMap(english))) {
     let g = randomGlyph(rng);
-    while (used.has(g)) g = randomGlyph(rng);
+    for (let draws = 1; used.has(g); draws++) {
+      if (draws >= MAX_GLYPH_DRAWS) {
+        throw new Error(`glyph: no unused glyph after ${MAX_GLYPH_DRAWS} draws for ${date}`);
+      }
+      g = randomGlyph(rng);
+    }
     used.add(g);
     dictionary[w] = g;
   }

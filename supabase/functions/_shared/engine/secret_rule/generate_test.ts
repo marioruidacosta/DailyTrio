@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertFalse } from "@std/assert";
 import { difficultyFor } from "../day.ts";
-import { generateSecretRule } from "./generate.ts";
+import { generateSecretRule, tierFor } from "./generate.ts";
 import { TEST_SEED_KEY as K } from "../testing.ts";
 import { RULES } from "./rules.ts";
 
@@ -93,7 +93,6 @@ Deno.test("generation is deterministic and well-formed", () => {
 });
 
 Deno.test("every day for a year: tier, examples and answers are consistent", () => {
-  const tierFor = (d: number) => (d <= 2 ? 1 : d <= 5 ? 2 : 3);
   for (let i = 0; i < 365; i++) {
     const date = new Date(Date.UTC(2026, 11, 14 + i)).toISOString().slice(
       0,
@@ -143,4 +142,14 @@ Deno.test("tiny vocabulary falls back to number rules, never loops", () => {
     const g = generateSecretRule(date, ["cat", "dog"], K);
     assertEquals(g.public.domain, "number");
   }
+});
+
+Deno.test("a year with the real common words uses both word and number rules", async () => {
+  const common = (await Deno.readTextFile("data/common-words.txt")).split("\n").filter(Boolean);
+  const domains = new Set<string>();
+  for (let i = 0; i < 365; i++) {
+    const date = new Date(Date.UTC(2026, 11, 14 + i)).toISOString().slice(0, 10);
+    domains.add(generateSecretRule(date, common, K).public.domain);
+  }
+  assertEquals([...domains].sort(), ["number", "word"]);
 });

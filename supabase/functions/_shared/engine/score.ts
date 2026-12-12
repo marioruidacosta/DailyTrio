@@ -23,7 +23,8 @@ export function scoreGlyph(
 export function scoreBridge(
   r: { status: Status; links: number; shortest: number; hintUsed: boolean },
 ): number {
-  if (r.status !== "solved") return 0;
+  // A solved chain has at least one link; anything else is a bug upstream, never a free 100.
+  if (r.status !== "solved" || !(r.links >= 1)) return 0;
   const extra = Math.max(0, r.links - r.shortest);
   const base = Math.max(60, 100 - 20 * extra);
   return Math.round(r.hintUsed ? base * 0.7 : base);

@@ -87,14 +87,14 @@ Deno.test("word rules", () => {
   assertFalse(rule("double_letter").fits("cat"));
   assert(rule("same_first_last").fits("level"));
   assert(rule("even_length").fits("tree"));
-  assertFalse(rule("even_length").fits("tent" + "s"));
+  assertFalse(rule("even_length").fits("tents"));
   assert(rule("starts_with_vowel").fits("apple"));
   assert(rule("no_letter_e").fits("dog"));
   assertFalse(rule("no_letter_e").fits("tree"));
   assert(rule("exactly_two_vowels").fits("moon"));
   assertFalse(rule("exactly_two_vowels").fits("banana"));
   assert(rule("first_before_last").fits("cat"));
-  assertFalse(rule("first_before_last").fits("dog" + "a"));
+  assertFalse(rule("first_before_last").fits("doga"));
   assertFalse(rule("first_before_last").fits("level"));
 });
 
@@ -108,6 +108,13 @@ Deno.test("number rules", () => {
   assertFalse(rule("palindrome").fits("122"));
   assert(rule("digits_increasing").fits("159"));
   assertFalse(rule("digits_increasing").fits("155"));
+});
+
+// One digit has nothing to compare, so these rules hold vacuously. Puzzles draw numbers from
+// 10 to 999 only, so a single digit never reaches a player.
+Deno.test("single digit: palindrome and digits_increasing hold vacuously", () => {
+  assert(rule("palindrome").fits("7"));
+  assert(rule("digits_increasing").fits("7"));
 });
 
 Deno.test("normalize", () => {

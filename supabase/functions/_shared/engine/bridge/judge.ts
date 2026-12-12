@@ -47,15 +47,16 @@ export async function judgeChain(
     words.length < 2 || words[0] !== norm(pub.start) ||
     words[words.length - 1] !== norm(pub.target)
   ) return { ok: false, reason: "wrong_ends" };
-  const seen = new Set<string>();
-  for (let i = 0; i < words.length; i++) {
-    if (seen.has(words[i])) return { ok: false, reason: "repeated_word" };
-    seen.add(words[i]);
-  }
+  // Unknown words first: "you typed a word we do not know" is the more useful answer.
   for (let i = 0; i < words.length; i++) {
     if (!(await src.isWord(words[i]))) {
       return { ok: false, reason: "unknown_word", at: i };
     }
+  }
+  const seen = new Set<string>();
+  for (let i = 0; i < words.length; i++) {
+    if (seen.has(words[i])) return { ok: false, reason: "repeated_word", at: i };
+    seen.add(words[i]);
   }
   for (let i = 0; i + 1 < words.length; i++) {
     if (!(await src.hasLink(words[i], words[i + 1]))) {
