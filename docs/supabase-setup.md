@@ -25,7 +25,7 @@ Authentication, then:
 
 - Providers, Email: enabled, **Confirm email** on. The sign-in code is 6 digits (`otp_length = 6` in `supabase/config.toml`; check the hosted setting, Authentication, Providers, Email, "Email OTP Length").
 - Sign In / Providers, **Allow anonymous sign-ins**: turn it **on**. It is off by default in new projects; the app and `play` rely on it.
-- Emails, Templates: edit **Magic Link**, **Confirm signup** and **Change email address** so the body shows the 6-digit code, for example `<p>Your Daily Trio code: <strong>{{ .Token }}</strong></p>`. Sign-in is by code, not by link, so remove `{{ .ConfirmationURL }}`. The app turns an anonymous player into an email user with `updateUser({ email })`, which sends the **Change email address** template.
+- Emails, Templates: edit **Magic Link**, **Confirm signup** and **Change email address** so the body shows the 6-digit code, for example `<p>Your Daily Trio code: <strong>{{ .Token }}</strong></p>`. Sign-in is by code, not by link, so remove `{{ .ConfirmationURL }}`. The app turns an anonymous player into an email user with `updateUser({ email })`, which sends the **Change email address** template. A first sign-in with a new email address uses **Confirm signup**. Saved template changes can take a few minutes to reach outgoing emails.
 - URL configuration: leave the site URL for now. Plan 2 sets the app link.
 
 ## 3. Sign-in emails through Brevo (Owner)
@@ -209,4 +209,6 @@ From a Deno script in the scratchpad, not in the repo, using the publishable key
 - **Generator says `PUZZLE_SEED_KEY must be set`:** the key is missing from `.env.local` (step 1) or the GitHub secrets (step 7), or is shorter than 32 characters.
 - **Generator makes fewer than 66 puzzles:** run `deno task generate` again; it only fills what is missing. The generator reads `data/` from disk, so the loaders are not the cause; read its error output.
 - **Sign-in code never arrives:** check the Brevo sender is verified and the SMTP key is right; check Brevo's logs and the spam folder.
+- **Requesting a code returns `504 upstream request timeout`:** Supabase cannot reach the SMTP server. Check the host and port (`smtp-relay.brevo.com`, `587`); a wrong key fails fast instead.
+- **The email still shows a link after editing the templates:** wait a few minutes and request a new code; check that the template is the one for this case (Confirm signup for a new address).
 - **`generate` workflow cannot be run:** the branch is not on `main` yet. Run locally.
