@@ -29,8 +29,8 @@ set local role authenticated;
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 
 select throws_ok($$select secret from puzzles$$, '42501', null, 'client cannot read puzzles (rows exist)');
-select throws_ok($$select secret from bridge_words$$, '42501', null, 'client cannot read bridge_words (rows exist)');
-select throws_ok($$select secret from bridge_links$$, '42501', null, 'client cannot read bridge_links (rows exist)');
+select throws_ok($$select * from bridge_words$$, '42501', null, 'client cannot read bridge_words (rows exist)');
+select throws_ok($$select * from bridge_links$$, '42501', null, 'client cannot read bridge_links (rows exist)');
 select is((select count(*) from attempts), 1::bigint, 'ana sees one attempt');
 select is((select count(*) from attempts where user_id = '22222222-2222-2222-2222-222222222222'), 0::bigint, 'ana cannot see bruno''s attempt');
 
@@ -49,7 +49,7 @@ select is((select user_id from attempts), '22222222-2222-2222-2222-222222222222'
 reset role;
 set local role anon;
 select throws_ok($$select secret from puzzles$$, '42501', null, 'anon cannot read puzzles (rows exist)');
-select is((select count(*) from attempts), 0::bigint, 'anon sees no attempts');
+select throws_ok($$select * from attempts$$, '42501', null, 'anon cannot read attempts');
 
 select * from finish();
 rollback;
