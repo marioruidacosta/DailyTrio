@@ -8,7 +8,7 @@ export interface Admin {
 }
 
 export interface HttpDeps {
-  /** Verifies the token with Supabase Auth; null when invalid. Anonymous users count. */
+  /** Verifies the token with Supabase Auth; null when invalid, throws when Auth is unavailable. Anonymous users count. */
   userId(token: string): Promise<string | null>;
   admin: Admin;
 }
@@ -42,7 +42,8 @@ export async function serveHttp(
   try {
     uid = token ? await deps.userId(token) : null;
   } catch {
-    // Auth being down is answered like a bad token.
+    // Auth itself failed: nothing is deleted and the app may retry.
+    return json({ error: "auth_unavailable" }, 503);
   }
   if (!uid) return json({ error: "unauthorized" }, 401);
 

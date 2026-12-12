@@ -685,3 +685,71 @@ Deno.test("http: a server error never echoes its message", async () => {
   assertEquals(r.status, 500);
   assertEquals(await r.json(), { error: "server_error" });
 });
+
+Deno.test("glyph: a token not in the tiles is invalid_item and costs no try", async () => {
+  const store = fixture();
+  const play = game(store);
+  const r = await play({
+    action: "glyph_submit",
+    date: DAY,
+    tokens: ["dog", "barks"],
+  });
+  assertEquals(r, { status: 400, body: { error: "invalid_item" } });
+  assertEquals(store.attempts.size, 0);
+  const next = await play({ action: "glyph_submit", date: DAY, tokens: ["cat", "runs"] });
+  assertEquals(next.body.attempt.wrongTries, 1);
+});
+
+Deno.test("first touch of yesterday inside the grace window still scores", async () => {
+  const play = game();
+  const t = await play(
+    { action: "rule_test", date: DAY, item: "apple" },
+    at("2026-12-15T00:05Z"),
+  );
+  assertEquals(t.body.attempt.practice, false);
+  const c = await play(
+    { action: "rule_classify", date: DAY, answers: RIGHT },
+    at("2026-12-15T00:08Z"),
+  );
+  assertEquals(c.body.attempt.status, "solved");
+  assertEquals(c.body.attempt.practice, false);
+  assertEquals(c.body.attempt.score, 100);
+});
+
+Deno.test("http: a non-Bearer Authorization header → 401", async () => {
+  for (const auth of ["Basic good", "good", "Bearer", "Bearer  "]) {
+    const r = await serveHttp(
+      new Request("http://localhost/play", {
+        method: "POST",
+        headers: { Authorization: auth },
+        body: JSON.stringify({ action: "today" }),
+      }),
+      deps(),
+    );
+    assertEquals(r.status, 401, auth);
+  }
+});
+
+Deno.test("http: Auth failing is 503 auth_unavailable, not 401", async () => {
+  const r = await serveHttp(post(JSON.stringify({ action: "today" }), "good"), {
+    ...deps(),
+    userId: () => Promise.reject(new Error("auth down")),
+  });
+  assertEquals(r.status, 503);
+  assertEquals(await r.json(), { error: "auth_unavailable" });
+});
+
+Deno.test("http: an oversized body is refused before it is read", async () => {
+  const big = await serveHttp(
+    new Request("http://localhost/play", {
+      method: "POST",
+      headers: { Authorization: "Bearer good", "Content-Length": "100000" },
+      body: JSON.stringify({ action: "today" }),
+    }),
+    deps(),
+  );
+  assertEquals(big.status, 400);
+  assertEquals(await big.json(), { error: "bad_request" });
+  const long = await serveHttp(post(" ".repeat(9000) + "{}", "good"), deps());
+  assertEquals(long.status, 400);
+});

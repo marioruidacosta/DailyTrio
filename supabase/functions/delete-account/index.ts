@@ -3,6 +3,7 @@
 // Full specifier, not the root import map: the deployed function bundles without the repo's deno.json.
 // deno-lint-ignore no-import-prefix
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { userIdOf } from "../_shared/auth.ts";
 import { serveHttp } from "./handler.ts";
 
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided to every Edge Function.
@@ -19,8 +20,7 @@ const db = createClient(url, key, {
 Deno.serve((req) =>
   serveHttp(req, {
     userId: async (token) => {
-      const { data, error } = await db.auth.getUser(token);
-      return error || !data.user ? null : data.user.id;
+      return userIdOf(await db.auth.getUser(token));
     },
     admin: {
       async removeAvatar(uid) {

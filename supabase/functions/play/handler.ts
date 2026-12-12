@@ -319,6 +319,9 @@ function ruleClassify(ctx: Ctx, answers: boolean[]): Promise<Reply> {
 function glyphSubmit(ctx: Ctx, raw: string[]): Promise<Reply> {
   return act(ctx, (row): Outcome => {
     const tokens = raw.map((t) => t.trim().toLowerCase());
+    // Only tiles can be placed; anything else is a malformed guess and costs no try.
+    const tiles = (ctx.puzzle.public as GlyphPublic).tiles;
+    if (tokens.some((t) => !tiles.includes(t))) return { error: "invalid_item" };
     const wrong = row.state.wrong ?? [];
     if (judgeGlyph(ctx.puzzle.secret as GlyphSecret, tokens)) {
       const status: Status = "solved";
@@ -500,7 +503,7 @@ export async function handle(
 // --- HTTP ---
 
 export interface HttpDeps {
-  /** The user id behind a bearer token, or null when the token is not a valid session. */
+  /** The user id behind a bearer token, or null when the token is not a valid session. Throws when Auth is unavailable. */
   userId(token: string): Promise<string | null>;
   store: Store;
   now(): Date;
@@ -537,10 +540,15 @@ export async function serveHttp(
   try {
     userId = token ? await deps.userId(token) : null;
   } catch {
-    // Auth being down is answered like a bad token.
+    // Auth itself failed: the token may be fine, so the app should retry rather than sign out.
+    return json({ error: "auth_unavailable" }, 503);
   }
   if (!userId) return json({ error: "unauthorized" }, 401);
 
+  // Refuse a declared oversized body before reading it; the length check below catches the rest.
+  if (Number(req.headers.get("Content-Length") ?? 0) > MAX_BODY) {
+    return json({ error: "bad_request" }, 400);
+  }
   let body: unknown;
   try {
     const text = await req.text();

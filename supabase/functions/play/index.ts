@@ -1,5 +1,6 @@
 // Supabase Edge Function `play`: judges every guess on the server. The logic is in handler.ts.
 // POST /functions/v1/play with `Authorization: Bearer <user JWT>` (anonymous or email user).
+import { userIdOf } from "../_shared/auth.ts";
 import { serveHttp } from "./handler.ts";
 import { serviceClient, supabaseStore } from "./store.ts";
 
@@ -16,8 +17,7 @@ Deno.serve((req) =>
   serveHttp(req, {
     // Validates the token with Supabase Auth; anonymous users have a user id like everyone else.
     userId: async (token) => {
-      const { data, error } = await db.auth.getUser(token);
-      return error || !data.user ? null : data.user.id;
+      return userIdOf(await db.auth.getUser(token));
     },
     store,
     now: () => new Date(),

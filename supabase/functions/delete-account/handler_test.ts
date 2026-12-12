@@ -81,3 +81,29 @@ Deno.test("OPTIONS preflight and non-POST", async () => {
   const get = await serveHttp(new Request("http://localhost/x"), deps);
   assertEquals(get.status, 405);
 });
+
+Deno.test("a non-Bearer Authorization header → 401, nothing deleted", async () => {
+  for (const auth of ["Basic good", "good", "Bearer"]) {
+    const { calls, deps } = fake();
+    const r = await serveHttp(
+      new Request("http://localhost/delete-account", {
+        method: "POST",
+        headers: { Authorization: auth },
+      }),
+      deps,
+    );
+    assertEquals(r.status, 401, auth);
+    assertEquals(calls, []);
+  }
+});
+
+Deno.test("Auth failing is 503 auth_unavailable, nothing deleted", async () => {
+  const { calls, deps } = fake();
+  const r = await serveHttp(post("good"), {
+    ...deps,
+    userId: () => Promise.reject(new Error("auth down")),
+  });
+  assertEquals(r.status, 503);
+  assertEquals(await r.json(), { error: "auth_unavailable" });
+  assertEquals(calls, []);
+});
