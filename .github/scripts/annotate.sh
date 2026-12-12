@@ -6,7 +6,7 @@ log="${RUNNER_TEMP:-/tmp}/step-$$.log"
 rc=${PIPESTATUS[0]}
 if [ "$rc" -ne 0 ]; then
   {
-    grep -E "^e: |error:|What went wrong|FAILED|Exception|BUILD FAILED|Undefined symbol|cannot find|not found" "$log" | grep -v "^warning" | head -60
+    grep -E "error:|ERROR|FAILED|^not ok|Exception|not found" "$log" | grep -v "^warning" | head -60
     echo "--- last lines:"
     tail -40 "$log"
   } > "$log.summary"

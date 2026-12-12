@@ -5,7 +5,9 @@
 --                           where photo_hidden or username_hidden;
 --   2. Report is wrong:     update profiles set photo_hidden = false (or username_hidden = false) where user_id = '<id>';
 --                           delete from reports where target = '<id>' and what = 'photo' (or 'username');
---   3. Report is right:     delete the account (Authentication > Users > delete); profile, reports and blocks cascade.
+--   3. Report is right:     first delete the photo (Storage > avatars > folder <id>; the bucket is public, so the file
+--                           would stay reachable by its URL), then the account (Authentication > Users > delete);
+--                           profile, reports and blocks cascade.
 -- A user who renames (or uploads a newer photo) clears their own flag and those reports automatically.
 
 create table reports (

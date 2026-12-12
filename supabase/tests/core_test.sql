@@ -20,6 +20,8 @@ select ok((select relrowsecurity from pg_class where oid = 'public.bridge_links'
 
 select throws_ok($$insert into bridge_links (a, b) values ('wave', 'ocean')$$, '23514', null, 'check (a < b) rejects wave,ocean');
 select lives_ok($$insert into bridge_links (a, b) values ('ocean', 'wave')$$, 'check (a < b) accepts ocean,wave');
+select throws_ok($$insert into attempts (user_id, date, kind, practice) values ('11111111-1111-1111-1111-111111111111', '2030-01-01', 'secret_rule', true)$$,
+  '23505', null, 'one attempt per user, date and kind');
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid::text, 'role', 'authenticated')::text, true);
@@ -50,6 +52,9 @@ reset role;
 set local role anon;
 select throws_ok($$select secret from puzzles$$, '42501', null, 'anon cannot read puzzles (rows exist)');
 select throws_ok($$select * from attempts$$, '42501', null, 'anon cannot read attempts');
+select throws_ok($$select * from bridge_words$$, '42501', null, 'anon cannot read bridge_words');
+select throws_ok($$select * from bridge_links$$, '42501', null, 'anon cannot read bridge_links');
+select throws_ok($$insert into bridge_words (word) values ('x')$$, '42501', null, 'anon cannot insert into bridge_words');
 
 select * from finish();
 rollback;

@@ -12,6 +12,7 @@ insert into blocked_words (word) values ('badword'), ('ab'), ('two words');
 select ok((select relrowsecurity from pg_class where oid = 'public.profiles'::regclass), 'rls on profiles');
 select ok((select relrowsecurity from pg_class where oid = 'public.blocked_words'::regclass), 'rls on blocked_words');
 select is((select file_size_limit from storage.buckets where id = 'avatars'), 204800::bigint, 'avatars bucket limit 200 KB');
+select is((select allowed_mime_types from storage.buckets where id = 'avatars'), array['image/jpeg'], 'avatars bucket takes JPEG only');
 select ok((select public from storage.buckets where id = 'avatars'), 'avatars bucket is public');
 
 create function pg_temp.act_as(uid uuid, anon boolean default false) returns void language sql as $$
@@ -31,7 +32,8 @@ select throws_ok($$select claim_username('ab')$$, 'P0001', 'invalid_username', '
 select throws_ok($$select claim_username('has space')$$, 'P0001', 'invalid_username', 'space is invalid');
 select throws_ok($$select claim_username('123456789012345678901')$$, 'P0001', 'invalid_username', '21 chars is invalid');
 select throws_ok($$select claim_username(null)$$, 'P0001', 'invalid_username', 'null is invalid');
-select throws_ok($$select claim_username('xxBadWordxx')$$, 'P0001', 'username_blocked', 'blocked word inside, ignoring case');
+select throws_ok($$select claim_username('xx_BadWord_1')$$, 'P0001', 'username_blocked', 'blocked word as a name token, ignoring case');
+select lives_ok($$select claim_username('xxBadWordxx')$$, 'blocked words match whole tokens only (2026121306)');
 select lives_ok($$select claim_username('abc_ab')$$, 'short blocked entries (<3) are ignored');
 select lives_ok($$select claim_username('Owl_Brain')$$, 'ana can go back to her old name');
 
@@ -75,6 +77,24 @@ select throws_ok($$insert into storage.objects (bucket_id, name)
   values ('avatars', '22222222-2222-2222-2222-222222222222/avatar.jpg')$$, '42501', null, 'ana cannot write bruno''s path');
 select throws_ok($$insert into storage.objects (bucket_id, name)
   values ('avatars', '11111111-1111-1111-1111-111111111111/other.jpg')$$, '42501', null, 'ana cannot write another file name');
+-- another user's object: ana's update and delete leave it unchanged (RLS hides it; any error is fine too)
+reset role;
+insert into storage.objects (bucket_id, name, owner, owner_id, metadata)
+  values ('avatars', '22222222-2222-2222-2222-222222222222/avatar.jpg', '22222222-2222-2222-2222-222222222222',
+    '22222222-2222-2222-2222-222222222222', '{"by": "bruno"}');
+set local role authenticated;
+do $$ begin
+  update storage.objects set metadata = '{"by": "ana"}' where name = '22222222-2222-2222-2222-222222222222/avatar.jpg';
+exception when others then null;
+end $$;
+do $$ begin
+  delete from storage.objects where name = '22222222-2222-2222-2222-222222222222/avatar.jpg';
+exception when others then null;
+end $$;
+reset role;
+select is((select metadata ->> 'by' from storage.objects where name = '22222222-2222-2222-2222-222222222222/avatar.jpg'),
+  'bruno', 'ana can neither update nor delete bruno''s object');
+set local role authenticated;
 
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 select throws_ok($$select claim_username('owl_brain')$$, 'P0001', 'username_taken', 'bruno cannot take owl_brain (case-insensitive)');

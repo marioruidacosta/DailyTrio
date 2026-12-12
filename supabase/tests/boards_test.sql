@@ -70,7 +70,8 @@ select ok(not has_function_privilege('authenticated', 'streaks_for(uuid[])', 'ex
 set local role authenticated;
 select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000001');
 
--- today board: practice, anonymous, profile-less and zero-score users are absent; ties share a rank
+-- today board: practice-only, anonymous and profile-less users are absent; ties share a rank.
+-- A player whose only attempt today is still playing would appear with score 0 (Eve has 100 here).
 select is((select count(*)::int from board_today()), 6, 'today board has 6 eligible players');
 select is((select array_agg(rank order by rank, user_id) from board_today()), array[1, 1, 3, 4, 5, 6], 'ties share rank, next rank skips');
 select is((select array_agg(username order by rank, user_id) from board_today()),
@@ -83,12 +84,12 @@ select is((select count(*)::int from board_today() where is_me), 1, 'caller row 
 select is((select photo_url from board_today() where username = 'Alice'), null, 'no photo gives null photo_url');
 select is((select photo_url from board_today() where username = 'Fay'),
   '/storage/v1/object/public/avatars/bbbbbbbb-0000-0000-0000-000000000006/avatar.jpg?v='
-    || extract(epoch from timestamptz '2026-01-01 00:00:00+00')::bigint, 'photo_url falls back to storage path with cache buster');
+    || extract(epoch from timestamptz '2026-01-01 00:00:00+00')::bigint, 'photo_url is the relative storage path with cache buster');
 select is((select photo_url from board_today() where username = 'Gus'), null, 'hidden photo gives null photo_url');
 select set_config('app.supabase_url', 'https://abc.supabase.co', true);
 select is((select photo_url from board_today() where username = 'Fay'),
-  'https://abc.supabase.co/storage/v1/object/public/avatars/bbbbbbbb-0000-0000-0000-000000000006/avatar.jpg?v='
-    || extract(epoch from timestamptz '2026-01-01 00:00:00+00')::bigint, 'photo_url uses app.supabase_url');
+  '/storage/v1/object/public/avatars/bbbbbbbb-0000-0000-0000-000000000006/avatar.jpg?v='
+    || extract(epoch from timestamptz '2026-01-01 00:00:00+00')::bigint, 'photo_url ignores app.supabase_url (the app prefixes its URL)');
 select set_config('app.supabase_url', '', true);
 
 -- streaks on the board
@@ -157,6 +158,20 @@ select is((select score from board_today() where username = 'Ivy_One'), 300, 'to
 select is((select score from board_all_time() where username = 'Ivy_One'), 420, 'all-time total kept after linking');
 select is((select streak from board_all_time() where username = 'Ivy_One'), 2, 'streak kept after linking');
 select results_eq($$select today_rank, all_time_rank from my_stats()$$, $$values (1, 2)$$, 'ranks appear after linking');
+
+-- streak edge cases, straight on the helper (users without profiles, so the boards above are unchanged)
+reset role;
+insert into auth.users (id, email, aud, role) values
+  ('bbbbbbbb-0000-0000-0000-000000000012', 'u12@test.local', 'authenticated', 'authenticated'),
+  ('bbbbbbbb-0000-0000-0000-000000000013', 'u13@test.local', 'authenticated', 'authenticated');
+-- 12: complete days 3 and 2, a gap yesterday, complete today: best 2 > current 1
+select pg_temp.day('12', 3, 10, 10, 10); select pg_temp.day('12', 2, 10, 10, 10); select pg_temp.day('12', 0, 10, 10, 10);
+-- 13: complete today; yesterday complete only in practice, which is not a streak day
+select pg_temp.day('13', 0, 10, 10, 10); select pg_temp.day('13', 1, 10, 10, 10, 'solved', true);
+select results_eq($$select current_streak, best_streak from streaks_for(array['bbbbbbbb-0000-0000-0000-000000000012'::uuid])$$,
+  $$values (1, 2)$$, 'best streak can exceed a non-zero current streak');
+select results_eq($$select current_streak, best_streak from streaks_for(array['bbbbbbbb-0000-0000-0000-000000000013'::uuid])$$,
+  $$values (1, 1)$$, 'a practice-only complete day does not extend the streak');
 
 select * from finish();
 rollback;

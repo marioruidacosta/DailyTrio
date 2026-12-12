@@ -2,9 +2,10 @@
 -- (a signed-out player may look at the board but never appears on it).
 -- "Today" is always the UTC date, never current_date (the database timezone may differ).
 --
--- Photo URLs: Task 13 (owner setup) runs
---   alter database postgres set app.supabase_url = 'https://<ref>.supabase.co';
--- Until it is set (and in tests) the functions return the storage path form '/storage/v1/object/public/avatars/<path>'.
+-- Photo URLs: superseded by 2026121306_hardening.sql (ruling R9). Hosted projects refuse
+-- 'alter database postgres set app.supabase_url', so board_rows now always returns the relative path
+-- '/storage/v1/object/public/avatars/<path>?v=<n>' and the app prefixes its SUPABASE_URL.
+-- The current_setting('app.supabase_url') read below is replaced there.
 
 create index attempts_today_board_idx on attempts (date) where practice = false;
 
