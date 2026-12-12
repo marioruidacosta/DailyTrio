@@ -11,8 +11,8 @@ Keep `SUPABASE_SERVICE_ROLE_KEY` and `PUZZLE_SEED_KEY` only in the git-ignored `
 - Dashboard, New project, name `dailytrio`, region **EU** (Frankfurt or another EU region), free plan.
 - The free tier allows two active projects. Libravio already uses one, so this is the second.
 - Save the database password in your password manager.
-- Note the project ref (the `<ref>` in `https://<ref>.supabase.co`), the project URL, the **anon key** (needed for the smoke test) and the service-role key (Project settings, API).
-- In the repo root create the git-ignored file `.env.local` (`.env*` is in `.gitignore`) with two lines, no quotes: `SUPABASE_URL=https://<ref>.supabase.co` and `SUPABASE_SERVICE_ROLE_KEY=<service-role key>`. Save it with LF line endings (VS Code: bottom-right CRLF, click, choose LF), or the key gets a trailing `\r`. Steps 6 and 7 load it.
+- Note the project ref (the `<ref>` in `https://<ref>.supabase.co`), the project URL, the **publishable key** (`sb_publishable_…`, the client key the app and the smoke test use; older projects call it the anon key) and the **secret key** (`sb_secret_…`, used as `SUPABASE_SERVICE_ROLE_KEY`) (Project settings, API keys).
+- In the repo root create the git-ignored file `.env.local` (`.env*` is in `.gitignore`) with two lines, no quotes: `SUPABASE_URL=https://<ref>.supabase.co` and `SUPABASE_SERVICE_ROLE_KEY=<secret key, sb_secret_…>`. Save it with LF line endings (VS Code: bottom-right CRLF, click, choose LF), or the key gets a trailing `\r`. Steps 6 and 7 load it.
 - Add the puzzle seed key as a third line, without showing it on screen (Git Bash, repo root):
   ```
   echo "PUZZLE_SEED_KEY=$(openssl rand -hex 32)" >> .env.local
@@ -24,8 +24,8 @@ Keep `SUPABASE_SERVICE_ROLE_KEY` and `PUZZLE_SEED_KEY` only in the git-ignored `
 Authentication, then:
 
 - Providers, Email: enabled, **Confirm email** on. The sign-in code is 6 digits (`otp_length = 6` in `supabase/config.toml`; check the hosted setting, Authentication, Providers, Email, "Email OTP Length").
-- Sign In / Providers, **Allow anonymous sign-ins**: on. The app and `play` rely on it.
-- Emails, Templates: edit **Magic Link** and **Confirm signup** so the body shows the 6-digit code, for example `<p>Your Daily Trio code: <strong>{{ .Token }}</strong></p>`. Sign-in is by code, not by link, so remove `{{ .ConfirmationURL }}`.
+- Sign In / Providers, **Allow anonymous sign-ins**: turn it **on**. It is off by default in new projects; the app and `play` rely on it.
+- Emails, Templates: edit **Magic Link**, **Confirm signup** and **Change email address** so the body shows the 6-digit code, for example `<p>Your Daily Trio code: <strong>{{ .Token }}</strong></p>`. Sign-in is by code, not by link, so remove `{{ .ConfirmationURL }}`. The app turns an anonymous player into an email user with `updateUser({ email })`, which sends the **Change email address** template.
 - URL configuration: leave the site URL for now. Plan 2 sets the app link.
 
 ## 3. Sign-in emails through Brevo (Owner)
@@ -42,12 +42,16 @@ Use a **new free Brevo account just for this game**, not Libravio's.
 
 ## 4. Apply the migrations (Agent with owner's OK, or Owner)
 
-Four files, in this order:
+Six files, in this order:
 
 1. `supabase/migrations/2026121301_core.sql`
 2. `supabase/migrations/2026121302_profiles.sql`
 3. `supabase/migrations/2026121303_moderation.sql`
 4. `supabase/migrations/2026121304_boards.sql`
+5. `supabase/migrations/2026121305_service_role_grants.sql`
+6. `supabase/migrations/2026121306_hardening.sql`
+
+File 5 matters on hosted projects: new projects did not grant the public schema to `service_role`, so the generator, loaders and functions (which use the secret key) failed with `42501 permission denied`. The local Supabase used in CI grants it by default. File 6 adds `blocked_substrings`, the username token rule, the report lock, the relative photo URL and `search_path` hardening.
 
 Option A (Agent): Supabase MCP `apply_migration`, once per file, when signed in.
 
@@ -68,6 +72,8 @@ update supabase_migrations.schema_migrations set version = '2026121301' where na
 update supabase_migrations.schema_migrations set version = '2026121302' where name = 'profiles';
 update supabase_migrations.schema_migrations set version = '2026121303' where name = 'moderation';
 update supabase_migrations.schema_migrations set version = '2026121304' where name = 'boards';
+update supabase_migrations.schema_migrations set version = '2026121305' where name = 'service_role_grants';
+update supabase_migrations.schema_migrations set version = '2026121306' where name = 'hardening';
 ```
 
 (Use the `name` values the listing shows.)
@@ -76,19 +82,14 @@ Option B (SQL editor) writes no history rows, so add them:
 
 ```sql
 insert into supabase_migrations.schema_migrations (version, name)
-values ('2026121301','core'),('2026121302','profiles'),('2026121303','moderation'),('2026121304','boards')
+values ('2026121301','core'),('2026121302','profiles'),('2026121303','moderation'),('2026121304','boards'),
+  ('2026121305','service_role_grants'),('2026121306','hardening')
 on conflict do nothing;
 ```
 
 If the schema or table does not exist, skip the history fix.
 
-Then set the photo base URL used by the board functions (Owner, SQL editor):
-
-```sql
-alter database postgres set app.supabase_url = 'https://<ref>.supabase.co';
-```
-
-It applies to new sessions only. Verify in a fresh SQL editor tab: `select current_setting('app.supabase_url', true);`
+Board photo URLs are relative (`/storage/v1/object/public/avatars/<path>?v=<n>`); the app prefixes its `SUPABASE_URL`. Nothing to set in the database.
 
 ## 5. Deploy the Edge Functions (Agent with owner's OK)
 
@@ -122,7 +123,12 @@ deno run --allow-read --allow-env --allow-net tools/load-bridge.ts
 deno run --allow-read --allow-env --allow-net tools/load-blocked-words.ts
 ```
 
-`load-bridge.ts` prints `loaded N words, M links`. Both loaders are safe to re-run (upserts).
+`load-bridge.ts` prints `loaded N words, M links`. `load-blocked-words.ts` fills `blocked_words` and `blocked_substrings` (needs migration 6). Both loaders are safe to re-run (upserts). They never delete: when a word leaves `data/`, remove it from the database by hand (SQL editor), links first:
+
+```sql
+delete from bridge_links where a in ('<word>') or b in ('<word>');
+delete from bridge_words where word in ('<word>');
+```
 
 ## 7. First puzzle generation (Agent with owner's OK)
 
@@ -158,13 +164,35 @@ Until the admin page exists:
    update profiles set photo_hidden = false where user_id = '<id>';      -- or username_hidden = false
    delete from reports where target = '<id>' and what = 'photo';         -- or 'username'
    ```
-3. Report is right: delete the account (Authentication, Users, delete). Profile, reports and blocks cascade.
+3. Report is right: delete the photo first, then the account. The avatars bucket is public, so deleting only the account would leave the photo reachable by its URL.
+   1. Storage, `avatars`, open folder `<id>`, delete `avatar.jpg` (and the folder if it stays).
+   2. Authentication, Users, delete the user. Profile, reports and blocks cascade.
 
 A user who renames, or uploads a newer photo, clears their own flag and those reports automatically. Three reports from distinct players hide a photo or username.
 
-## 9. Smoke test (Agent, after steps 1 to 7)
+Accepted risk: a hidden photo is no longer listed on the boards, but the file stays reachable by its URL (public bucket; the user id is visible to other players) until the owner deletes it or the user replaces it. Review hidden photos promptly; delete the file when the report is right.
 
-From a Deno script in the scratchpad, not in the repo, using the anon key and `@supabase/supabase-js`:
+Monthly, look for photos whose account is gone (the in-app deletion keeps going when the photo removal fails) and delete them in Storage:
+
+```sql
+select name from storage.objects o where bucket_id = 'avatars'
+  and not exists (select 1 from auth.users u where u.id::text = split_part(o.name, '/', 1));
+```
+
+## 9. Account deletion requests by email (Owner)
+
+`delete-account.html` promises deletion within **30 days** of an email request.
+
+1. Check the request comes from the account's email address. Find the user: Authentication, Users, search the email; copy the user id.
+2. Delete the photo first: Storage, `avatars`, folder `<id>`, delete `avatar.jpg`.
+3. Delete the user: Authentication, Users, delete. Profile, attempts, reports and blocks cascade.
+4. Reply to confirm.
+
+A player who only played signed out has no email on file; their anonymous account cannot be matched to an email request. They delete it in the app.
+
+## 10. Smoke test (Agent, after steps 1 to 7)
+
+From a Deno script in the scratchpad, not in the repo, using the publishable key and `@supabase/supabase-js`:
 
 1. `signInAnonymously()`.
 2. Call function `play` with `{ "action": "today" }`: three puzzles come back and the JSON holds no secret keys (no answers, solutions or future dates).
@@ -181,5 +209,4 @@ From a Deno script in the scratchpad, not in the repo, using the anon key and `@
 - **Generator says `PUZZLE_SEED_KEY must be set`:** the key is missing from `.env.local` (step 1) or the GitHub secrets (step 7), or is shorter than 32 characters.
 - **Generator makes fewer than 66 puzzles:** run `deno task generate` again; it only fills what is missing. The generator reads `data/` from disk, so the loaders are not the cause; read its error output.
 - **Sign-in code never arrives:** check the Brevo sender is verified and the SMTP key is right; check Brevo's logs and the spam folder.
-- **Photo URLs lack the host:** `app.supabase_url` is not set (step 4).
 - **`generate` workflow cannot be run:** the branch is not on `main` yet. Run locally.

@@ -600,3 +600,12 @@ Everything here touches the owner's accounts: **each action below needs the owne
 - [ ] **Step 2:** Walk the owner through the list; run each agent-side step only after their OK.
 - [ ] **Step 3: Smoke test** against the live project: sign in anonymously with `supabase-js` from a Deno script in the scratchpad, call `play` `today` → 3 puzzles, no secret keys in the JSON; `rule_test` returns a verdict; `board_today` returns an empty list without error.
 - [ ] **Step 4: Commit** `docs: supabase setup runbook`.
+
+## Notes for Plan 2 (from the final backend review)
+
+- Board `photo_url` is relative (`/storage/v1/object/public/avatars/<path>?v=<n>`); the app prefixes its `SUPABASE_URL` (ruling R9).
+- `set_avatar_builtin` only clears `profiles.photo_path`. The photo file stays public by URL, so when the player switches to a built-in avatar the app must also delete `avatars/<uid>/avatar.jpg` through the Storage API (`storage.from("avatars").remove([...])`). The privacy page promises this.
+- Boards break ties at the `p_limit` cut by `user_id`: players tied with the last shown row may be left out, while sharing its rank.
+- `play` errors: `401 unauthorized` (bad or missing token), `503 auth_unavailable` (Auth service failed; retry), `400 invalid_item` for a Glyph token not in the tiles (no try spent), `400 bad_request` for a body over 8 KB (refused from `Content-Length` before reading when declared).
+- `claim_username` errors: `username_blocked` now means a strong substring anywhere or a blocked whole word as a token (letters split by `_`, digits or other characters).
+- `data/bridge/words.txt` (autocomplete) is filtered by both blocklists.
