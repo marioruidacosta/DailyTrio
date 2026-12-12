@@ -5,6 +5,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+# One run at a time: a manual run and the schedule must not generate or push concurrently.
+concurrency:
+  group: generate
+  cancel-in-progress: false
 jobs:
   generate:
     runs-on: ubuntu-latest
@@ -20,12 +24,12 @@ jobs:
           PUZZLE_SEED_KEY: ${{ secrets.PUZZLE_SEED_KEY }}
       # A commit on the 1st of each month keeps GitHub from disabling the schedule after 60 quiet days.
       - name: Keepalive commit
-        if: ${{ success() }}
         run: |
           if [ "$(date -u +%d)" = "01" ]; then
             date -u +%Y-%m-%d > ops/keepalive.txt
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add ops/keepalive.txt
-            git diff --cached --quiet || { git commit -m "chore: monthly keepalive" && git push origin "HEAD:${GITHUB_REF_NAME}"; }
+            # Rebase first: main may have moved since checkout.
+            git diff --cached --quiet || { git commit -m "chore: monthly keepalive" && git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; }
           fi
