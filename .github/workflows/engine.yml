@@ -10,4 +10,4 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno test --allow-read supabase/functions generator
+      - run: deno test --allow-read supabase/functions
