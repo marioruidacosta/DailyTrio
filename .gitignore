@@ -4,3 +4,9 @@ supabase/.temp/
 *.log
 tools/conceptnet/cache/
 .superpowers/
+build/
+.gradle/
+local.properties
+*.hprof
+hs_err_pid*.log
+replay_pid*.log

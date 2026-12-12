@@ -11,3 +11,23 @@ Install Deno 2.x, then run:
 ```
 deno task test
 ```
+
+## Android app
+
+Two Gradle modules: `:shared` (plain Kotlin/JVM rules and clients) and `:androidApp` (Jetpack Compose). Needs Java 25 and the Android SDK (`sdk.dir` in `local.properties`, git-ignored).
+
+Optionally add the Supabase settings to `local.properties` (the publishable key only, never the secret key). Without them the build uses placeholders:
+
+```
+SUPABASE_URL=https://<project>.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+Run each in its own Gradle invocation (the build is tuned for a 16 GB PC):
+
+```
+./gradlew :shared:test
+./gradlew :androidApp:testDebugUnitTest
+./gradlew :androidApp:assembleDebug
+./gradlew :androidApp:lintDebug
+```
