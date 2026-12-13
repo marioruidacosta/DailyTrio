@@ -41,6 +41,16 @@
     <string name="status_failed">Failed</string>
     <string name="status_gave_up">Gave up</string>
 
+    <string name="share_title">Daily Trio #%1$d</string>
+    <string name="share_points">%1$d pts</string>
+    <string name="share_streak">\uD83D\uDD25%1$d</string>
+    <string name="share_link">https://marioruidacosta.github.io/DailyTrio/</string>
+    <string name="share_mark_solved">\u2713</string>
+    <string name="share_mark_failed">\u2717</string>
+    <string name="share_mark_gave_up">\u2796</string>
+    <string name="share_button">Share result</string>
+    <string name="share_chooser_title">Share your result</string>
+
     <string name="practice_open">Practice past days</string>
     <string name="practice_title">Practice</string>
     <string name="practice_intro">Replay any earlier trio. Practice scores nothing.</string>
