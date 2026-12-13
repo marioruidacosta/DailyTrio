@@ -1,4 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Daily Trio</string>
+
+    <string name="nav_today">Today</string>
+    <string name="nav_board">Board</string>
+    <string name="nav_profile">Profile</string>
+    <string name="about_title">About</string>
+    <string name="back">Back</string>
+
+    <string name="kind_secret_rule">Secret Rule</string>
+    <string name="kind_glyph">Glyph</string>
+    <string name="kind_bridge">Bridge</string>
+
+    <string name="today_title">Today\'s trio</string>
+    <string name="day_score">Score today: %1$d</string>
+    <string name="streak_days">%1$d-day streak</string>
+    <string name="next_trio_in">Next trio in %1$s</string>
+    <string name="weekday_difficulty">%1$s · %2$d/7</string>
+    <string name="points">%1$d pts</string>
+    <string name="status_playing">Play</string>
+    <string name="status_solved">Solved</string>
+    <string name="status_failed">Failed</string>
+    <string name="status_gave_up">Gave up</string>
+
+    <string name="practice_open">Practice past days</string>
+    <string name="practice_title">Practice</string>
+    <string name="practice_intro">Replay any earlier trio. Practice scores nothing.</string>
+    <string name="practice_empty">No earlier days yet. Come back tomorrow.</string>
+    <string name="practice_day">%1$s, %2$s</string>
+    <string name="practice_banner">Practice — scores nothing</string>
+
+    <string name="puzzle_placeholder">%1$s · %2$s</string>
+
+    <string name="retry">Try again</string>
+    <string name="error_network">No connection. Check your network and try again.</string>
+    <string name="error_not_generated">Today\'s trio is not ready yet. Try again in a minute.</string>
+    <string name="error_auth_unavailable">Could not sign you in right now. Try again in a moment.</string>
+    <string name="error_unauthorized">Your session expired. Try again.</string>
+    <string name="error_future_day">That day has not started yet.</string>
+    <string name="error_finished">This puzzle is already finished.</string>
+    <string name="error_conflict">Something changed while you played. Try again.</string>
+    <string name="error_generic">Something went wrong. Try again.</string>
 </resources>

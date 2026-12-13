@@ -1,0 +1,119 @@
+package com.mcosta.dailytrio.today
+
+import com.mcosta.dailytrio.core.model.DayView
+import com.mcosta.dailytrio.core.model.MyStats
+import com.mcosta.dailytrio.core.play.GameError
+import java.time.Instant
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TodayViewModelTest {
+    private val events = mutableListOf<String>()
+    private val account = FakeAccount(events)
+    private val play = FakePlay(events)
+    private var now = Instant.parse("2026-12-14T10:00:00Z")
+
+    @Before fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
+
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    private val created = mutableListOf<TodayViewModel>()
+
+    private fun viewModel() = TodayViewModel(play, account) { now }.also { created += it }
+
+    /** The view model reloads forever by design, so stop it before runTest waits for idle. */
+    private fun viewModelTest(block: suspend TestScope.() -> Unit) = runTest {
+        try {
+            block()
+        } finally {
+            created.forEach { it.viewModelScope.cancel() }
+        }
+    }
+
+    @Test
+    fun `loads today after ensuring a session`() = viewModelTest {
+        val vm = viewModel()
+        assertTrue(vm.state.value.loading)
+        runCurrent()
+
+        assertEquals(listOf("ensureSession", "today"), events)
+        assertEquals("2026-12-14", vm.state.value.date)
+        assertEquals(3, vm.state.value.puzzles.size)
+        assertTrue(!vm.state.value.loading)
+        assertEquals(Instant.parse("2026-12-15T00:00:00Z"), vm.state.value.nextTrioAt)
+    }
+
+    @Test
+    fun `day score sums the three attempts`() = viewModelTest {
+        play.day = { DayView("2026-12-14", trio(30, 45, 12)) }
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(87, vm.state.value.dayScore)
+    }
+
+    @Test
+    fun `streak comes from my stats and is hidden for anonymous players`() = viewModelTest {
+        account.stats = MyStats(todayScore = 10, total = 100, currentStreak = 5, bestStreak = 9, todayRank = 3, allTimeRank = 8)
+        val vm = viewModel()
+        runCurrent()
+        assertEquals(5, vm.state.value.streak)
+
+        account.stats = null
+        vm.refresh()
+        runCurrent()
+        assertNull(vm.state.value.streak)
+    }
+
+    @Test
+    fun `rolls over at midnight utc`() = viewModelTest {
+        now = Instant.parse("2026-12-14T23:59:59Z")
+        var date = "2026-12-14"
+        play.day = { DayView(date, trio()) }
+        val vm = viewModel()
+        runCurrent()
+        assertEquals("2026-12-14", vm.state.value.date)
+        assertEquals(1, play.todayCalls)
+
+        now = Instant.parse("2026-12-15T00:00:01Z")
+        date = "2026-12-15"
+        advanceTimeBy(3_001) // nextTrioAt is 1 s away from the old reading, plus the 2 s grace
+        runCurrent()
+
+        assertEquals(2, play.todayCalls)
+        assertEquals("2026-12-15", vm.state.value.date)
+    }
+
+    @Test
+    fun `not generated shows a retry message`() = viewModelTest {
+        play.failure = GameError.NotGenerated
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(GameError.NotGenerated, vm.state.value.error)
+        assertTrue(vm.state.value.puzzles.isEmpty())
+        assertTrue(!vm.state.value.loading)
+
+        play.failure = null
+        vm.refresh()
+        runCurrent()
+        assertNull(vm.state.value.error)
+        assertEquals(3, vm.state.value.puzzles.size)
+    }
+}

@@ -1,0 +1,25 @@
+package com.mcosta.dailytrio.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+val Paper = Color(0xFFF7F1E3)
+val PaperCard = Color(0xFFFFFBF2)
+val Ink = Color(0xFF26221C)
+val InkSoft = Color(0xFF6B6357)
+
+val InkNight = Color(0xFF16130F)
+val NightCard = Color(0xFF221E18)
+val PaperText = Color(0xFFEDE6D6)
+val PaperSoft = Color(0xFFA89F8F)
+
+val Teal = Color(0xFF1F7A74)
+val Plum = Color(0xFF6B3E75)
+val Amber = Color(0xFFB86E12)
+
+// Lighter accents that keep contrast on the dark background.
+val TealLight = Color(0xFF5FC2BA)
+val PlumLight = Color(0xFFC79BD1)
+val AmberLight = Color(0xFFE5A653)
+
+val ErrorRed = Color(0xFFB3261E)
+val ErrorRedLight = Color(0xFFF2B8B5)
