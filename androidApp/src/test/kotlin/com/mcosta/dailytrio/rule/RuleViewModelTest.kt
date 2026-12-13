@@ -110,6 +110,25 @@ class RuleViewModelTest {
     private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = RuleViewModel(play, "2026-12-14", saved)
 
     @Test
+    fun `test is disabled once the 50 test limit is reached`() = runTest {
+        play.tests = (1..MAX_TESTS - 1).map { RuleTest("item$it", true) }
+        val vm = viewModel()
+        runCurrent()
+        vm.setItem("one more")
+        assertTrue(vm.state.value.canTest)
+
+        vm.test()
+        runCurrent()
+        vm.setItem("too many")
+        assertFalse(vm.state.value.testsLeft)
+        assertFalse(vm.state.value.canTest)
+        val calls = play.tests.size
+        vm.test()
+        runCurrent()
+        assertEquals(calls, play.tests.size)
+    }
+
+    @Test
     fun `loads the secret rule puzzle of the day`() = runTest {
         val vm = viewModel()
         runCurrent()

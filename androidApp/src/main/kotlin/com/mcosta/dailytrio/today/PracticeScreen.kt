@@ -3,6 +3,7 @@ package com.mcosta.dailytrio.today
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -74,7 +75,7 @@ fun PracticeScreen(
                         stringResource(R.string.practice_day, weekdayName(date), date),
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Kind.entries.forEach { kind ->
                             AssistChip(
                                 onClick = { onOpenPuzzle(date, kind) },

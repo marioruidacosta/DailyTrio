@@ -20,7 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,6 +60,7 @@ fun RuleScreen(viewModel: RuleViewModel, modifier: Modifier = Modifier) {
         busy = state.busy,
         solvedPulse = state.solvedPulse,
         wrongPulse = state.wrongPulse,
+        onReload = viewModel::load,
     ) {
         state.error?.let { error ->
             if (error == GameError.InvalidItem) {
@@ -78,7 +82,7 @@ fun RuleScreen(viewModel: RuleViewModel, modifier: Modifier = Modifier) {
 @Composable
 private fun ColumnScope.Examples(examples: List<RuleTest>) {
     Text(stringResource(R.string.rule_examples), style = MaterialTheme.typography.titleMedium)
-    examples.forEach { Text("${mark(it.fits)}  ${it.item}") }
+    examples.forEach { ItemLine(it.fits, it.item) }
 }
 
 @Composable
@@ -93,14 +97,15 @@ private fun ColumnScope.Testing(view: PuzzleView.SecretRule, state: RuleUiState,
         modifier = Modifier.fillMaxWidth(),
     )
     Button(onClick = viewModel::test, enabled = state.canTest) { Text(stringResource(R.string.rule_test_button)) }
+    if (!state.testsLeft) Text(stringResource(R.string.rule_no_tests_left), color = MaterialTheme.colorScheme.onSurfaceVariant)
     Tests(view.attempt.tests.orEmpty())
     OutlinedButton(onClick = { viewModel.setClassifying(true) }) { Text(stringResource(R.string.rule_know_it)) }
 }
 
 @Composable
 private fun ColumnScope.Tests(tests: List<RuleTest>) {
-    Text(stringResource(R.string.rule_tests_count, tests.size), style = MaterialTheme.typography.titleMedium)
-    tests.forEach { Text("${mark(it.fits)}  ${it.item}") }
+    Text(pluralStringResource(R.plurals.rule_tests_count, tests.size, tests.size), style = MaterialTheme.typography.titleMedium)
+    tests.forEach { ItemLine(it.fits, it.item) }
 }
 
 @Composable
@@ -133,7 +138,13 @@ private fun ColumnScope.Classify(view: PuzzleView.SecretRule, state: RuleUiState
 private fun ColumnScope.CorrectAnswers(view: PuzzleView.SecretRule) {
     val answers = (view.attempt.explanation as? Explanation.Rule)?.answers ?: return
     Text(stringResource(R.string.rule_correct_answers), style = MaterialTheme.typography.titleMedium)
-    view.public.checkItems.zip(answers).forEach { (item, fits) -> Text("${mark(fits)}  $item") }
+    view.public.checkItems.zip(answers).forEach { (item, fits) -> ItemLine(fits, item) }
 }
 
-private fun mark(fits: Boolean) = if (fits) "✓" else "✗"
+/** A mark and an item; the mark is decoration, so TalkBack reads "apple fits" instead of "check mark apple". */
+@Composable
+private fun ItemLine(fits: Boolean, item: String) {
+    val mark = stringResource(if (fits) R.string.rule_mark_fits else R.string.rule_mark_does_not_fit)
+    val description = stringResource(if (fits) R.string.rule_item_fits else R.string.rule_item_does_not_fit, item)
+    Text("$mark  $item", Modifier.clearAndSetSemantics { contentDescription = description })
+}

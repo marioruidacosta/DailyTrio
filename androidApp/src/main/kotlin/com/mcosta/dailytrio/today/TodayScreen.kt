@@ -68,7 +68,7 @@ internal fun TodayContent(
 ) {
     val context = LocalContext.current
     val shareLabels = remember(context) { ResourceShareLabels(context) }
-    val shareText = remember(state.date, state.puzzles, state.streak, shareLabels) {
+    val shareMessage = remember(state.date, state.puzzles, state.streak, shareLabels) {
         state.date?.let { shareText(DayView(it, state.puzzles), state.streak, shareLabels) }
     }
     LazyColumn(
@@ -89,7 +89,7 @@ internal fun TodayContent(
                 PuzzleCard(puzzle, onClick = { onOpenPuzzle(date, puzzle.kind) })
             }
             if (state.puzzles.isNotEmpty()) item { TodayFooter(state.dayScore, state.streak) }
-            if (shareText != null) item { ShareButton(shareText) }
+            if (shareMessage != null) item { ShareButton(shareMessage) }
         }
         item {
             OutlinedButton(onClick = onPractice, modifier = Modifier.fillMaxWidth()) {

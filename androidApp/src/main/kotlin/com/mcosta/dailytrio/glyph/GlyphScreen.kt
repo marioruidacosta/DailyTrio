@@ -61,6 +61,7 @@ fun GlyphScreen(viewModel: GlyphViewModel, modifier: Modifier = Modifier) {
         busy = state.busy,
         solvedPulse = state.solvedPulse,
         wrongPulse = state.wrongPulse,
+        onReload = viewModel::load,
     ) {
         state.error?.let { error ->
             if (error == GameError.InvalidItem) {
@@ -76,7 +77,7 @@ fun GlyphScreen(viewModel: GlyphViewModel, modifier: Modifier = Modifier) {
         (view.attempt.hint as? Hint.GlyphHint)?.let { hint ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 GlyphView(hint.glyph, 40.dp, MaterialTheme.colorScheme.primary)
-                Text("= ${hint.meaning}")
+                Text(stringResource(R.string.glyph_hint_meaning, hint.meaning))
             }
         }
         if (playing) {
@@ -115,7 +116,7 @@ private fun ColumnScope.Answer(state: GlyphUiState, viewModel: GlyphViewModel) {
         }
     }
     if (state.lastWrong) {
-        Text(stringResource(R.string.glyph_wrong, state.triesLeft), Modifier.politeLive(), color = MaterialTheme.colorScheme.error)
+        Text(stringResource(R.string.glyph_wrong, state.triesLeft, MAX_WRONG_TRIES), Modifier.politeLive(), color = MaterialTheme.colorScheme.error)
     }
 }
 

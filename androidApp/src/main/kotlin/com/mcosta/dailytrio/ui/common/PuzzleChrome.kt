@@ -21,6 +21,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
@@ -53,9 +55,12 @@ fun PuzzleChrome(
     modifier: Modifier = Modifier,
     solvedPulse: Int = 0,
     wrongPulse: Int = 0,
+    onReload: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var confirmGiveUp by rememberSaveable { mutableStateOf(false) }
+    // A finished puzzle may show "The answer appears at ..."; coming back after that time loads the answer.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (attempt.status != Status.PLAYING) onReload() }
     HapticOnChange(solvedPulse, HapticFeedbackType.LongPress)
     HapticOnChange(wrongPulse, HapticFeedbackType.TextHandleMove)
     val burst = rememberPulse(solvedPulse, BURST_MILLIS)

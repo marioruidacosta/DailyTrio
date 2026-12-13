@@ -63,6 +63,7 @@ fun BridgeScreen(viewModel: BridgeViewModel, modifier: Modifier = Modifier) {
         busy = state.busy,
         solvedPulse = state.solvedPulse,
         wrongPulse = state.wrongPulse,
+        onReload = viewModel::load,
     ) {
         state.error?.let { error ->
             if (error == GameError.InvalidItem) {

@@ -79,15 +79,21 @@
     <string name="rule_does_not_fit">Doesn\'t fit</string>
     <string name="rule_test_label">Test an item</string>
     <string name="rule_test_button">Test</string>
-    <string name="rule_tests_count">%1$d tests</string>
-    <string name="rule_tests_title">Your tests</string>
+    <plurals name="rule_tests_count">
+        <item quantity="one">%1$d test</item>
+        <item quantity="other">%1$d tests</item>
+    </plurals>
+    <string name="rule_no_tests_left">No tests left. Choose I know it.</string>
+    <string name="rule_mark_fits">✓</string>
+    <string name="rule_mark_does_not_fit">✗</string>
+    <string name="rule_item_fits">%1$s fits</string>
+    <string name="rule_item_does_not_fit">%1$s does not fit</string>
     <string name="rule_know_it">I know it</string>
     <string name="rule_back_to_tests">Back to testing</string>
     <string name="rule_classify_intro">Which of these fit the rule?</string>
     <string name="rule_submit">Submit answers</string>
     <string name="rule_correct_answers">Correct answers</string>
     <string name="error_invalid_item">Not a valid item — it didn\'t count</string>
-    <string name="dismiss">OK</string>
 
     <string name="glyph_examples">Examples</string>
     <string name="glyph_target">Translate this</string>
@@ -95,7 +101,8 @@
     <string name="glyph_answer_empty">Tap words below to build it</string>
     <string name="glyph_tiles">Words</string>
     <string name="glyph_check">Check</string>
-    <string name="glyph_wrong">Not quite — %1$d of 5 tries left</string>
+    <string name="glyph_wrong">Not quite — %1$d of %2$d tries left</string>
+    <string name="glyph_hint_meaning">= %1$s</string>
     <string name="glyph_dictionary">The dictionary</string>
 
     <string name="bridge_start">Start</string>
@@ -145,7 +152,7 @@
     <string name="error_generic">Something went wrong. Try again.</string>
 
     <string name="sign_in_title">Sign in to join the leaderboard</string>
-    <string name="sign_in_intro">We email you a sign-in code. Today\'s progress stays with you.</string>
+    <string name="sign_in_intro">We email you a sign-in code. If this is a new email, today\'s progress stays with you.</string>
     <string name="sign_in_email">Email</string>
     <string name="sign_in_accept">I accept the Terms</string>
     <string name="sign_in_terms">Read the Terms</string>

@@ -18,6 +18,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** The server refuses a 51st test with a plain bad request. */
+const val MAX_TESTS = 50
+
 data class RuleUiState(
     val view: PuzzleView.SecretRule? = null,
     val itemDraft: String = "",
@@ -32,7 +35,9 @@ data class RuleUiState(
 ) {
     private val playing: Boolean get() = view?.attempt?.status == Status.PLAYING
     val canSubmit: Boolean get() = playing && !busy && answers.isNotEmpty() && answers.all { it != null }
-    val canTest: Boolean get() = playing && !busy && itemDraft.isNotBlank()
+    val testsUsed: Int get() = view?.attempt?.tests?.size ?: 0
+    val testsLeft: Boolean get() = testsUsed < MAX_TESTS
+    val canTest: Boolean get() = playing && !busy && itemDraft.isNotBlank() && testsLeft
 }
 
 /** Only the unsent draft is kept in [savedState]; everything else comes back from the server. */
