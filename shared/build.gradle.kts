@@ -16,7 +16,7 @@ kotlin {
 
 dependencies {
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.kotlinx.coroutines.core)
+    api(libs.kotlinx.coroutines.core)
     // Ktor and supabase-kt types appear in this module's public API (ruling R5).
     api(libs.ktor.client.core)
     api(platform(libs.supabase.bom))

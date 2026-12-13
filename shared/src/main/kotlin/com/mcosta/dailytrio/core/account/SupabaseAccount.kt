@@ -46,6 +46,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -116,15 +118,19 @@ class SupabaseAccount(
         return user.id
     }
 
-    override suspend fun ensureSession() = call {
+    /** One lock for every path that may sign in anonymously, so concurrent callers create one user. */
+    private val anonymousLock = Mutex()
+
+    private suspend fun ensureSessionLocked() = anonymousLock.withLock {
         auth.awaitInitialization()
         if (auth.currentSessionOrNull() == null) auth.signInAnonymously()
     }
 
+    override suspend fun ensureSession() = call { ensureSessionLocked() }
+
     override suspend fun accessToken(forceRefresh: Boolean): String = call {
-        auth.awaitInitialization()
-        if (auth.currentSessionOrNull() == null) auth.signInAnonymously()
-        else if (forceRefresh) auth.refreshCurrentSession()
+        ensureSessionLocked()
+        if (forceRefresh) auth.refreshCurrentSession()
         auth.currentSessionOrNull()?.accessToken ?: throw AccountException(AccountError.NOT_SIGNED_IN)
     }
 
@@ -159,7 +165,7 @@ class SupabaseAccount(
                 auth.verifyEmailOtp(type, email.trim(), code.trim())
             } catch (e: RestException) {
                 // A wrong or expired code arrives as a 4xx auth error (403 otp_expired, 400/422 invalid).
-                if (e.statusCode !in 400..499) throw e
+                if (e.statusCode !in 400..499 || e.statusCode == 429) throw e
                 throw AccountException(AccountError.BAD_CODE, e)
             }
         }
@@ -251,11 +257,13 @@ class SupabaseAccount(
         if (reply.first == 401) reply = postDelete(accessToken(true))
         val (status, text) = reply
         if (status !in 200..299) throw deleteError(status, text)
-        val photoRemoved = try {
-            json.parseToJsonElement(text).jsonObject["photoRemoved"]?.jsonPrimitive?.booleanOrNull
+        val fields = try {
+            json.parseToJsonElement(text).jsonObject
         } catch (e: IllegalArgumentException) {
             null
-        } ?: throw GameError.Unknown(status, "bad_reply")
+        }
+        if (fields?.get("deleted")?.jsonPrimitive?.booleanOrNull != true) throw GameError.Unknown(status, "bad_reply")
+        val photoRemoved = fields["photoRemoved"]?.jsonPrimitive?.booleanOrNull ?: false
         endSession()
         // A fresh anonymous session is a courtesy; the account is already gone, so a failure here is not one.
         try {

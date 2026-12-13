@@ -16,6 +16,8 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.headersOf
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -324,5 +326,37 @@ class SupabaseAccountTest {
         }
         api.ensureSession()
         assertEquals(GameError.AuthUnavailable, assertFailsWith<GameError> { api.deleteAccount() })
+    }
+
+    @Test
+    fun `concurrent callers create one anonymous user`() = runBlocking {
+        val api = account { key, _ ->
+            if (key == "POST /auth/v1/signup") { Thread.sleep(50); json(HttpStatusCode.OK, session(true)) } else null
+        }
+        listOf(async { api.ensureSession() }, async { api.accessToken() }, async { api.accessToken() }).awaitAll()
+        assertEquals(1, calledPaths.count { it == "POST /auth/v1/signup" })
+    }
+
+    @Test
+    fun `a rate limited verify is not a bad code`() = runBlocking {
+        val api = account { key, _ ->
+            if (key == "POST /auth/v1/verify") json(HttpStatusCode.TooManyRequests, """{"code":429,"error_code":"over_request_rate_limit","msg":"rate limit"}""") else null
+        }
+        assertEquals(AccountError.UNKNOWN, assertFailsWith<AccountException> { api.verifyCode("a@b.c", "123456", CodeMode.SIGN_IN) }.error)
+    }
+
+    @Test
+    fun `delete account without photoRemoved still ends the session`() = runBlocking {
+        val api = account { key, _ ->
+            when (key) {
+                "POST /auth/v1/signup" -> json(HttpStatusCode.OK, session(true))
+                "POST /functions/v1/delete-account" -> json(HttpStatusCode.OK, """{"deleted":true}""")
+                "POST /auth/v1/logout" -> json(HttpStatusCode.NoContent, "")
+                else -> null
+            }
+        }
+        api.ensureSession()
+        assertEquals(false, api.deleteAccount())
+        assertTrue("POST /auth/v1/logout" in calledPaths, calledPaths.toString())
     }
 }
