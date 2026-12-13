@@ -425,3 +425,57 @@ Robolectric `TodayScreenTest`: three cards with their kind names; tapping the Gl
 - [ ] **Step 3: Owner plays** today's trio signed out, then signs in with their email code, picks a username and a photo, and checks the Today board shows them. Agent watches `adb logcat` for crashes and fixes what breaks (each fix with a test).
 - [ ] **Step 4:** Delete every test account created during the check (Supabase Auth users other than the owner's), with the owner's OK.
 - [ ] **Step 5: Commit** `docs: build and install the android app`.
+
+---
+
+## Addendum (2026-12-13): a more appealing UI
+
+The owner played the app on the phone (Task 13) and asked for a richer look. Approved: all six ideas below, before the PR. They keep every Global Constraint: strings in `strings.xml`, no score computed on the phone, lean build. Shared visual rules for Tasks 14–18:
+
+- Puzzle colours stay: Secret Rule teal `#1F7A74`, Glyph plum `#6B3E75`, Bridge amber `#B86E12` (from `KindStyle`). Each has a light container tint for cards and a dark-mode variant.
+- Display font **Space Grotesk** (titles, numbers, puzzle names) through Compose downloadable Google Fonts (`androidx.compose.ui:ui-text-google-fonts`, provider `com.google.android.gms.fonts`, certs in `res/values/font_certs.xml`); body text stays the system font. If the provider is missing, the app falls back to the system font with no crash.
+- Motion respects the system "remove animations" setting (`Settings.Global.ANIMATOR_DURATION_SCALE == 0` → no animation). Haptics use `LocalHapticFeedback` (no `VIBRATE` permission).
+
+### Task 14: Today screen and typography
+
+**Files:**
+- Modify: `ui/theme/{Color.kt,Theme.kt,Type.kt}`, `ui/common/KindStyle.kt`, `today/TodayScreen.kt`, `res/values/strings.xml`, `androidApp/build.gradle.kts`, `gradle/libs.versions.toml`
+- Create: `res/values/font_certs.xml`, `today/TodayCards.kt` (or similar), test `androidApp/src/test/kotlin/com/mcosta/dailytrio/today/TodaySummaryTest.kt`
+
+**Interfaces:**
+- Produces: `fun todaySummary(day: DayView): TodaySummary` (pure; `done` = puzzles whose status is not PLAYING, `total` = 3, `score` = sum of the server's `attempt.score`, per-kind status) used by Today and by Task 17; `AppTypography` using Space Grotesk for display/headline/title styles.
+- Layout: header (app name + weekday/date), a progress ring "n / 3" beside the countdown to the next trio (the countdown is the hero number), then three large cards, one per puzzle, in its colour: icon, name, one-line description, status chip — "Play" (PLAYING, no move yet), "Continue" (PLAYING with progress), "Solved ✓", "Failed", "Gave up". Footer: "Today n pts" and, when signed in, "🔥 n-day streak" (from `myStats`; hidden for anonymous). Practice entry stays.
+
+- [ ] **Step 1: Failing tests:** `summary counts finished puzzles`, `summary score is the server's sum`, `status chip per puzzle state` (pure mapping function).
+- [ ] **Step 2–4:** RED, implement, GREEN; keep `TodayScreenTest` green (update its selectors if text changed).
+- [ ] **Step 5: Commit** `feat(app): richer today screen and display font`.
+
+### Task 15: Motion and haptics in the puzzles
+
+**Files:** Modify `rule/RuleScreen.kt`, `glyph/GlyphScreen.kt`, `bridge/BridgeScreen.kt`, `ui/common/PuzzleChrome.kt`; create `ui/common/Motion.kt` (shared helpers: `rememberReduceMotion()`, `Modifier.shake(trigger: Int)`, a small `SolveBurst` composable drawn on Canvas — no Lottie, no new dependency).
+
+- Solve: a short burst of particles in the puzzle colour around the result panel + `HapticFeedbackType.LongPress`. Wrong (rule fail, wrong glyph try, rejected link/chain): shake keyed on a counter (fixes the Task 8 minor "shake doesn't replay on a repeated wrong guess") + `HapticFeedbackType.TextHandleMove`. Glyph tiles flip in when placed; Bridge chain links slide/fade in when added.
+- Tests: `reduce motion disables animation` (pure helper given a scale), a Robolectric test that the wrong-answer counter increments on a repeated identical wrong Glyph guess (VM exposes `wrongPulse: Int`).
+- Commit `feat(app): solve burst, shake and haptics`.
+
+### Task 16: Leaderboard polish
+
+**Files:** Modify `board/BoardScreen.kt`, `board/BoardViewModel.kt`, test `BoardViewModelTest.kt`.
+
+- Top 3 shown as a podium (2-1-3, bigger avatar for 1st, gold/silver/bronze rings); rows 4+ as a list. Avatars get a ring in the player's position colour; streak shown as "🔥 n". When the own row (`isMe`) is not on screen (scrolled out or not in the list returned), a pinned bar at the bottom shows it (if the server returned it).
+- Tests: `podium takes the first three rows`, `pinned own row when outside the visible range` (pure split/visibility helpers).
+- Commit `feat(app): podium and pinned own row`.
+
+### Task 17: Shareable result
+
+**Files:** Create `today/ShareText.kt` + test `ShareTextTest.kt`; modify `today/TodayScreen.kt` (Share button once all three puzzles are finished, i.e. no PLAYING), strings.
+
+- `fun shareText(day: DayView, streak: Int?): String` → e.g. `Daily Trio #2 ✓✗✓ 24 pts 🔥5` then a newline and the store/web link `https://marioruidacosta.github.io/DailyTrio/`. Number = days since `Days.FIRST_DAY` + 1. Marks in fixed order Secret Rule, Glyph, Bridge: SOLVED ✓, FAILED ✗, GAVE_UP ➖. No answers, no hints in the text. Streak part only when signed in. Practice days cannot be shared. Sent with `Intent.ACTION_SEND` (`text/plain`) through `Intent.createChooser`.
+- Tests: `first day is number 1`, `marks follow the fixed order`, `no streak when anonymous`, `practice days are not shareable`.
+- Commit `feat(app): share today's result`.
+
+### Task 18: App icon and splash
+
+**Files:** Create `res/drawable/ic_launcher_foreground.xml` (vector: three overlapping rounded shapes in teal, plum and amber forming a trio), `res/drawable/ic_launcher_background.xml` (solid or soft gradient), `res/mipmap-anydpi-v26/{ic_launcher.xml,ic_launcher_round.xml}` (adaptive, with `<monochrome>` for themed icons), legacy PNG fallbacks not needed (minSdk 26); modify `AndroidManifest.xml` (`android:icon`, `android:roundIcon`), themes for `androidx.core:core-splashscreen` (`Theme.DailyTrio.Starting`, icon = foreground, background = app background, `postSplashScreenTheme`), `MainActivity.installSplashScreen()`.
+- Check: `lintDebug` clean (no icon warnings), `assembleDebug`, screenshot of the launcher icon and splash on the owner's phone in Task 13's re-check.
+- Commit `feat(app): app icon and splash screen`.
