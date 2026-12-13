@@ -14,7 +14,13 @@ import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.model.PuzzleView
 import com.mcosta.dailytrio.ui.theme.Amber
 import com.mcosta.dailytrio.ui.theme.AmberLight
+import com.mcosta.dailytrio.ui.theme.AmberContainer
+import com.mcosta.dailytrio.ui.theme.AmberContainerDark
 import com.mcosta.dailytrio.ui.theme.Plum
+import com.mcosta.dailytrio.ui.theme.PlumContainer
+import com.mcosta.dailytrio.ui.theme.PlumContainerDark
+import com.mcosta.dailytrio.ui.theme.TealContainer
+import com.mcosta.dailytrio.ui.theme.TealContainerDark
 import com.mcosta.dailytrio.ui.theme.PlumLight
 import com.mcosta.dailytrio.ui.theme.Teal
 import com.mcosta.dailytrio.ui.theme.TealLight
@@ -61,3 +67,22 @@ fun Kind.accent(): Color {
         Kind.BRIDGE -> if (dark) AmberLight else Amber
     }
 }
+
+/** The light card tint of the kind, with a dark-mode variant. */
+@Composable
+fun Kind.container(): Color {
+    val dark = isSystemInDarkTheme()
+    return when (this) {
+        Kind.SECRET_RULE -> if (dark) TealContainerDark else TealContainer
+        Kind.GLYPH -> if (dark) PlumContainerDark else PlumContainer
+        Kind.BRIDGE -> if (dark) AmberContainerDark else AmberContainer
+    }
+}
+
+@get:StringRes
+val Kind.hintRes: Int
+    get() = when (this) {
+        Kind.SECRET_RULE -> R.string.kind_secret_rule_hint
+        Kind.GLYPH -> R.string.kind_glyph_hint
+        Kind.BRIDGE -> R.string.kind_bridge_hint
+    }

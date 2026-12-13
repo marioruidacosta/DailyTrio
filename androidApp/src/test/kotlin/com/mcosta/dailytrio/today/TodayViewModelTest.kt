@@ -82,6 +82,17 @@ class TodayViewModelTest {
     }
 
     @Test
+    fun `a failing stats call hides the streak but not the cards`() = viewModelTest {
+        account.statsFailure = GameError.Network
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(3, vm.state.value.puzzles.size)
+        assertNull(vm.state.value.streak)
+        assertNull(vm.state.value.error)
+    }
+
+    @Test
     fun `rolls over at midnight utc`() = viewModelTest {
         now = Instant.parse("2026-12-14T23:59:59Z")
         var date = "2026-12-14"

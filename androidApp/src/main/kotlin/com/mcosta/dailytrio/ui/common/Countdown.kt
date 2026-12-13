@@ -1,5 +1,6 @@
 package com.mcosta.dailytrio.ui.common
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,7 +17,7 @@ import java.time.Instant
 import java.util.Locale
 import kotlinx.coroutines.delay
 
-/** "Next trio in 05:12:33", ticking once a second until [target]. */
+/** "Next trio in" with the time left as a large number, ticking once a second until [target]. */
 @Composable
 fun Countdown(target: Instant, clock: () -> Instant, modifier: Modifier = Modifier) {
     var remaining by remember(target) { mutableLongStateOf(secondsUntil(target, clock())) }
@@ -26,12 +27,14 @@ fun Countdown(target: Instant, clock: () -> Instant, modifier: Modifier = Modifi
             remaining = secondsUntil(target, clock())
         }
     }
-    Text(
-        stringResource(R.string.next_trio_in, formatCountdown(remaining)),
-        modifier,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Column(modifier) {
+        Text(
+            stringResource(R.string.next_trio_label),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(formatCountdown(remaining), style = MaterialTheme.typography.headlineMedium)
+    }
 }
 
 private fun secondsUntil(target: Instant, now: Instant): Long = Duration.between(now, target).seconds.coerceAtLeast(0)

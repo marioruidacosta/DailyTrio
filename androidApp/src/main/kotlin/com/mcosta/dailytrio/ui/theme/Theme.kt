@@ -36,7 +36,7 @@ private val Dark = darkColorScheme(
 fun DailyTrioTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (darkTheme) Dark else Light,
-        typography = DailyTrioTypography,
+        typography = AppTypography,
         content = content,
     )
 }

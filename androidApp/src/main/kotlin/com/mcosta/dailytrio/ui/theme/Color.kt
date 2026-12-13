@@ -21,5 +21,13 @@ val TealLight = Color(0xFF5FC2BA)
 val PlumLight = Color(0xFFC79BD1)
 val AmberLight = Color(0xFFE5A653)
 
+// Card tints for each puzzle kind: light-mode and dark-mode variants.
+val TealContainer = Color(0xFFDDEEEC)
+val PlumContainer = Color(0xFFECE0EF)
+val AmberContainer = Color(0xFFF6E7D0)
+val TealContainerDark = Color(0xFF1B3331)
+val PlumContainerDark = Color(0xFF2E2234)
+val AmberContainerDark = Color(0xFF3A2B15)
+
 val ErrorRed = Color(0xFFB3261E)
 val ErrorRedLight = Color(0xFFF2B8B5)

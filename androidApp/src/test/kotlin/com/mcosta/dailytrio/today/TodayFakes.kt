@@ -59,6 +59,7 @@ class FakePlay(
 class FakeAccount(
     private val events: MutableList<String> = mutableListOf(),
     var stats: MyStats? = null,
+    var statsFailure: Throwable? = null,
 ) : AccountApi {
     override val session: StateFlow<SessionState> = MutableStateFlow(SessionState(null, true, null))
 
@@ -73,7 +74,10 @@ class FakeAccount(
     override suspend fun uploadPhoto(jpeg: ByteArray): Profile = error("unused")
     override suspend fun boardToday(limit: Int): List<BoardRow> = error("unused")
     override suspend fun boardAllTime(limit: Int): List<BoardRow> = error("unused")
-    override suspend fun myStats(): MyStats? = stats
+    override suspend fun myStats(): MyStats? {
+        statsFailure?.let { throw it }
+        return stats
+    }
     override suspend fun report(target: String, what: ReportWhat) = error("unused")
     override suspend fun block(target: String) = error("unused")
     override suspend fun unblock(target: String) = error("unused")

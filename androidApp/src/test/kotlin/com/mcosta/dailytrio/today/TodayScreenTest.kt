@@ -1,9 +1,11 @@
 package com.mcosta.dailytrio.today
 
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.mcosta.dailytrio.DailyTrioApp
@@ -35,6 +37,8 @@ class TodayScreenTest {
         }
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Glyph")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Secret Rule").assertExists()
+        // The taller header can push the last card below the test screen; scroll the list to it.
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Bridge"))
         compose.onNodeWithText("Bridge").assertExists()
 
         compose.onNodeWithText("Glyph").performClick()

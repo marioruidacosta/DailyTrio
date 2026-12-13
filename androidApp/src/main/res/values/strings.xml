@@ -12,10 +12,16 @@
     <string name="kind_glyph">Glyph</string>
     <string name="kind_bridge">Bridge</string>
 
-    <string name="today_title">Today\'s trio</string>
-    <string name="day_score">Score today: %1$d</string>
+    <string name="kind_secret_rule_hint">Find the hidden rule</string>
+    <string name="kind_glyph_hint">Decode the alien writing</string>
+    <string name="kind_bridge_hint">Connect two words through related ones</string>
+
+    <string name="today_progress">%1$d/%2$d</string>
+    <string name="today_progress_description">%1$d of %2$d puzzles finished</string>
+    <string name="next_trio_label">Next trio in</string>
+    <string name="today_points">Today %1$d pts</string>
+    <string name="today_streak">\uD83D\uDD25 %1$d-day streak</string>
     <string name="streak_days">%1$d-day streak</string>
-    <string name="next_trio_in">Next trio in %1$s</string>
     <string-array name="weekdays">
         <item>Monday</item>
         <item>Tuesday</item>
@@ -25,9 +31,10 @@
         <item>Saturday</item>
         <item>Sunday</item>
     </string-array>
-    <string name="weekday_difficulty">%1$s · %2$d/7</string>
     <string name="points">%1$d pts</string>
     <string name="status_playing">Play</string>
+    <string name="status_continue">Continue</string>
+    <string name="status_continue_left">Continue · %1$d left</string>
     <string name="status_solved">Solved</string>
     <string name="status_failed">Failed</string>
     <string name="status_gave_up">Gave up</string>

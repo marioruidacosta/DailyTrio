@@ -12,6 +12,7 @@ import com.mcosta.dailytrio.core.play.PlayApi
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +43,7 @@ class TodayViewModel(
     private val lock = Mutex()
     private var sessionReady = false
     private var staleRetries = 0
+    private var streakJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -84,10 +86,11 @@ class TodayViewModel(
                 date = day.date,
                 puzzles = day.puzzles,
                 dayScore = day.puzzles.sumOf { it.attempt.score },
-                streak = streak(),
+                streak = _state.value.streak.takeIf { _state.value.date == day.date },
                 nextTrioAt = Days.nextTrioAt(clock()),
                 loading = false,
             )
+            loadStreak()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
@@ -99,13 +102,19 @@ class TodayViewModel(
         }
     }
 
-    /** Signed-in players only; any failure just hides the streak. */
-    private suspend fun streak(): Int? = try {
-        account.myStats()?.currentStreak
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        null
+    /** Fetched beside the load, so a slow stats call never delays the cards. */
+    private fun loadStreak() {
+        streakJob?.cancel()
+        streakJob = viewModelScope.launch {
+            val streak = try {
+                account.myStats()?.currentStreak
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null // anonymous players have none; a failure just hides the streak
+            }
+            _state.update { it.copy(streak = streak) }
+        }
     }
 
     private companion object {
