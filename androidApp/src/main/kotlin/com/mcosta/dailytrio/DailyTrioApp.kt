@@ -14,6 +14,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -33,17 +34,24 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.navigation
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.navArgument
 import com.mcosta.dailytrio.board.BoardScreen
 import com.mcosta.dailytrio.board.BoardViewModel
 import com.mcosta.dailytrio.bridge.BridgeScreen
 import com.mcosta.dailytrio.bridge.BridgeViewModel
+import com.mcosta.dailytrio.about.AboutScreen
 import com.mcosta.dailytrio.core.account.AccountApi
 import com.mcosta.dailytrio.core.game.WordIndex
 import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.play.PlayApi
 import com.mcosta.dailytrio.glyph.GlyphScreen
 import com.mcosta.dailytrio.glyph.GlyphViewModel
+import com.mcosta.dailytrio.profile.AvatarPickerScreen
+import com.mcosta.dailytrio.profile.BlockedScreen
+import com.mcosta.dailytrio.profile.ProfileScreen
+import com.mcosta.dailytrio.profile.ProfileViewModel
 import com.mcosta.dailytrio.rule.RuleScreen
 import com.mcosta.dailytrio.rule.RuleViewModel
 import com.mcosta.dailytrio.today.PracticeScreen
@@ -60,6 +68,9 @@ object Routes {
     const val PROFILE = "profile"
     const val PRACTICE = "practice"
     const val ABOUT = "about"
+    const val PROFILE_GRAPH = "profile_graph"
+    const val AVATAR = "profile/avatar"
+    const val BLOCKED = "profile/blocked"
     const val PUZZLE = "puzzle/{date}/{kind}"
 
     fun puzzle(date: String, kind: Kind) = "puzzle/$date/${kind.wire}"
@@ -103,10 +114,31 @@ fun DailyTrioApp(
                 val viewModel: BoardViewModel = viewModel(
                     factory = viewModelFactory { initializer { BoardViewModel(account) } },
                 )
-                BoardScreen(viewModel)
+                BoardScreen(viewModel, onSignIn = { navController.navigateToTab(Routes.PROFILE) })
             }
-            composable(Routes.PROFILE) { Placeholder(stringResource(R.string.nav_profile)) }
-            composable(Routes.ABOUT) { Placeholder(stringResource(R.string.about_title)) }
+            // One ProfileViewModel serves the profile, avatar and blocked screens (scoped to this graph).
+            navigation(startDestination = Routes.PROFILE, route = Routes.PROFILE_GRAPH) {
+                composable(Routes.PROFILE) { entry ->
+                    val viewModel = profileViewModel(navController, entry, account)
+                    ProfileScreen(
+                        viewModel,
+                        onChangeAvatar = { navController.navigate(Routes.AVATAR) },
+                        onBlocked = { navController.navigate(Routes.BLOCKED) },
+                        onAbout = { navController.navigate(Routes.ABOUT) },
+                    )
+                }
+                composable(Routes.AVATAR) { entry ->
+                    val viewModel = profileViewModel(navController, entry, account)
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    AvatarPickerScreen(state, viewModel, onBack = { navController.popBackStack() })
+                }
+                composable(Routes.BLOCKED) { entry ->
+                    val viewModel = profileViewModel(navController, entry, account)
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    BlockedScreen(state, viewModel, onBack = { navController.popBackStack() })
+                }
+            }
+            composable(Routes.ABOUT) { AboutScreen(onBack = { navController.popBackStack() }) }
             composable(Routes.PRACTICE) {
                 PracticeScreen(
                     clock,
@@ -145,29 +177,33 @@ fun DailyTrioApp(
     }
 }
 
+private fun NavController.navigateToTab(route: String) = navigate(route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
+@Composable
+private fun profileViewModel(navController: NavController, entry: NavBackStackEntry, account: AccountApi): ProfileViewModel {
+    val owner = remember(entry) { navController.getBackStackEntry(Routes.PROFILE_GRAPH) }
+    return viewModel(
+        viewModelStoreOwner = owner,
+        factory = viewModelFactory { initializer { ProfileViewModel(account, createSavedStateHandle()) } },
+    )
+}
+
 @Composable
 private fun BottomBar(navController: NavController, backStack: NavBackStackEntry?) {
     NavigationBar {
         bottomItems.forEach { item ->
             NavigationBarItem(
                 selected = backStack?.destination?.hierarchy?.any { it.route == item.route } == true,
-                onClick = {
-                    navController.navigate(item.route) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
+                onClick = { navController.navigateToTab(item.route) },
                 icon = { Icon(item.icon, contentDescription = null) },
                 label = { Text(stringResource(item.label)) },
             )
         }
     }
-}
-
-@Composable
-private fun Placeholder(title: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(title) }
 }
 
 @Composable

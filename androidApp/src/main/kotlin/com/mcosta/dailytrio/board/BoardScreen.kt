@@ -1,6 +1,8 @@
 package com.mcosta.dailytrio.board
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +47,7 @@ import com.mcosta.dailytrio.ui.common.AvatarImage
 import com.mcosta.dailytrio.ui.common.ErrorBanner
 
 @Composable
-fun BoardScreen(viewModel: BoardViewModel, modifier: Modifier = Modifier) {
+fun BoardScreen(viewModel: BoardViewModel, modifier: Modifier = Modifier, onSignIn: (() -> Unit)? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val notice = state.notice
@@ -78,8 +80,11 @@ fun BoardScreen(viewModel: BoardViewModel, modifier: Modifier = Modifier) {
             if (!state.signedIn) {
                 Text(
                     stringResource(R.string.board_sign_in_prompt),
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                        .then(if (onSignIn != null) Modifier.clickable(onClick = onSignIn) else Modifier)
+                        .padding(16.dp),
                     style = MaterialTheme.typography.titleSmall,
+                    color = if (onSignIn != null) MaterialTheme.colorScheme.primary else Color.Unspecified,
                 )
             }
             val error = state.error

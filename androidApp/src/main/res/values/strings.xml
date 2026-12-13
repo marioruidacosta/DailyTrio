@@ -118,4 +118,64 @@
     <string name="error_finished">This puzzle is already finished.</string>
     <string name="error_conflict">Something changed while you played. Try again.</string>
     <string name="error_generic">Something went wrong. Try again.</string>
+
+    <string name="sign_in_title">Sign in to join the leaderboard</string>
+    <string name="sign_in_intro">We email you a 6-digit code. Today\'s progress stays with you.</string>
+    <string name="sign_in_email">Email</string>
+    <string name="sign_in_accept">I accept the</string>
+    <string name="sign_in_terms">Terms</string>
+    <string name="sign_in_send_code">Send code</string>
+    <string name="sign_in_code_sent">We sent a code to %1$s.</string>
+    <string name="sign_in_code">6-digit code</string>
+    <string name="sign_in_verify">Verify</string>
+    <string name="sign_in_resend">Send a new code</string>
+    <string name="sign_in_change_email">Change email</string>
+    <string name="account_error_bad_code">That code is wrong or has expired. Try again or send a new one.</string>
+    <string name="account_error_username_taken">That username is taken. Try another.</string>
+    <string name="account_error_username_blocked">That username is not allowed. Try another.</string>
+    <string name="account_error_username_invalid">Use 3 to 20 letters, digits or underscores.</string>
+    <string name="account_error_email_taken">That email already belongs to another account.</string>
+
+    <string name="username_title">Choose a username</string>
+    <string name="username_rules">3 to 20 letters, digits or underscores. Other players see it on the board.</string>
+    <string name="username_label">Username</string>
+    <string name="username_save">Save username</string>
+
+    <string name="profile_about">About Daily Trio</string>
+    <string name="profile_change_avatar">Change avatar</string>
+    <string name="profile_blocked">Blocked players</string>
+    <string name="profile_sign_out">Sign out</string>
+    <string name="profile_delete">Delete account</string>
+    <string name="delete_title">Delete your account?</string>
+    <string name="delete_message">This removes your profile, scores and photo. It cannot be undone.</string>
+    <string name="delete_confirm">Delete</string>
+    <string name="stats_title">Your stats</string>
+    <string name="stats_none">—</string>
+    <string name="stats_today">Today: %1$s pts</string>
+    <string name="stats_total">Total: %1$d pts</string>
+    <string name="stats_streak">Streak: %1$d days (best %2$d)</string>
+    <string name="stats_rank_today">Rank today: %1$s</string>
+    <string name="stats_rank_all_time">Rank all time: %1$s</string>
+    <string name="avatar_picker_title">Choose an avatar</string>
+    <string name="avatar_option">Avatar %1$d</string>
+    <string name="blocked_title">Blocked players</string>
+    <string name="blocked_empty">You have not blocked anyone.</string>
+    <string name="blocked_unblock">Unblock</string>
+
+    <string name="about_version">Version %1$s</string>
+    <string name="about_how_title">How to play</string>
+    <string name="about_how_rule_title">Secret Rule</string>
+    <string name="about_how_rule">A hidden rule decides which words or numbers fit. Test items to see if they fit, then say which of the check items fit.</string>
+    <string name="about_how_glyph_title">Glyph</string>
+    <string name="about_how_glyph">Invented symbols stand for words. Study the examples, work out the dictionary, then translate the target by tapping words.</string>
+    <string name="about_how_bridge_title">Bridge</string>
+    <string name="about_how_bridge">Connect the start word to the target word with a chain of related words, at most 4 links. Rejected links cost nothing.</string>
+    <string name="about_scoring">A new trio appears every day at 00:00 UTC. The server checks every answer and scores it.</string>
+    <string name="about_attribution_title">Credits</string>
+    <string name="about_attr_conceptnet">ConceptNet 5.7, by Speer, Chin and Havasi, licensed CC BY-SA 4.0 (conceptnet.io).</string>
+    <string name="about_attr_wordfreq">wordfreq, by Robyn Speer, data licensed CC BY-SA 4.0.</string>
+    <string name="about_attr_ldnoobw">List of Dirty, Naughty, Obscene, and Otherwise Bad Words (LDNOOBW), licensed CC BY 4.0.</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_terms">Terms of use</string>
+    <string name="about_delete_page">How to delete your account</string>
 </resources>
