@@ -2,8 +2,10 @@ package com.mcosta.dailytrio.photo
 
 import android.content.Context
 import android.graphics.Bitmap
+import java.io.FileInputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.channels.FileChannel
 import org.tensorflow.lite.Interpreter
 
 /** Scores a picture for nudity. Blocking work: call it off the main thread. */
@@ -28,8 +30,10 @@ class LiteRtNudityCheck(private val context: Context) : NudityCheck {
     }
 
     private fun loadModel(): ByteBuffer {
-        val bytes = context.assets.open(MODEL_ASSET).use { it.readBytes() }
-        return ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).put(bytes).apply { rewind() }
+        // Memory-mapped from the APK (stored uncompressed, see noCompress in build.gradle.kts).
+        return context.assets.openFd(MODEL_ASSET).use { fd ->
+            FileInputStream(fd.fileDescriptor).use { it.channel.map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength) }
+        }
     }
 
     private fun input(bitmap: Bitmap): ByteBuffer {

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.mcosta.dailytrio.DailyTrioApp
+import com.mcosta.dailytrio.photo.NudityCheck
 import com.mcosta.dailytrio.ui.theme.DailyTrioTheme
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -27,7 +28,9 @@ class TodayScreenTest {
         compose.setContent {
             nav = rememberNavController()
             DailyTrioTheme {
-                DailyTrioApp(FakePlay(), FakeAccount(), { Instant.parse("2026-12-14T10:00:00Z") }, nav)
+                DailyTrioApp(FakePlay(), FakeAccount(), { Instant.parse("2026-12-14T10:00:00Z") }, nav, nudityCheck = object : NudityCheck {
+                    override suspend fun scores(bitmap: android.graphics.Bitmap): Map<String, Float> = error("unused")
+                })
             }
         }
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Glyph")).fetchSemanticsNodes().isNotEmpty() }

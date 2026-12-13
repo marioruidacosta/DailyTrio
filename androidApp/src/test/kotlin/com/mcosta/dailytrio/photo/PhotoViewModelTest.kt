@@ -76,15 +76,19 @@ class PhotoViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    private var encoder: (Bitmap) -> ByteArray = ::encodeJpeg
+    private var donePath: String? = null
+
     private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = PhotoViewModel(
         account, check,
         load = { loadFailure?.let { throw it }; Bitmap.createBitmap(600, 400, Bitmap.Config.ARGB_8888) },
         savedState = saved,
         worker = Dispatchers.Main,
+        encode = { encoder(it) },
     )
 
     private fun TestScope.use(vm: PhotoViewModel) {
-        vm.use { done++ }
+        vm.use { path -> done++; donePath = path }
         runCurrent()
     }
 
@@ -110,6 +114,7 @@ class PhotoViewModelTest {
 
         assertEquals(1, account.uploads.size)
         assertEquals(1, done)
+        assertEquals("u1/avatar.jpg", donePath)
         assertNull(vm.state.value.problem)
         assertFalse(vm.state.value.busy)
         assertEquals(0xFF.toByte(), account.uploads[0][0])
@@ -150,8 +155,30 @@ class PhotoViewModelTest {
         use(vm)
 
         assertEquals(PhotoProblem.Unreadable, vm.state.value.problem)
+        assertNull(vm.state.value.uri)
         assertEquals(0, check.calls)
         assertTrue(account.uploads.isEmpty())
+    }
+
+    @Test
+    fun `a photo that stays too large is not uploaded`() = kotlinx.coroutines.test.runTest(dispatcher) {
+        encoder = { throw PhotoTooLargeException() }
+        val vm = viewModel().apply { choose("content://photo/1") }
+
+        use(vm)
+
+        assertEquals(PhotoProblem.TooLarge, vm.state.value.problem)
+        assertTrue(account.uploads.isEmpty())
+        assertEquals("content://photo/1", vm.state.value.uri)
+    }
+
+    @Test
+    fun `an unreadable photo is forgotten after rotation too`() = kotlinx.coroutines.test.runTest(dispatcher) {
+        loadFailure = java.io.IOException("gone")
+        val saved = SavedStateHandle()
+        use(viewModel(saved).apply { choose("content://photo/1") })
+
+        assertNull(viewModel(saved).state.value.uri)
     }
 
     @Test

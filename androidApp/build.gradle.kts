@@ -36,9 +36,9 @@ android {
         compose = true
         buildConfig = true
     }
-    packaging {
-        // LiteRT ships three native libraries (about 18 MB); compressed in the APK they cost far less download size.
-        jniLibs.useLegacyPackaging = true
+    androidResources {
+        // The model is memory-mapped straight from the APK, so it must be stored uncompressed.
+        noCompress += "tflite"
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true

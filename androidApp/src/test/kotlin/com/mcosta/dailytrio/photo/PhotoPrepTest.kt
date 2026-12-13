@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import com.mcosta.dailytrio.core.avatar.PhotoPolicy
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +29,13 @@ class PhotoPrepTest {
         assertEquals("image/jpeg", options.outMimeType)
         assertEquals(256, options.outWidth)
         assertEquals(256, options.outHeight)
+    }
+
+    @Test
+    fun `encodeJpeg fails when even the lowest quality is too big`() {
+        val square = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(10, 200, 90)) }
+
+        assertThrows(PhotoTooLargeException::class.java) { encodeJpeg(square, maxBytes = 10) }
     }
 
     @Test

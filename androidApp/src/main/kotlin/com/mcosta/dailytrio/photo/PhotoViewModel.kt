@@ -28,6 +28,9 @@ sealed interface PhotoProblem {
     /** The picked file could not be read as an image. */
     data object Unreadable : PhotoProblem
 
+    /** Even the lowest JPEG quality stays over the size limit. Nothing was uploaded. */
+    data object TooLarge : PhotoProblem
+
     data class Upload(val error: AccountError) : PhotoProblem
 }
 
@@ -45,6 +48,7 @@ class PhotoViewModel(
     private val load: suspend (String) -> Bitmap,
     private val savedState: SavedStateHandle,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
+    private val encode: (Bitmap) -> ByteArray = ::encodeJpeg,
 ) : ViewModel() {
     private val _state = MutableStateFlow(PhotoUiState(uri = savedState.get<String>(URI_KEY)))
     val state: StateFlow<PhotoUiState> = _state.asStateFlow()
@@ -56,42 +60,57 @@ class PhotoViewModel(
         _state.update { it.copy(uri = uri, problem = null) }
     }
 
-    /** [onDone] runs once, after the server accepted the photo. */
-    fun use(onDone: () -> Unit) {
+    /** [onDone] runs once, after the server accepted the photo, with the stored photo path. */
+    fun use(onDone: (photoPath: String?) -> Unit) {
         val uri = _state.value.uri ?: return
         if (_state.value.busy) return
         _state.update { it.copy(busy = true, problem = null) }
         viewModelScope.launch {
-            val problem = send(uri)
-            _state.update { it.copy(busy = false, problem = problem) }
-            if (problem == null) onDone()
+            val uploaded = send(uri)
+            val problem = uploaded.problem
+            // A picked image that cannot be read any more (e.g. its access grant died) is forgotten.
+            if (problem == PhotoProblem.Unreadable) savedState[URI_KEY] = null
+            _state.update {
+                it.copy(busy = false, problem = problem, uri = if (problem == PhotoProblem.Unreadable) null else it.uri)
+            }
+            if (problem == null) onDone(uploaded.photoPath)
         }
     }
 
-    /** Null when the photo was accepted and uploaded. */
-    private suspend fun send(uri: String): PhotoProblem? {
+    private class Outcome(val problem: PhotoProblem? = null, val photoPath: String? = null)
+
+    /** No problem means the photo was accepted and uploaded. */
+    private suspend fun send(uri: String): Outcome {
         val square = try {
             withContext(worker) { squareThumbnail(load(uri)) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            return PhotoProblem.Unreadable
+            return Outcome(PhotoProblem.Unreadable)
         }
         val scores = try {
             withContext(worker) { check.scores(square) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            return PhotoProblem.CheckFailed
+            return Outcome(PhotoProblem.CheckFailed)
         }
-        if (PhotoPolicy.refused(scores)) return PhotoProblem.Refused
+        if (PhotoPolicy.refused(scores)) return Outcome(PhotoProblem.Refused)
+        val jpeg = try {
+            withContext(worker) { encode(square) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: PhotoTooLargeException) {
+            return Outcome(PhotoProblem.TooLarge)
+        } catch (e: Throwable) {
+            return Outcome(PhotoProblem.Unreadable)
+        }
         return try {
-            account.uploadPhoto(withContext(worker) { encodeJpeg(square) })
-            null
+            Outcome(photoPath = account.uploadPhoto(jpeg).photoPath)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            PhotoProblem.Upload(e.toAccountError())
+            Outcome(PhotoProblem.Upload(e.toAccountError()))
         }
     }
 

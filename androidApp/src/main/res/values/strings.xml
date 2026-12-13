@@ -169,6 +169,7 @@
     <string name="photo_privacy_note">The photo is checked on this phone first. A photo that does not pass is never uploaded.</string>
     <string name="photo_refused">This photo can\'t be used</string>
     <string name="photo_check_failed">Couldn\'t check this photo — try again</string>
+    <string name="photo_too_large">This photo is too large to use. Choose another one.</string>
     <string name="photo_unreadable">Couldn\'t open this photo. Choose another one.</string>
     <string name="blocked_title">Blocked players</string>
     <string name="blocked_empty">You have not blocked anyone.</string>

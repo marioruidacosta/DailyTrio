@@ -23,19 +23,23 @@ fun squareThumbnail(source: Bitmap, size: Int = PhotoPolicy.SIZE): Bitmap {
     return Bitmap.createBitmap(source, x, y, side, side, matrix, true)
 }
 
-/** JPEG of an already square [square], quality from 90 down in steps of 10 until it fits [PhotoPolicy.MAX_BYTES]. */
-fun encodeJpeg(square: Bitmap): ByteArray {
-    var bytes = ByteArray(0)
+class PhotoTooLargeException : Exception("Photo still over the size limit at the lowest quality")
+
+/**
+ * JPEG of an already square [square], quality from 90 down in steps of 10 until it fits [maxBytes].
+ * Throws [PhotoTooLargeException] when even the lowest quality does not fit.
+ */
+fun encodeJpeg(square: Bitmap, maxBytes: Int = PhotoPolicy.MAX_BYTES): ByteArray {
     var quality = FIRST_QUALITY
     while (quality >= LOWEST_QUALITY) {
-        bytes = ByteArrayOutputStream().use { out ->
+        val bytes = ByteArrayOutputStream().use { out ->
             square.compress(Bitmap.CompressFormat.JPEG, quality, out)
             out.toByteArray()
         }
-        if (bytes.size <= PhotoPolicy.MAX_BYTES) break
+        if (bytes.size <= maxBytes) return bytes
         quality -= QUALITY_STEP
     }
-    return bytes
+    throw PhotoTooLargeException()
 }
 
 /** Centre square crop, 256 x 256, JPEG within the size limit. The bitmap must already be upright (see [decodeUpright]). */

@@ -1,5 +1,7 @@
 package com.mcosta.dailytrio.photo
 
+import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,6 +21,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,6 +29,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
+import coil3.memory.MemoryCache
+import com.mcosta.dailytrio.BuildConfig
+import com.mcosta.dailytrio.core.avatar.photoUrl
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.mcosta.dailytrio.R
 import com.mcosta.dailytrio.profile.messageRes
 import com.mcosta.dailytrio.ui.common.AvatarImage
@@ -42,6 +51,9 @@ fun PhotoScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // Leaving mid-upload would cancel it, so Back waits until the call is done.
+    BackHandler(enabled = state.busy) {}
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         viewModel.choose(uri?.toString())
     }
@@ -50,7 +62,7 @@ fun PhotoScreen(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        BackHeader(stringResource(R.string.photo_title), onBack)
+        BackHeader(stringResource(R.string.photo_title), onBack = { if (!state.busy) onBack() })
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             AvatarImage(
                 builtin = currentBuiltin,
@@ -66,10 +78,12 @@ fun PhotoScreen(
         }
         Button(
             onClick = {
-                viewModel.use {
-                    // The photo keeps the same address, so a cached older picture would otherwise stay on screen.
-                    SingletonImageLoader.get(context).apply { memoryCache?.clear(); diskCache?.clear() }
-                    onUploaded()
+                viewModel.use { photoPath ->
+                    scope.launch {
+                        // The photo keeps the same address, so only this picture is dropped from the caches.
+                        evictCached(context, photoPath?.let { photoUrl(BuildConfig.SUPABASE_URL, it) })
+                        onUploaded()
+                    }
                 }
             },
             enabled = state.uri != null && !state.busy,
@@ -81,9 +95,17 @@ fun PhotoScreen(
     }
 }
 
+private suspend fun evictCached(context: Context, url: String?) {
+    if (url == null) return
+    val loader = SingletonImageLoader.get(context)
+    loader.memoryCache?.remove(MemoryCache.Key(url))
+    withContext(Dispatchers.IO) { loader.diskCache?.remove(url) }
+}
+
 private fun PhotoProblem.messageRes(): Int = when (this) {
     PhotoProblem.Refused -> R.string.photo_refused
     PhotoProblem.CheckFailed -> R.string.photo_check_failed
     PhotoProblem.Unreadable -> R.string.photo_unreadable
+    PhotoProblem.TooLarge -> R.string.photo_too_large
     is PhotoProblem.Upload -> error.messageRes()
 }

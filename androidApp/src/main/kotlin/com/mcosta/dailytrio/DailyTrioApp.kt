@@ -50,7 +50,6 @@ import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.play.PlayApi
 import com.mcosta.dailytrio.glyph.GlyphScreen
 import com.mcosta.dailytrio.glyph.GlyphViewModel
-import com.mcosta.dailytrio.photo.LiteRtNudityCheck
 import com.mcosta.dailytrio.photo.NudityCheck
 import com.mcosta.dailytrio.photo.PhotoScreen
 import com.mcosta.dailytrio.photo.PhotoViewModel
@@ -99,10 +98,8 @@ fun DailyTrioApp(
     clock: () -> Instant,
     navController: NavHostController = rememberNavController(),
     words: suspend () -> WordIndex = { WordIndex(emptyList(), emptySet()) },
-    nudityCheck: NudityCheck? = null,
+    nudityCheck: NudityCheck,
 ) {
-    val appContext = LocalContext.current.applicationContext
-    val check = nudityCheck ?: remember { LiteRtNudityCheck(appContext) }
     val backStack by navController.currentBackStackEntryAsState()
     val showBottomBar = bottomItems.any { item -> backStack.isIn(item) }
 
@@ -155,7 +152,7 @@ fun DailyTrioApp(
                         factory = viewModelFactory {
                             initializer {
                                 PhotoViewModel(
-                                    account, check,
+                                    account, nudityCheck,
                                     load = { uri -> decodeUpright(resolver, Uri.parse(uri)) },
                                     savedState = createSavedStateHandle(),
                                 )
