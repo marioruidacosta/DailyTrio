@@ -8,7 +8,6 @@ import com.mcosta.dailytrio.core.model.PuzzleView
 import com.mcosta.dailytrio.core.model.SecretRulePublic
 import com.mcosta.dailytrio.core.model.Status
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -64,11 +63,26 @@ class ShareTextTest {
     }
 
     @Test
+    fun `marks keep the fixed order when the server sends another`() {
+        val shuffled = day("2026-12-13", attempt(Status.SOLVED, 10), attempt(Status.FAILED, 2), attempt(Status.GAVE_UP))
+            .let { DayView(it.date, it.puzzles.reversed()) }
+
+        assertEquals("Daily Trio #2 VX- 12 pts\nhttps://example.test/", shareText(shuffled, null, labels))
+    }
+
+    @Test
+    fun `empty or short days are not shareable`() {
+        val full = day("2026-12-13", attempt(Status.SOLVED))
+
+        assertNull(shareText(DayView("2026-12-13", emptyList()), null, labels))
+        assertNull(shareText(DayView(full.date, full.puzzles.take(2)), null, labels))
+    }
+
+    @Test
     fun `no streak when anonymous`() {
         val text = shareText(day("2026-12-13", attempt(Status.SOLVED, 10)), null, labels)
 
         assertEquals("Daily Trio #2 VVV 10 pts\nhttps://example.test/", text)
-        assertFalse(text!!.contains("F"))
     }
 
     @Test

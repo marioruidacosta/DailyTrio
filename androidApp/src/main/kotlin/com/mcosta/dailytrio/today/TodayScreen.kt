@@ -1,5 +1,7 @@
 package com.mcosta.dailytrio.today
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,8 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import android.content.Context
-import android.content.Intent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,6 +66,11 @@ internal fun TodayContent(
     onPractice: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val shareLabels = remember(context) { ResourceShareLabels(context) }
+    val shareText = remember(state.date, state.puzzles, state.streak, shareLabels) {
+        state.date?.let { shareText(DayView(it, state.puzzles), state.streak, shareLabels) }
+    }
     LazyColumn(
         modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -84,7 +89,7 @@ internal fun TodayContent(
                 PuzzleCard(puzzle, onClick = { onOpenPuzzle(date, puzzle.kind) })
             }
             if (state.puzzles.isNotEmpty()) item { TodayFooter(state.dayScore, state.streak) }
-            item { ShareButton(DayView(date, state.puzzles), state.streak) }
+            if (shareText != null) item { ShareButton(shareText) }
         }
         item {
             OutlinedButton(onClick = onPractice, modifier = Modifier.fillMaxWidth()) {
@@ -96,10 +101,8 @@ internal fun TodayContent(
 
 /** Shown only once all three puzzles are finished; sends the plain-text result through the system chooser. */
 @Composable
-private fun ShareButton(day: DayView, streak: Int?) {
+private fun ShareButton(text: String) {
     val context = LocalContext.current
-    val labels = remember(context) { ResourceShareLabels(context) }
-    val text = shareText(day, streak, labels) ?: return
     val chooserTitle = stringResource(R.string.share_chooser_title)
     Button(
         onClick = {
@@ -123,7 +126,8 @@ private class ResourceShareLabels(private val context: Context) : ShareLabels {
         when (status) {
             Status.SOLVED -> R.string.share_mark_solved
             Status.FAILED -> R.string.share_mark_failed
-            Status.GAVE_UP, Status.PLAYING -> R.string.share_mark_gave_up
+            Status.GAVE_UP -> R.string.share_mark_gave_up
+            Status.PLAYING -> error("unfinished puzzles are never shared")
         },
     )
 }
