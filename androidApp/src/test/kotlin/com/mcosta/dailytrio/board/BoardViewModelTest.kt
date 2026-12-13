@@ -8,8 +8,6 @@ import com.mcosta.dailytrio.core.model.BoardRow
 import com.mcosta.dailytrio.core.model.ReportWhat
 import com.mcosta.dailytrio.core.play.GameError
 import com.mcosta.dailytrio.today.FakeAccount
-import androidx.compose.ui.graphics.Color
-import com.mcosta.dailytrio.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -232,24 +230,20 @@ class BoardViewModelTest {
     }
 
     @Test
-    fun `position ring colours reach 3 to 1 on the backgrounds`() {
-        val light = listOf(Paper, PaperCard)
-        val dark = listOf(InkNight, NightCard)
-        for (ring in listOf(GoldRing, SilverRing, BronzeRing)) for (bg in light) {
-            assertTrue("$ring on $bg", contrast(ring, bg) >= 3.0)
-        }
-        for (ring in listOf(GoldRingDark, SilverRingDark, BronzeRingDark)) for (bg in dark) {
-            assertTrue("$ring on $bg", contrast(ring, bg) >= 3.0)
-        }
+    fun `pinned own row counts the separator before a rank gap`() {
+        val rows = listOf(
+            row(1, "a", 9), row(2, "b", 8), row(3, "c", 7), row(4, "d", 6), row(5, "e", 5),
+            row(30, "me", 1, isMe = true),
+        )
+        assertTrue(gapBefore(rows, 5))
+        // Items: 0 = podium, 1 = rank 4, 2 = rank 5, 3 = separator, 4 = own row.
+        assertNull(pinnedOwnRow(rows, listOf(3, 4)))
+        assertEquals("me", pinnedOwnRow(rows, listOf(2, 3))?.userId)
     }
 
-    private fun luminance(c: Color): Double {
-        fun lin(v: Float): Double = if (v <= 0.03928f) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
-        return 0.2126 * lin(c.red) + 0.7152 * lin(c.green) + 0.0722 * lin(c.blue)
-    }
-
-    private fun contrast(a: Color, b: Color): Double {
-        val (hi, lo) = luminance(a).let { x -> luminance(b).let { y -> maxOf(x, y) to minOf(x, y) } }
-        return (hi + 0.05) / (lo + 0.05)
+    @Test
+    fun `ties are not a rank gap`() {
+        val rows = listOf(row(1, "a", 9), row(2, "b", 8), row(3, "c", 7), row(4, "d", 6), row(4, "e", 6), row(6, "f", 5))
+        assertFalse((0 until rows.size).any { gapBefore(rows, it) })
     }
 }

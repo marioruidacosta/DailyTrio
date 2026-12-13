@@ -112,6 +112,8 @@
     <string name="podium_place_1">1st place</string>
     <string name="podium_place_2">2nd place</string>
     <string name="podium_place_3">3rd place</string>
+    <string name="board_gap">\u22EE</string>
+    <string name="podium_place_you">%1$s, you</string>
     <string name="board_row_menu">More options for %1$s</string>
     <string name="board_report_photo">Report photo</string>
     <string name="board_report_username">Report username</string>
