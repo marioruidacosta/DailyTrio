@@ -1,7 +1,6 @@
 package com.mcosta.dailytrio.rule
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.viewModelScope
 import com.mcosta.dailytrio.core.model.ActionResult
 import com.mcosta.dailytrio.core.model.AttemptView
 import com.mcosta.dailytrio.core.model.BridgePublic

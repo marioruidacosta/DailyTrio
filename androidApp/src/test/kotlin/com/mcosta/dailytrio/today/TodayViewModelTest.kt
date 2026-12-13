@@ -1,18 +1,18 @@
 package com.mcosta.dailytrio.today
 
+import androidx.lifecycle.viewModelScope
 import com.mcosta.dailytrio.core.model.DayView
 import com.mcosta.dailytrio.core.model.MyStats
 import com.mcosta.dailytrio.core.play.GameError
 import java.time.Instant
-import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After

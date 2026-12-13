@@ -29,15 +29,18 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
-import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.content.TextContent
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
-import io.ktor.content.TextContent
+import java.io.IOException
+import java.time.OffsetDateTime
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,10 +55,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -63,9 +66,6 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import java.io.IOException
-import java.time.OffsetDateTime
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * The Supabase client for the Daily Trio project: Auth (auto refresh), Postgrest and Storage.
@@ -321,7 +321,7 @@ class SupabaseAccount(
         if (text.isEmpty()) JsonNull else json.parseToJsonElement(text)
     }
 
-    private fun rows(body: JsonElement): List<JsonElement> = (body as? kotlinx.serialization.json.JsonArray) ?: emptyList()
+    private fun rows(body: JsonElement): List<JsonElement> = (body as? JsonArray) ?: emptyList()
 
     private inline fun <reified T> decode(element: JsonElement): T = try {
         json.decodeFromJsonElement<T>(element)

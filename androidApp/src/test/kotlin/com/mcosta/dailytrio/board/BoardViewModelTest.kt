@@ -1,5 +1,6 @@
 package com.mcosta.dailytrio.board
 
+import androidx.lifecycle.viewModelScope
 import com.mcosta.dailytrio.core.account.AccountApi
 import com.mcosta.dailytrio.core.account.AccountError
 import com.mcosta.dailytrio.core.account.AccountException
@@ -9,7 +10,6 @@ import com.mcosta.dailytrio.core.model.ReportWhat
 import com.mcosta.dailytrio.core.play.GameError
 import com.mcosta.dailytrio.today.FakeAccount
 import java.time.Instant
-import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
