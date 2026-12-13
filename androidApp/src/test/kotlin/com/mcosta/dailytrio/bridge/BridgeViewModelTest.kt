@@ -451,4 +451,48 @@ class BridgeViewModelTest {
         assertNull(vm.state.value.error)
         assertEquals(listOf("cat"), vm.state.value.draft!!.words)
     }
+
+    @Test
+    fun `rejected links and chains pulse but a failed check does not`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        play.linkResult = "invalid"
+        vm.setInput("dog")
+        vm.add()
+        runCurrent()
+        assertEquals(1, vm.state.value.wrongPulse)
+        vm.add()
+        runCurrent()
+        assertEquals(2, vm.state.value.wrongPulse)
+
+        play.linkResult = "unknown_word"
+        vm.add()
+        runCurrent()
+        assertEquals(3, vm.state.value.wrongPulse)
+
+        play.linkResult = "maybe"
+        vm.add()
+        runCurrent()
+        assertEquals(3, vm.state.value.wrongPulse)
+
+        play.linkResult = "valid"
+        play.chainVerdict = Verdict.Chain(ok = false, links = null, reason = "broken_link", at = 1)
+        vm.setInput("moon")
+        vm.add()
+        runCurrent()
+        assertEquals(4, vm.state.value.wrongPulse)
+        assertEquals(0, vm.state.value.solvedPulse)
+    }
+
+    @Test
+    fun `a live solve bursts once`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        vm.setInput("moon")
+        vm.add()
+        runCurrent()
+        assertEquals(Status.SOLVED, vm.state.value.view!!.attempt.status)
+        assertEquals(1, vm.state.value.solvedPulse)
+        assertEquals(0, vm.state.value.wrongPulse)
+    }
 }

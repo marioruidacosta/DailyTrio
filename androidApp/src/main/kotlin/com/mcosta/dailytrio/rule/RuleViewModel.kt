@@ -7,6 +7,7 @@ import com.mcosta.dailytrio.core.model.ActionResult
 import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.model.PuzzleView
 import com.mcosta.dailytrio.core.model.Status
+import com.mcosta.dailytrio.core.model.Verdict
 import com.mcosta.dailytrio.core.play.GameError
 import com.mcosta.dailytrio.core.play.PlayApi
 import com.mcosta.dailytrio.today.toGameError
@@ -24,6 +25,10 @@ data class RuleUiState(
     val answers: List<Boolean?> = emptyList(),
     val busy: Boolean = false,
     val error: GameError? = null,
+    /** Counts live wrong answers; the screen shakes and buzzes when it changes (a repeat still counts). */
+    val wrongPulse: Int = 0,
+    /** Counts live PLAYING to SOLVED changes; an already solved puzzle never raises it. */
+    val solvedPulse: Int = 0,
 ) {
     private val playing: Boolean get() = view?.attempt?.status == Status.PLAYING
     val canSubmit: Boolean get() = playing && !busy && answers.isNotEmpty() && answers.all { it != null }
@@ -154,12 +159,22 @@ class RuleViewModel(
     }
 
     private fun applyResult(result: ActionResult) {
-        _state.update { s -> s.copy(view = s.view?.copy(attempt = result.attempt), busy = false, error = null) }
+        val wrong = (result.verdict as? Verdict.Correct)?.correct == false
+        _state.update { s ->
+            s.copy(
+                view = s.view?.copy(attempt = result.attempt), busy = false, error = null,
+                wrongPulse = s.wrongPulse + if (wrong) 1 else 0,
+                solvedPulse = s.solvedPulse + if (s.justSolvedBy(result)) 1 else 0,
+            )
+        }
     }
 
     private fun fail(e: Throwable) {
         _state.update { it.copy(busy = false, error = e.toGameError()) }
     }
+
+    private fun RuleUiState.justSolvedBy(result: ActionResult) =
+        view?.attempt?.status == Status.PLAYING && result.attempt.status == Status.SOLVED
 
     private fun List<Boolean?>.fitTo(view: PuzzleView.SecretRule): List<Boolean?> {
         val size = view.public.checkItems.size

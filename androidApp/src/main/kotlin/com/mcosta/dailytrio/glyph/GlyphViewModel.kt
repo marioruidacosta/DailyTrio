@@ -28,6 +28,10 @@ data class GlyphUiState(
     val error: GameError? = null,
     /** The last check was wrong; cleared as soon as the answer changes. */
     val lastWrong: Boolean = false,
+    /** Counts live wrong answers; the screen shakes and buzzes when it changes (a repeat still counts). */
+    val wrongPulse: Int = 0,
+    /** Counts live PLAYING to SOLVED changes; an already solved puzzle never raises it. */
+    val solvedPulse: Int = 0,
 ) {
     private val playing: Boolean get() = view?.attempt?.status == Status.PLAYING
     val canCheck: Boolean get() = playing && !busy && answer.isNotEmpty()
@@ -136,6 +140,9 @@ class GlyphViewModel(
                 busy = false,
                 error = null,
                 lastWrong = if (result.verdict is Verdict.Correct) wrong else s.lastWrong,
+                wrongPulse = s.wrongPulse + if (wrong) 1 else 0,
+                solvedPulse = s.solvedPulse +
+                    if (s.view?.attempt?.status == Status.PLAYING && result.attempt.status == Status.SOLVED) 1 else 0,
             )
         }
     }

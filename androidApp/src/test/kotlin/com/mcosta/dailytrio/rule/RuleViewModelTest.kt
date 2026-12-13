@@ -327,4 +327,39 @@ class RuleViewModelTest {
 
         assertEquals("YN---", saved.get<String>("answers"))
     }
+
+    @Test
+    fun `a wrong classification pulses and a right one bursts`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        repeat(5) { vm.setAnswer(it, true) }
+        vm.classify()
+        runCurrent()
+        assertEquals(1, vm.state.value.wrongPulse)
+        assertEquals(0, vm.state.value.solvedPulse)
+
+        val other = viewModel()
+        runCurrent()
+        play.classifyStatus = Status.SOLVED
+        repeat(5) { other.setAnswer(it, true) }
+        other.classify()
+        runCurrent()
+        assertEquals(0, other.state.value.wrongPulse)
+        assertEquals(1, other.state.value.solvedPulse)
+    }
+
+    @Test
+    fun `tests hints and give up do not pulse`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        vm.setItem("oak")
+        vm.test()
+        runCurrent()
+        vm.hint()
+        runCurrent()
+        vm.giveUp()
+        runCurrent()
+        assertEquals(0, vm.state.value.wrongPulse)
+        assertEquals(0, vm.state.value.solvedPulse)
+    }
 }

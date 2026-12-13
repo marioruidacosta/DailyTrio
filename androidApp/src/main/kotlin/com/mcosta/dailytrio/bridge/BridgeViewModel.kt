@@ -39,6 +39,10 @@ data class BridgeUiState(
     val busy: Boolean = false,
     val message: BridgeMessage? = null,
     val error: GameError? = null,
+    /** Counts live wrong answers; the screen shakes and buzzes when it changes (a repeat still counts). */
+    val wrongPulse: Int = 0,
+    /** Counts live PLAYING to SOLVED changes; an already solved puzzle never raises it. */
+    val solvedPulse: Int = 0,
 ) {
     private val playing: Boolean get() = view?.attempt?.status == Status.PLAYING
     val canAdd: Boolean get() = playing && !busy && draft?.canAdd == true && input.isNotBlank()
@@ -203,13 +207,27 @@ class BridgeViewModel(
     }
 
     private fun reject(result: ActionResult, message: BridgeMessage) {
-        _state.update { it.copy(view = it.view?.copy(attempt = result.attempt), busy = false, message = message) }
+        // A link the server could not judge (CheckFailed) is not a wrong answer, so it does not shake.
+        val wrong = message != BridgeMessage.CheckFailed
+        _state.update {
+            it.copy(
+                view = it.view?.copy(attempt = result.attempt), busy = false, message = message,
+                wrongPulse = it.wrongPulse + if (wrong) 1 else 0,
+            )
+        }
     }
 
     private fun applyResult(result: ActionResult) {
         val chain = result.verdict as? Verdict.Chain
         val message = if (chain != null && !chain.ok) BridgeMessage.ChainRejected(chain.reason, chain.at) else null
-        _state.update { it.copy(view = it.view?.copy(attempt = result.attempt), busy = false, error = null, message = message) }
+        _state.update {
+            val solved = it.view?.attempt?.status == Status.PLAYING && result.attempt.status == Status.SOLVED
+            it.copy(
+                view = it.view?.copy(attempt = result.attempt), busy = false, error = null, message = message,
+                wrongPulse = it.wrongPulse + if (message != null) 1 else 0,
+                solvedPulse = it.solvedPulse + if (solved) 1 else 0,
+            )
+        }
     }
 
     private fun fail(e: Throwable) {

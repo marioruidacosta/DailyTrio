@@ -1,6 +1,7 @@
 package com.mcosta.dailytrio.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mcosta.dailytrio.R
@@ -37,7 +39,8 @@ import java.time.format.FormatStyle
 /**
  * What every puzzle screen shares: the practice banner (from the server's `attempt.practice`), title and score,
  * the puzzle itself, a hint and give-up button while playing, and the result with its explanation afterwards.
- * [revealAt] is when a give-up answer appears (`Days.revealAt(date)`), shown in the phone's zone.
+ * [solvedPulse] and [wrongPulse] are the view model's live counters: a change plays the solve burst or
+ * the shake, with a haptic tick (see Motion.kt). [revealAt] is when a give-up answer appears (`Days.revealAt(date)`), shown in the phone's zone.
  */
 @Composable
 fun PuzzleChrome(
@@ -48,17 +51,27 @@ fun PuzzleChrome(
     onGiveUp: () -> Unit,
     busy: Boolean,
     modifier: Modifier = Modifier,
+    solvedPulse: Int = 0,
+    wrongPulse: Int = 0,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var confirmGiveUp by rememberSaveable { mutableStateOf(false) }
+    HapticOnChange(solvedPulse, HapticFeedbackType.LongPress)
+    HapticOnChange(wrongPulse, HapticFeedbackType.TextHandleMove)
+    val burst = rememberPulse(solvedPulse, BURST_MILLIS)
     Column(modifier) {
         if (attempt.practice) PracticeBanner()
         Column(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).shake(wrongPulse).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(kind.titleRes), style = MaterialTheme.typography.headlineMedium, color = kind.accent())
-            if (attempt.status != Status.PLAYING) ResultPanel(attempt, revealAt)
+            if (attempt.status != Status.PLAYING) {
+                Box {
+                    ResultPanel(attempt, revealAt)
+                    SolveBurst(burst, kind.accent(), Modifier.matchParentSize())
+                }
+            }
             content()
             if (attempt.status == Status.PLAYING) {
                 attempt.hint?.let { HintText(it) }

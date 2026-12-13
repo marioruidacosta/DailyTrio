@@ -20,6 +20,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ import com.mcosta.dailytrio.core.play.GameError
 import com.mcosta.dailytrio.core.game.Days
 import com.mcosta.dailytrio.ui.common.ErrorBanner
 import com.mcosta.dailytrio.ui.common.PuzzleChrome
+import com.mcosta.dailytrio.ui.common.slideFadeIn
 
 @Composable
 fun BridgeScreen(viewModel: BridgeViewModel, modifier: Modifier = Modifier) {
@@ -57,6 +59,8 @@ fun BridgeScreen(viewModel: BridgeViewModel, modifier: Modifier = Modifier) {
         onGiveUp = viewModel::giveUp,
         modifier = modifier.fillMaxSize(),
         busy = state.busy,
+        solvedPulse = state.solvedPulse,
+        wrongPulse = state.wrongPulse,
     ) {
         state.error?.let { error ->
             if (error == GameError.InvalidItem) {
@@ -75,15 +79,15 @@ private fun ColumnScope.Chain(draft: BridgeDraft, maxLinks: Int) {
     Text(stringResource(R.string.bridge_links, draft.links, maxLinks), style = MaterialTheme.typography.titleMedium)
     WordCard(stringResource(R.string.bridge_start), draft.start)
     // The start is the first word of the draft; the target shows once at the bottom, filled in when reached.
-    draft.words.drop(1).filter { it != draft.target }.forEach { WordCard(null, it) }
+    draft.words.drop(1).filter { it != draft.target }.forEach { word -> key(word) { WordCard(null, word, Modifier.slideFadeIn()) } }
     WordCard(stringResource(R.string.bridge_target), draft.target, reached = draft.isComplete)
 }
 
 @Composable
-private fun WordCard(label: String?, word: String, reached: Boolean = false) {
+private fun WordCard(label: String?, word: String, modifier: Modifier = Modifier, reached: Boolean = false) {
     val colors = if (reached) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
     else CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    Card(Modifier.fillMaxWidth(), colors = colors) {
+    Card(modifier.fillMaxWidth(), colors = colors) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (label != null) Text(label, style = MaterialTheme.typography.labelMedium)
             Text(word, style = MaterialTheme.typography.titleLarge)

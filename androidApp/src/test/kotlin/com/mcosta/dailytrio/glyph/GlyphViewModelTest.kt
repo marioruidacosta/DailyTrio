@@ -46,6 +46,7 @@ private class GlyphPlay : PlayApi {
     var wrongTries = 0
     var correct = false
     var finishedOnSubmit = false
+    var startSolved = false
     val submitted = mutableListOf<List<String>>()
     val hints = mutableListOf<Kind>()
     val giveUps = mutableListOf<Kind>()
@@ -56,7 +57,7 @@ private class GlyphPlay : PlayApi {
         return DayView(
             date,
             listOf(PuzzleView.Bridge(2, BridgePublic("cat", "moon", 4), attempt())) +
-                listOfNotNull(PuzzleView.Glyph(6, publicGlyph, attempt(wrongTries = wrongTries)).takeIf { hasGlyph }),
+                listOfNotNull(PuzzleView.Glyph(6, publicGlyph, attempt(if (startSolved) Status.SOLVED else Status.PLAYING, wrongTries)).takeIf { hasGlyph }),
         )
     }
 
@@ -300,5 +301,48 @@ class GlyphViewModelTest {
         assertEquals(2, play.dayCalls.size)
         assertEquals(1, play.submitted.size)
         assertNull(vm.state.value.error)
+    }
+
+    @Test
+    fun `a repeated identical wrong guess pulses again`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        assertEquals(0, vm.state.value.wrongPulse)
+        vm.addTile("owl")
+        vm.check()
+        runCurrent()
+        assertEquals(1, vm.state.value.wrongPulse)
+        vm.check()
+        runCurrent()
+        assertEquals(2, vm.state.value.wrongPulse)
+        assertEquals(0, vm.state.value.solvedPulse)
+    }
+
+    @Test
+    fun `a live solve pulses once and a network error does not pulse`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        vm.addTile("red")
+        play.failure = GameError.Network
+        vm.check()
+        runCurrent()
+        assertEquals(0, vm.state.value.wrongPulse)
+        assertEquals(0, vm.state.value.solvedPulse)
+
+        play.failure = null
+        play.correct = true
+        vm.retry()
+        runCurrent()
+        assertEquals(1, vm.state.value.solvedPulse)
+        assertEquals(0, vm.state.value.wrongPulse)
+    }
+
+    @Test
+    fun `opening an already solved puzzle does not pulse`() = runTest {
+        play.startSolved = true
+        val vm = viewModel()
+        runCurrent()
+        assertEquals(Status.SOLVED, vm.state.value.view!!.attempt.status)
+        assertEquals(0, vm.state.value.solvedPulse)
     }
 }

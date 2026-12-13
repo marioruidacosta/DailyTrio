@@ -1,6 +1,5 @@
 package com.mcosta.dailytrio.glyph
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.AssistChip
@@ -18,9 +16,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.animation.core.tween
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +33,8 @@ import com.mcosta.dailytrio.core.play.GameError
 import com.mcosta.dailytrio.ui.common.ErrorBanner
 import com.mcosta.dailytrio.ui.common.GlyphView
 import com.mcosta.dailytrio.ui.common.PuzzleChrome
+import com.mcosta.dailytrio.ui.common.flipIn
+import com.mcosta.dailytrio.ui.common.wrongFeedback
 
 @Composable
 fun GlyphScreen(viewModel: GlyphViewModel, modifier: Modifier = Modifier) {
@@ -59,6 +56,7 @@ fun GlyphScreen(viewModel: GlyphViewModel, modifier: Modifier = Modifier) {
         onGiveUp = viewModel::giveUp,
         modifier = modifier.fillMaxSize(),
         busy = state.busy,
+        solvedPulse = state.solvedPulse,
     ) {
         state.error?.let { error ->
             if (error == GameError.InvalidItem) {
@@ -94,20 +92,14 @@ fun GlyphScreen(viewModel: GlyphViewModel, modifier: Modifier = Modifier) {
 
 @Composable
 private fun ColumnScope.Answer(state: GlyphUiState, viewModel: GlyphViewModel) {
-    val shake = remember { Animatable(0f) }
-    LaunchedEffect(state.lastWrong, state.view?.attempt?.wrongTries) {
-        if (state.lastWrong) {
-            for (target in listOf(-12f, 12f, -8f, 8f, 0f)) shake.animateTo(target, tween(50))
-        }
-    }
     Text(stringResource(R.string.glyph_answer), style = MaterialTheme.typography.titleMedium)
     FlowRow(
-        Modifier.fillMaxWidth().offset(x = shake.value.dp),
+        Modifier.fillMaxWidth().wrongFeedback(state.wrongPulse),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state.answer.isEmpty()) Text(stringResource(R.string.glyph_answer_empty), style = MaterialTheme.typography.bodyMedium)
         state.answer.forEachIndexed { index, word ->
-            AssistChip(onClick = { viewModel.removeAt(index) }, label = { Text(word) })
+            AssistChip(onClick = { viewModel.removeAt(index) }, label = { Text(word) }, modifier = Modifier.flipIn())
         }
     }
     if (state.lastWrong) {

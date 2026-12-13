@@ -54,6 +54,8 @@ fun RuleScreen(viewModel: RuleViewModel, modifier: Modifier = Modifier) {
         onGiveUp = viewModel::giveUp,
         modifier = modifier.fillMaxSize(),
         busy = state.busy,
+        solvedPulse = state.solvedPulse,
+        wrongPulse = state.wrongPulse,
     ) {
         state.error?.let { error ->
             if (error == GameError.InvalidItem) {
