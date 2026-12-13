@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -130,14 +130,14 @@ private fun BoardList(state: BoardUiState, viewModel: BoardViewModel, modifier: 
     val listState = rememberLazyListState()
     val pinned by remember(state.rows, state.signedIn) {
         derivedStateOf {
-            if (state.signedIn) pinnedOwnRow(state.rows, listState.layoutInfo.visibleItemsInfo.map { it.index }) else null
+            if (state.signedIn) pinnedOwnRow(state.rows, listState.layoutInfo.visibleItemsInfo.map { it.key }) else null
         }
     }
     var barHeightPx by remember { mutableIntStateOf(0) }
     val bottomPadding = if (pinned != null) with(LocalDensity.current) { barHeightPx.toDp() } else 0.dp
     Box(modifier.fillMaxWidth()) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = bottomPadding)) {
-            item(key = "podium") {
+            item(key = PODIUM_KEY) {
                 Podium(
                     split.podium,
                     canModerate = state::canModerate,
@@ -145,22 +145,26 @@ private fun BoardList(state: BoardUiState, viewModel: BoardViewModel, modifier: 
                     onBlock = viewModel::block,
                 )
             }
-            itemsIndexed(split.rest, key = { _, row -> row.userId }) { i, row ->
+            split.rest.forEachIndexed { i, row ->
                 // The server appends the own row after a gap when it is outside the top N.
                 if (gapBefore(state.rows, i + 3)) {
-                    Text(
-                        stringResource(R.string.board_gap),
-                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    item(key = gapKey(row)) {
+                        Text(
+                            stringResource(R.string.board_gap),
+                            Modifier.fillMaxWidth().padding(vertical = 4.dp).clearAndSetSemantics {},
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                item(key = row.userId) {
+                    BoardRowItem(
+                        row,
+                        showMenu = state.canModerate(row),
+                        onReport = { what -> viewModel.report(row, what) },
+                        onBlock = { viewModel.block(row) },
                     )
                 }
-                BoardRowItem(
-                    row,
-                    showMenu = state.canModerate(row),
-                    onReport = { what -> viewModel.report(row, what) },
-                    onBlock = { viewModel.block(row) },
-                )
             }
         }
         pinned?.let { row ->

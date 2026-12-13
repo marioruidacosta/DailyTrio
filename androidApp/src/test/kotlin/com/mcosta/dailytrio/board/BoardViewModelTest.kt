@@ -209,36 +209,33 @@ class BoardViewModelTest {
     @Test
     fun `pinned own row when outside the visible range`() {
         val rows = listOf(row(1, "a", 9), row(2, "b", 8), row(3, "c", 7), row(4, "d", 6), row(5, "e", 5), row(90, "me", 1, isMe = true))
-        // Items: 0 = podium, 1 = rank 4, 2 = rank 5, 3 = gap separator, 4 = own row.
-        assertEquals("me", pinnedOwnRow(rows, listOf(0, 1, 2))?.userId)
-        assertNull(pinnedOwnRow(rows, listOf(3, 4)))
+        assertEquals("me", pinnedOwnRow(rows, listOf(PODIUM_KEY, "d", "e"))?.userId)
     }
 
     @Test
-    fun `pinned own row covers an own row on the podium`() {
-        val rows = listOf(row(1, "a", 9), row(2, "me", 8, isMe = true), row(3, "c", 7), row(4, "d", 6), row(5, "e", 5))
-        assertNull(pinnedOwnRow(rows, listOf(0, 1)))
-        assertEquals("me", pinnedOwnRow(rows, listOf(1, 2))?.userId)
-    }
-
-    @Test
-    fun `no pinned row without an own row or before the list is measured`() {
-        val rows = listOf(row(1, "a", 9), row(2, "b", 8), row(3, "c", 7), row(4, "d", 6))
-        assertNull(pinnedOwnRow(rows, listOf(0, 1)))
-        val withMe = rows + row(70, "me", 1, isMe = true)
-        assertNull(pinnedOwnRow(withMe, emptyList()))
-    }
-
-    @Test
-    fun `pinned own row counts the separator before a rank gap`() {
+    fun `own row after a rank gap that is visible is not pinned`() {
         val rows = listOf(
             row(1, "a", 9), row(2, "b", 8), row(3, "c", 7), row(4, "d", 6), row(5, "e", 5),
             row(30, "me", 1, isMe = true),
         )
         assertTrue(gapBefore(rows, 5))
-        // Items: 0 = podium, 1 = rank 4, 2 = rank 5, 3 = separator, 4 = own row.
-        assertNull(pinnedOwnRow(rows, listOf(3, 4)))
-        assertEquals("me", pinnedOwnRow(rows, listOf(2, 3))?.userId)
+        assertNull(pinnedOwnRow(rows, listOf("e", gapKey(rows[5]), "me")))
+        assertEquals("me", pinnedOwnRow(rows, listOf("d", "e", gapKey(rows[5])))?.userId)
+    }
+
+    @Test
+    fun `own row on the podium is visible when the podium is`() {
+        val rows = listOf(row(1, "a", 9), row(2, "me", 8, isMe = true), row(3, "c", 7), row(4, "d", 6), row(5, "e", 5))
+        assertNull(pinnedOwnRow(rows, listOf(PODIUM_KEY, "d")))
+        assertEquals("me", pinnedOwnRow(rows, listOf("d", "e"))?.userId)
+    }
+
+    @Test
+    fun `no pinned row without an own row or before the list is measured`() {
+        val rows = listOf(row(1, "a", 9), row(2, "b", 8), row(3, "c", 7), row(4, "d", 6))
+        assertNull(pinnedOwnRow(rows, listOf(PODIUM_KEY)))
+        val withMe = rows + row(70, "me", 1, isMe = true)
+        assertNull(pinnedOwnRow(withMe, emptyList()))
     }
 
     @Test

@@ -24,15 +24,19 @@ fun podiumVisualOrder(podium: List<BoardRow>): List<BoardRow> = when (podium.siz
 fun gapBefore(rows: List<BoardRow>, index: Int): Boolean =
     index >= 3 && rows[index].rank > index + 1 && rows[index].rank != rows[index - 1].rank
 
+const val PODIUM_KEY = "podium"
+
+fun gapKey(row: BoardRow): String = "gap-${row.userId}"
+
 /**
- * The own row to pin at the bottom: it exists but its lazy-list item is not among [visibleItems].
- * The list holds the podium as item 0, then one item per remaining row, plus a separator item before a
- * row that follows a rank gap. Before the list has been measured [visibleItems] is empty and nothing is pinned.
+ * The own row to pin at the bottom: it exists but its lazy-list item key is not among [visibleKeys]. The
+ * podium is one item keyed [PODIUM_KEY]; every other row is keyed by its user id. Before the list has been
+ * measured [visibleKeys] is empty and nothing is pinned.
  */
-fun pinnedOwnRow(rows: List<BoardRow>, visibleItems: List<Int>): BoardRow? {
-    if (visibleItems.isEmpty()) return null
+fun pinnedOwnRow(rows: List<BoardRow>, visibleKeys: List<Any>): BoardRow? {
+    if (visibleKeys.isEmpty()) return null
     val index = rows.indexOfFirst { it.isMe }
     if (index < 0) return null
-    val item = if (index < PODIUM_SIZE) 0 else 1 + (index - PODIUM_SIZE) + (PODIUM_SIZE until index).count { gapBefore(rows, it) } + if (gapBefore(rows, index)) 1 else 0
-    return if (item in visibleItems) null else rows[index]
+    val key: Any = if (index < PODIUM_SIZE) PODIUM_KEY else rows[index].userId
+    return if (key in visibleKeys) null else rows[index]
 }
