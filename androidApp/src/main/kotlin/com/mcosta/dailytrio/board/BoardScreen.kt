@@ -191,8 +191,7 @@ private fun Podium(
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        for (row in podiumVisualOrder(podium)) {
-            val first = row.rank == 1
+        for ((index, row) in podiumVisualOrder(podium).withIndex()) {
             val place = stringResource(placeText(row.rank))
             val background = if (row.isMe) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
             Column(
@@ -201,7 +200,7 @@ private fun Podium(
             ) {
                 RingedAvatar(
                     row,
-                    size = if (first) 88.dp else 64.dp,
+                    size = (88 - 12 * index).dp,
                     ring = positionRing(row),
                     description = if (row.isMe) stringResource(R.string.podium_place_you, place) else place,
                 )

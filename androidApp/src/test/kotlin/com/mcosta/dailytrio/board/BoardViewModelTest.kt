@@ -267,14 +267,14 @@ class BoardViewModelTest {
         val split = splitPodium(rows)
         assertEquals(listOf("u1", "u2", "u3"), split.podium.map { it.userId })
         assertEquals(listOf("u4", "u5", "u6"), split.rest.map { it.userId })
-        assertEquals(listOf("u2", "u1", "u3"), podiumVisualOrder(split.podium).map { it.userId })
+        assertEquals(listOf("u1", "u2", "u3"), podiumVisualOrder(split.podium).map { it.userId })
     }
 
     @Test
     fun `podium shows what exists when there are fewer than three rows`() {
         assertTrue(splitPodium(emptyList()).podium.isEmpty())
         val two = splitPodium(listOf(row(1, "a", 9), row(2, "b", 8)))
-        assertEquals(listOf("b", "a"), podiumVisualOrder(two.podium).map { it.userId })
+        assertEquals(listOf("a", "b"), podiumVisualOrder(two.podium).map { it.userId })
         assertTrue(two.rest.isEmpty())
     }
 
