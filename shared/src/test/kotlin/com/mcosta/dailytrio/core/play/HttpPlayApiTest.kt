@@ -12,6 +12,8 @@ import io.ktor.content.TextContent
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import java.io.IOException
 import kotlin.test.Test
@@ -107,5 +109,15 @@ class HttpPlayApiTest {
         }
         assertEquals(GameError.Unknown(200, "bad_reply"), e)
         assertFailsWith<GameError.Unknown> { api { reply(HttpStatusCode.OK, "[]") }.today() }
+    }
+
+    @Test fun `request timeout becomes Network`() {
+        val slow = HttpPlayApi(
+            "https://x.supabase.co", "k", { "t" },
+            HttpClient(MockEngine { delay(3_000); reply(HttpStatusCode.OK, ok) }),
+            timeoutMillis = 100,
+        )
+        assertFailsWith<GameError.Network> { runBlocking { slow.today() } }
+        assertEquals(15_000L, HttpPlayApi.REQUEST_TIMEOUT_MS)
     }
 }

@@ -6,6 +6,7 @@ import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.model.PlayJson
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -26,15 +27,21 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.io.IOException
 
 /**
- * Calls the `play` Edge Function. [client] should install `HttpTimeout` (15 s); the
- * timeout exception is mapped to [GameError.Network] like any I/O failure.
+ * Calls the `play` Edge Function. The client is derived from [client] with a request
+ * timeout of [REQUEST_TIMEOUT_MS]; a timeout maps to [GameError.Network] like any I/O failure.
  */
 class HttpPlayApi(
     baseUrl: String,
     private val publishableKey: String,
     private val token: suspend (forceRefresh: Boolean) -> String,
-    private val client: HttpClient,
+    client: HttpClient,
+    timeoutMillis: Long = REQUEST_TIMEOUT_MS,
 ) : PlayApi {
+    private val client: HttpClient = client.config { install(HttpTimeout) { requestTimeoutMillis = timeoutMillis } }
+    companion object {
+        const val REQUEST_TIMEOUT_MS = 15_000L
+    }
+
     private val url = baseUrl.trimEnd('/') + "/functions/v1/play"
 
     override suspend fun today(): DayView = decoded(request("today")) { PlayJson.day(it) }
