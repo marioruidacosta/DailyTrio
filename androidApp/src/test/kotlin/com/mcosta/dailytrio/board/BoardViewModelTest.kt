@@ -209,9 +209,9 @@ class BoardViewModelTest {
     @Test
     fun `pinned own row when outside the visible range`() {
         val rows = listOf(row(1, "a", 9), row(2, "b", 8), row(3, "c", 7), row(4, "d", 6), row(5, "e", 5), row(90, "me", 1, isMe = true))
-        // Items: 0 = podium, 1 = rank 4, 2 = rank 5, 3 = own row.
+        // Items: 0 = podium, 1 = rank 4, 2 = rank 5, 3 = gap separator, 4 = own row.
         assertEquals("me", pinnedOwnRow(rows, listOf(0, 1, 2))?.userId)
-        assertNull(pinnedOwnRow(rows, listOf(2, 3)))
+        assertNull(pinnedOwnRow(rows, listOf(3, 4)))
     }
 
     @Test
