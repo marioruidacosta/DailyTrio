@@ -1,7 +1,6 @@
 package com.mcosta.dailytrio
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -21,6 +20,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavBackStackEntry
@@ -35,13 +35,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.mcosta.dailytrio.core.account.AccountApi
-import com.mcosta.dailytrio.core.game.Days
 import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.play.PlayApi
+import com.mcosta.dailytrio.rule.RuleScreen
+import com.mcosta.dailytrio.rule.RuleViewModel
 import com.mcosta.dailytrio.today.PracticeScreen
 import com.mcosta.dailytrio.today.TodayScreen
 import com.mcosta.dailytrio.today.TodayViewModel
-import com.mcosta.dailytrio.ui.common.PracticeBanner
 import com.mcosta.dailytrio.ui.common.kindFromWire
 import com.mcosta.dailytrio.ui.common.titleRes
 import com.mcosta.dailytrio.ui.common.wire
@@ -105,8 +105,17 @@ fun DailyTrioApp(
                 Routes.PUZZLE,
                 arguments = listOf(navArgument("date") { type = NavType.StringType }, navArgument("kind") { type = NavType.StringType }),
             ) { entry ->
-                // Tasks 7-9 replace this with the real puzzle screens.
-                PuzzlePlaceholder(entry, isToday = { it == Days.todayUtc(clock()) })
+                val date = entry.arguments?.getString("date").orEmpty()
+                when (kindFromWire(entry.arguments?.getString("kind"))) {
+                    Kind.SECRET_RULE -> {
+                        val viewModel: RuleViewModel = viewModel(
+                            factory = viewModelFactory { initializer { RuleViewModel(play, date, createSavedStateHandle()) } },
+                        )
+                        RuleScreen(viewModel)
+                    }
+                    // Tasks 8-9 replace these with the glyph and bridge screens.
+                    else -> PuzzlePlaceholder(entry)
+                }
             }
         }
     }
@@ -138,13 +147,10 @@ private fun Placeholder(title: String) {
 }
 
 @Composable
-private fun PuzzlePlaceholder(entry: NavBackStackEntry, isToday: (String) -> Boolean) {
+private fun PuzzlePlaceholder(entry: NavBackStackEntry) {
     val date = entry.arguments?.getString("date").orEmpty()
     val kind = kindFromWire(entry.arguments?.getString("kind"))
-    Column {
-        if (!isToday(date)) PracticeBanner()
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.puzzle_placeholder, kind?.let { stringResource(it.titleRes) }.orEmpty(), date))
-        }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(stringResource(R.string.puzzle_placeholder, kind?.let { stringResource(it.titleRes) }.orEmpty(), date))
     }
 }

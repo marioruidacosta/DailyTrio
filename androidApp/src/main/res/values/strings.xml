@@ -39,6 +39,38 @@
     <string name="practice_day">%1$s, %2$s</string>
     <string name="practice_banner">Practice â€” scores nothing</string>
 
+    <string name="hint_button">Hint</string>
+    <string name="hint_shown">Hint: %1$s</string>
+    <string name="hint_glyph">Glyph %1$d means “%2$s”</string>
+    <string name="give_up_button">Give up</string>
+    <string name="give_up_title">Give up this puzzle?</string>
+    <string name="give_up_message">You will score nothing for it today.</string>
+    <string name="give_up_confirm">Give up</string>
+    <string name="cancel">Cancel</string>
+    <string name="result_solved">Solved</string>
+    <string name="result_failed">Not solved</string>
+    <string name="result_gave_up">You gave up</string>
+    <string name="answer_reveals_at">The answer appears at %1$s.</string>
+    <string name="explain_rule">The rule was: %1$s</string>
+    <string name="explain_glyph">The answer: %1$s</string>
+    <string name="explain_bridge">One way across: %1$s</string>
+
+    <string name="rule_examples">Examples</string>
+    <string name="rule_fits">Fits</string>
+    <string name="rule_does_not_fit">Doesn\'t fit</string>
+    <string name="rule_test_label">Test an item</string>
+    <string name="rule_test_button">Test</string>
+    <string name="rule_tests_count">%1$d tests</string>
+    <string name="rule_tests_title">Your tests</string>
+    <string name="rule_know_it">I know it</string>
+    <string name="rule_back_to_tests">Back to testing</string>
+    <string name="rule_classify_intro">Which of these fit the rule?</string>
+    <string name="rule_submit">Submit answers</string>
+    <string name="rule_wrong_tries">Wrong guesses: %1$d</string>
+    <string name="rule_correct_answers">Correct answers</string>
+    <string name="error_invalid_item">Not a valid item — it didn\'t count</string>
+    <string name="dismiss">OK</string>
+
     <string name="puzzle_placeholder">%1$s Â· %2$s</string>
 
     <string name="retry">Try again</string>

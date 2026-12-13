@@ -1,0 +1,223 @@
+package com.mcosta.dailytrio.rule
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import com.mcosta.dailytrio.core.model.ActionResult
+import com.mcosta.dailytrio.core.model.AttemptView
+import com.mcosta.dailytrio.core.model.BridgePublic
+import com.mcosta.dailytrio.core.model.DayView
+import com.mcosta.dailytrio.core.model.GlyphPublic
+import com.mcosta.dailytrio.core.model.Kind
+import com.mcosta.dailytrio.core.model.PuzzleView
+import com.mcosta.dailytrio.core.model.RuleTest
+import com.mcosta.dailytrio.core.model.SecretRulePublic
+import com.mcosta.dailytrio.core.model.Status
+import com.mcosta.dailytrio.core.model.Verdict
+import com.mcosta.dailytrio.core.play.GameError
+import com.mcosta.dailytrio.core.play.PlayApi
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+private val checkItems = listOf("moss", "oak", "fern", "rock", "lily")
+
+private fun attempt(
+    status: Status = Status.PLAYING,
+    tests: List<RuleTest>? = emptyList(),
+    practice: Boolean = false,
+) = AttemptView(status = status, practice = practice, score = 0, hintUsed = false, tests = tests)
+
+private class RulePlay : PlayApi {
+    var failure: Throwable? = null
+    var gate: CompletableDeferred<Unit>? = null
+    var tests = emptyList<RuleTest>()
+    var classifyStatus = Status.PLAYING
+    val classified = mutableListOf<List<Boolean>>()
+    val dayCalls = mutableListOf<String>()
+
+    override suspend fun day(date: String): DayView {
+        dayCalls += date
+        return DayView(
+            date,
+            listOf(
+                PuzzleView.Glyph(1, GlyphPublic(emptyList(), emptyList(), emptyList()), attempt()),
+                PuzzleView.SecretRule(3, SecretRulePublic("word", listOf(RuleTest("rose", true)), checkItems), attempt(tests = tests)),
+                PuzzleView.Bridge(2, BridgePublic("cat", "moon", 4), attempt()),
+            ),
+        )
+    }
+
+    override suspend fun ruleTest(date: String, item: String): ActionResult {
+        gate?.await()
+        failure?.let { throw it }
+        tests = tests + RuleTest(item, true)
+        return ActionResult(attempt(tests = tests), Verdict.RuleTested(item, true))
+    }
+
+    override suspend fun ruleClassify(date: String, answers: List<Boolean>): ActionResult {
+        classified += answers
+        gate?.await()
+        failure?.let { throw it }
+        return ActionResult(attempt(classifyStatus, tests), Verdict.Correct(classifyStatus == Status.SOLVED))
+    }
+
+    override suspend fun today(): DayView = error("unused")
+    override suspend fun glyphSubmit(date: String, tokens: List<String>): ActionResult = error("unused")
+    override suspend fun bridgeLink(date: String, from: String, to: String): ActionResult = error("unused")
+    override suspend fun bridgeSubmit(date: String, chain: List<String>): ActionResult = error("unused")
+    override suspend fun hint(date: String, kind: Kind): ActionResult = error("unused")
+    override suspend fun giveUp(date: String, kind: Kind): ActionResult = error("unused")
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RuleViewModelTest {
+    private val play = RulePlay()
+
+    @Before fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
+
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = RuleViewModel(play, "2026-12-14", saved)
+
+    @Test
+    fun `loads the secret rule puzzle of the day`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(listOf("2026-12-14"), play.dayCalls)
+        assertEquals(3, vm.state.value.view?.difficulty)
+        assertEquals(List(5) { null }, vm.state.value.answers)
+    }
+
+    @Test
+    fun `a tested item is added and the field clears`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        vm.setItem("moss")
+        vm.test()
+        runCurrent()
+
+        assertEquals(listOf(RuleTest("moss", true)), vm.state.value.view?.attempt?.tests)
+        assertEquals("", vm.state.value.itemDraft)
+        assertFalse(vm.state.value.busy)
+    }
+
+    @Test
+    fun `invalid item keeps the text and costs nothing`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        play.failure = GameError.InvalidItem
+        vm.setItem("zzzz")
+        vm.test()
+        runCurrent()
+
+        assertEquals("zzzz", vm.state.value.itemDraft)
+        assertEquals(emptyList<RuleTest>(), vm.state.value.view?.attempt?.tests)
+        assertEquals(GameError.InvalidItem, vm.state.value.error)
+        assertFalse(vm.state.value.busy)
+    }
+
+    @Test
+    fun `keeps the draft when the call fails`() = runTest {
+        val saved = SavedStateHandle()
+        val vm = viewModel(saved)
+        runCurrent()
+        play.failure = GameError.Network
+        vm.setItem("moss")
+        vm.test()
+        runCurrent()
+
+        assertEquals("moss", vm.state.value.itemDraft)
+        assertEquals("moss", saved.get<String>("itemDraft"))
+        assertEquals(GameError.Network, vm.state.value.error)
+
+        play.failure = null
+        vm.retry()
+        runCurrent()
+        assertNull(vm.state.value.error)
+        assertEquals(1, vm.state.value.view?.attempt?.tests?.size)
+    }
+
+    @Test
+    fun `ignores a second submit while busy`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        play.gate = CompletableDeferred()
+        repeat(5) { vm.setAnswer(it, true) }
+        vm.classify()
+        vm.classify()
+        runCurrent()
+        assertTrue(vm.state.value.busy)
+        play.gate!!.complete(Unit)
+        runCurrent()
+
+        assertEquals(1, play.classified.size)
+        assertEquals(List(5) { true }, play.classified.single())
+    }
+
+    @Test
+    fun `classify needs all five answers`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        repeat(4) { vm.setAnswer(it, it % 2 == 0) }
+        assertFalse(vm.state.value.canSubmit)
+        vm.classify()
+        runCurrent()
+        assertTrue(play.classified.isEmpty())
+
+        vm.setAnswer(4, false)
+        assertTrue(vm.state.value.canSubmit)
+    }
+
+    @Test
+    fun `a wrong guess clears the answers and a solve keeps the result`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        repeat(5) { vm.setAnswer(it, true) }
+        vm.classify()
+        runCurrent()
+        assertEquals(List(5) { null }, vm.state.value.answers)
+
+        play.classifyStatus = Status.SOLVED
+        repeat(5) { vm.setAnswer(it, false) }
+        vm.classify()
+        runCurrent()
+        assertEquals(Status.SOLVED, vm.state.value.view?.attempt?.status)
+    }
+
+    @Test
+    fun `restores the draft from saved state`() = runTest {
+        val saved = SavedStateHandle(mapOf("itemDraft" to "moss", "classifying" to true, "answers" to "YN-Y-"))
+        val vm = viewModel(saved)
+
+        assertEquals("moss", vm.state.value.itemDraft)
+        assertTrue(vm.state.value.classifying)
+        assertEquals(listOf(true, false, null, true, null), vm.state.value.answers)
+        runCurrent()
+        assertEquals(listOf(true, false, null, true, null), vm.state.value.answers)
+        assertEquals("moss", vm.state.value.itemDraft)
+    }
+
+    @Test
+    fun `answers are written to saved state`() = runTest {
+        val saved = SavedStateHandle()
+        val vm = viewModel(saved)
+        runCurrent()
+        vm.setAnswer(0, true)
+        vm.setAnswer(1, false)
+
+        assertEquals("YN---", saved.get<String>("answers"))
+    }
+}
