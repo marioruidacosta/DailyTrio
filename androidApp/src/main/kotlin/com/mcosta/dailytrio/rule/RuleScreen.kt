@@ -65,7 +65,6 @@ fun RuleScreen(viewModel: RuleViewModel, modifier: Modifier = Modifier) {
         Examples(view.public.examples)
         if (view.attempt.status == Status.PLAYING) {
             if (state.classifying) Classify(view, state, viewModel) else Testing(view, state, viewModel)
-            view.attempt.wrongTries?.takeIf { it > 0 }?.let { Text(stringResource(R.string.rule_wrong_tries, it)) }
         } else {
             Tests(view.attempt.tests.orEmpty())
             CorrectAnswers(view)

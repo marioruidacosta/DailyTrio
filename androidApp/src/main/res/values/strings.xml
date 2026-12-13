@@ -41,10 +41,11 @@
 
     <string name="hint_button">Hint</string>
     <string name="hint_shown">Hint: %1$s</string>
-    <string name="hint_glyph">Glyph %1$d means ì%2$sî</string>
+    <string name="hint_glyph">Glyph %1$d means ‚Äú%2$s‚Äù</string>
     <string name="give_up_button">Give up</string>
     <string name="give_up_title">Give up this puzzle?</string>
     <string name="give_up_message">You will score nothing for it today.</string>
+    <string name="give_up_message_practice">This practice puzzle ends and shows the answer later.</string>
     <string name="give_up_confirm">Give up</string>
     <string name="cancel">Cancel</string>
     <string name="result_solved">Solved</string>
@@ -66,9 +67,8 @@
     <string name="rule_back_to_tests">Back to testing</string>
     <string name="rule_classify_intro">Which of these fit the rule?</string>
     <string name="rule_submit">Submit answers</string>
-    <string name="rule_wrong_tries">Wrong guesses: %1$d</string>
     <string name="rule_correct_answers">Correct answers</string>
-    <string name="error_invalid_item">Not a valid item ó it didn\'t count</string>
+    <string name="error_invalid_item">Not a valid item ‚Äî it didn\'t count</string>
     <string name="dismiss">OK</string>
 
     <string name="puzzle_placeholder">%1$s ¬∑ %2$s</string>

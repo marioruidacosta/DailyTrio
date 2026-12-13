@@ -1,0 +1,61 @@
+package com.mcosta.dailytrio.rule
+
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import com.mcosta.dailytrio.core.model.AttemptView
+import com.mcosta.dailytrio.core.model.Kind
+import com.mcosta.dailytrio.core.model.Status
+import com.mcosta.dailytrio.ui.common.PuzzleChrome
+import com.mcosta.dailytrio.ui.theme.DailyTrioTheme
+import java.time.Instant
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class PuzzleChromeTest {
+    @get:Rule val compose = createComposeRule()
+
+    private fun show(attempt: AttemptView) = compose.setContent {
+        DailyTrioTheme {
+            PuzzleChrome(attempt, Kind.SECRET_RULE, Instant.parse("2026-12-15T00:10:00Z"), {}, {}, busy = false) {}
+        }
+    }
+
+    private fun attempt(status: Status, practice: Boolean = false) =
+        AttemptView(status = status, practice = practice, score = 0, hintUsed = false)
+
+    @Test
+    fun `practice banner comes from the attempt`() {
+        show(attempt(Status.PLAYING, practice = true))
+        compose.onNodeWithText("Practice — scores nothing").assertExists()
+    }
+
+    @Test
+    fun `no banner when the attempt is not practice`() {
+        show(attempt(Status.PLAYING))
+        assert(compose.onAllNodes(hasText("Practice", substring = true)).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `failed attempt without explanation shows the reveal time`() {
+        show(attempt(Status.FAILED))
+        compose.onNode(hasText("The answer appears at", substring = true)).assertExists()
+    }
+
+    @Test
+    fun `gave up attempt without explanation shows the reveal time`() {
+        show(attempt(Status.GAVE_UP))
+        compose.onNode(hasText("The answer appears at", substring = true)).assertExists()
+    }
+
+    @Test
+    fun `solved attempt shows no reveal time`() {
+        show(attempt(Status.SOLVED))
+        assert(compose.onAllNodes(hasText("The answer appears at", substring = true)).fetchSemanticsNodes().isEmpty())
+    }
+}

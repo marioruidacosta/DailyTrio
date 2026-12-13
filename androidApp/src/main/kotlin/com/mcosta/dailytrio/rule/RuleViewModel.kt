@@ -25,8 +25,9 @@ data class RuleUiState(
     val busy: Boolean = false,
     val error: GameError? = null,
 ) {
-    val canSubmit: Boolean get() = !busy && answers.isNotEmpty() && answers.all { it != null }
-    val canTest: Boolean get() = !busy && itemDraft.isNotBlank()
+    private val playing: Boolean get() = view?.attempt?.status == Status.PLAYING
+    val canSubmit: Boolean get() = playing && !busy && answers.isNotEmpty() && answers.all { it != null }
+    val canTest: Boolean get() = playing && !busy && itemDraft.isNotBlank()
 }
 
 /** Only the unsent draft is kept in [savedState]; everything else comes back from the server. */
@@ -55,7 +56,8 @@ class RuleViewModel(
         retry = ::load
         viewModelScope.launch {
             try {
-                val view = play.day(date).puzzles.filterIsInstance<PuzzleView.SecretRule>().first()
+                val view = play.day(date).puzzles.filterIsInstance<PuzzleView.SecretRule>().firstOrNull()
+                    ?: throw GameError.NoPuzzle
                 _state.update { it.copy(view = view, busy = false, error = null, answers = it.answers.fitTo(view)) }
             } catch (e: CancellationException) {
                 throw e
@@ -84,15 +86,17 @@ class RuleViewModel(
 
     fun test() {
         val item = _state.value.itemDraft.trim()
-        if (item.isEmpty() || !begin()) return
+        if (!_state.value.canTest || !begin()) return
         retry = ::test
         viewModelScope.launch {
             guarded {
                 val result = play.ruleTest(date, item)
                 applyResult(result)
-                // The draft is only dropped once the server took the item.
-                savedState[DRAFT] = ""
-                _state.update { it.copy(itemDraft = "") }
+                // The draft is only dropped once the server took the item, and only if it was not edited meanwhile.
+                if (_state.value.itemDraft.trim() == item) {
+                    savedState[DRAFT] = ""
+                    _state.update { it.copy(itemDraft = "") }
+                }
             }
         }
     }
@@ -105,7 +109,6 @@ class RuleViewModel(
             guarded {
                 val result = play.ruleClassify(date, answers.map { it == true })
                 applyResult(result)
-                if (result.attempt.status == Status.PLAYING) clearAnswers()
             }
         }
     }
@@ -114,9 +117,14 @@ class RuleViewModel(
 
     fun giveUp() = act(::giveUp) { play.giveUp(date, Kind.SECRET_RULE) }
 
-    /** The error banner's button: repeat whatever failed, or just dismiss a rejected item. */
+    /** The error banner's button: repeat whatever failed, dismiss a rejected item, or reload a finished attempt. */
     fun retry() {
-        if (_state.value.error == GameError.InvalidItem) _state.update { it.copy(error = null) } else retry.invoke()
+        when (_state.value.error) {
+            GameError.InvalidItem -> _state.update { it.copy(error = null) }
+            // The attempt is over on the server; repeating the call would fail again, so show the real state.
+            GameError.Finished -> load()
+            else -> retry.invoke()
+        }
     }
 
     private fun act(again: () -> Unit, call: suspend () -> ActionResult) {
@@ -151,12 +159,6 @@ class RuleViewModel(
 
     private fun fail(e: Throwable) {
         _state.update { it.copy(busy = false, error = e.toGameError()) }
-    }
-
-    private fun clearAnswers() {
-        _state.update { s ->
-            s.copy(answers = List(s.answers.size) { null }).also { savedState[ANSWERS] = encode(it.answers) }
-        }
     }
 
     private fun List<Boolean?>.fitTo(view: PuzzleView.SecretRule): List<Boolean?> {

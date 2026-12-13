@@ -46,8 +46,8 @@ fun PuzzleChrome(
     revealAt: Instant,
     onHint: () -> Unit,
     onGiveUp: () -> Unit,
+    busy: Boolean,
     modifier: Modifier = Modifier,
-    busy: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var confirmGiveUp by rememberSaveable { mutableStateOf(false) }
@@ -77,7 +77,7 @@ fun PuzzleChrome(
         AlertDialog(
             onDismissRequest = { confirmGiveUp = false },
             title = { Text(stringResource(R.string.give_up_title)) },
-            text = { Text(stringResource(R.string.give_up_message)) },
+            text = { Text(stringResource(if (attempt.practice) R.string.give_up_message_practice else R.string.give_up_message)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmGiveUp = false
@@ -112,7 +112,7 @@ private fun ResultPanel(attempt: AttemptView, revealAt: Instant) {
             val explanation = attempt.explanation
             if (explanation != null) {
                 ExplanationText(explanation)
-            } else if (attempt.status == Status.GAVE_UP) {
+            } else if (attempt.status != Status.SOLVED) {
                 val zone = ZoneId.systemDefault()
                 val local = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withZone(zone)
                 Text(stringResource(R.string.answer_reveals_at, local.format(revealAt)))
