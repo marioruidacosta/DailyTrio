@@ -45,6 +45,8 @@ private class ProfileAccount(initial: SessionState = anonymous) : AccountApi by 
     var avatarFailure: Throwable? = null
     var deleteFailure: Throwable? = null
     var blocks = listOf(BlockedPlayer("b1", "bob"), BlockedPlayer("b2", "bea"))
+    var blocksFailure: Throwable? = null
+    var currentStats = stats
     var verifyGate: CompletableDeferred<Unit>? = null
     val sent = mutableListOf<String>()
     var verifyCalls = 0
@@ -67,7 +69,7 @@ private class ProfileAccount(initial: SessionState = anonymous) : AccountApi by 
     }
 
     override suspend fun myProfile(): Profile? = profile
-    override suspend fun myStats(): MyStats? = if (sessionFlow.value.isAnonymous) null else stats
+    override suspend fun myStats(): MyStats? = if (sessionFlow.value.isAnonymous) null else currentStats
 
     override suspend fun claimUsername(name: String): Profile {
         claimCalls++
@@ -81,7 +83,10 @@ private class ProfileAccount(initial: SessionState = anonymous) : AccountApi by 
         return (profile ?: profile()).copy(avatarBuiltin = id).also { profile = it }
     }
 
-    override suspend fun myBlocks(): List<BlockedPlayer> = blocks
+    override suspend fun myBlocks(): List<BlockedPlayer> {
+        blocksFailure?.let { throw it }
+        return blocks
+    }
     override suspend fun unblock(target: String) { blocks = blocks.filterNot { it.userId == target } }
 
     override suspend fun signOut() {
@@ -170,7 +175,7 @@ class ProfileViewModelTest {
         val vm = vm(ProfileAccount())
         vm.setCode("12a4-5678")
         assertEquals("124567", vm.state.value.code)
-        assertTrue(vm.state.value.canVerify.not())
+        assertFalse(vm.state.value.canVerify)
         vm.setCode("123456")
         assertFalse(vm.state.value.canVerify) // no code was sent yet
     }
@@ -313,6 +318,96 @@ class ProfileViewModelTest {
         assertEquals(AccountError.NETWORK, vm.state.value.error)
         assertFalse(vm.state.value.session.isAnonymous)
         assertEquals("mario", vm.state.value.profile?.username)
+    }
+
+    @Test
+    fun `renames the username`() = runTest(dispatcher) {
+        val account = ProfileAccount(SessionState("anon", false, "a@b.co")).apply { profile = profile("mario") }
+        val vm = vm(account)
+        vm.startRename()
+        assertTrue(vm.state.value.renaming)
+        assertEquals("mario", vm.state.value.username)
+
+        vm.setUsername("x")
+        vm.claimUsername(); runCurrent()
+        assertEquals(AccountError.INVALID_USERNAME, vm.state.value.error)
+        assertEquals(0, account.claimCalls)
+
+        account.claimFailure = AccountException(AccountError.USERNAME_BLOCKED)
+        vm.setUsername("badname")
+        vm.claimUsername(); runCurrent()
+        assertEquals(AccountError.USERNAME_BLOCKED, vm.state.value.error)
+        assertTrue(vm.state.value.renaming)
+        assertEquals("badname", vm.state.value.username)
+
+        account.claimFailure = null
+        vm.setUsername("luigi_2")
+        vm.claimUsername(); runCurrent()
+        assertFalse(vm.state.value.renaming)
+        assertEquals("luigi_2", vm.state.value.profile?.username)
+    }
+
+    @Test
+    fun `cancel rename keeps the name`() = runTest(dispatcher) {
+        val account = ProfileAccount(SessionState("anon", false, "a@b.co")).apply { profile = profile("mario") }
+        val vm = vm(account)
+        vm.startRename()
+        vm.cancelRename()
+        assertFalse(vm.state.value.renaming)
+        assertEquals("mario", vm.state.value.profile?.username)
+    }
+
+    @Test
+    fun `reload picks up changed stats`() = runTest(dispatcher) {
+        val account = ProfileAccount(SessionState("anon", false, "a@b.co")).apply { profile = profile() }
+        val vm = vm(account)
+        assertEquals(stats, vm.state.value.stats)
+        val newer = stats.copy(total = 600, currentStreak = 4)
+        account.currentStats = newer
+        vm.reload(); runCurrent()
+        assertEquals(newer, vm.state.value.stats)
+    }
+
+    @Test
+    fun `delete failing with unauthorized maps to not signed in`() = runTest(dispatcher) {
+        val account = ProfileAccount(SessionState("u", false, "a@b.co")).apply {
+            profile = profile()
+            deleteFailure = GameError.Unauthorized
+        }
+        val vm = vm(account)
+        vm.deleteAccount(); runCurrent()
+        assertEquals(AccountError.NOT_SIGNED_IN, vm.state.value.error)
+    }
+
+    @Test
+    fun `session turning anonymous clears the drafts`() = runTest(dispatcher) {
+        val account = ProfileAccount(SessionState("u", false, "me@example.com")).apply { profile = profile() }
+        val vm = vm(account)
+        vm.setEmail("me@example.com"); vm.setUsername("zed")
+        // The delete call failed client-side but the server had already ended the session.
+        account.sessionFlow.value = SessionState("fresh", true, null)
+        runCurrent()
+        val s = vm.state.value
+        assertEquals("", s.email)
+        assertEquals("", s.username)
+        assertNull(s.profile)
+    }
+
+    @Test
+    fun `failed blocked load shows an error and retry loads the list`() = runTest(dispatcher) {
+        val account = ProfileAccount(SessionState("u", false, "a@b.co")).apply {
+            blocksFailure = AccountException(AccountError.NETWORK)
+        }
+        val vm = vm(account)
+        vm.loadBlocked(); runCurrent()
+        assertEquals(AccountError.NETWORK, vm.state.value.blockedError)
+        assertFalse(vm.state.value.blockedLoaded)
+
+        account.blocksFailure = null
+        vm.loadBlocked(); runCurrent()
+        assertNull(vm.state.value.blockedError)
+        assertTrue(vm.state.value.blockedLoaded)
+        assertEquals(2, vm.state.value.blocked.size)
     }
 }
 

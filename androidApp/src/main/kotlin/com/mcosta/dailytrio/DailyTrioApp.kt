@@ -20,8 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavBackStackEntry
@@ -33,15 +34,14 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import androidx.navigation.compose.navigation
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.mcosta.dailytrio.about.AboutScreen
 import com.mcosta.dailytrio.board.BoardScreen
 import com.mcosta.dailytrio.board.BoardViewModel
 import com.mcosta.dailytrio.bridge.BridgeScreen
 import com.mcosta.dailytrio.bridge.BridgeViewModel
-import com.mcosta.dailytrio.about.AboutScreen
 import com.mcosta.dailytrio.core.account.AccountApi
 import com.mcosta.dailytrio.core.game.WordIndex
 import com.mcosta.dailytrio.core.model.Kind
@@ -76,12 +76,12 @@ object Routes {
     fun puzzle(date: String, kind: Kind) = "puzzle/$date/${kind.wire}"
 }
 
-private class BottomItem(val route: String, val label: Int, val icon: ImageVector)
+private class BottomItem(val route: String, val label: Int, val icon: ImageVector, val graph: String = route)
 
 private val bottomItems = listOf(
     BottomItem(Routes.TODAY, R.string.nav_today, Icons.Filled.Home),
     BottomItem(Routes.BOARD, R.string.nav_board, Icons.Filled.Star),
-    BottomItem(Routes.PROFILE, R.string.nav_profile, Icons.Filled.Person),
+    BottomItem(Routes.PROFILE, R.string.nav_profile, Icons.Filled.Person, Routes.PROFILE_GRAPH),
 )
 
 @Composable
@@ -93,7 +93,7 @@ fun DailyTrioApp(
     words: suspend () -> WordIndex = { WordIndex(emptyList(), emptySet()) },
 ) {
     val backStack by navController.currentBackStackEntryAsState()
-    val showBottomBar = bottomItems.any { item -> backStack?.destination?.hierarchy?.any { it.route == item.route } == true }
+    val showBottomBar = bottomItems.any { item -> backStack.isIn(item) }
 
     Scaffold(
         bottomBar = { if (showBottomBar) BottomBar(navController, backStack) },
@@ -197,7 +197,7 @@ private fun BottomBar(navController: NavController, backStack: NavBackStackEntry
     NavigationBar {
         bottomItems.forEach { item ->
             NavigationBarItem(
-                selected = backStack?.destination?.hierarchy?.any { it.route == item.route } == true,
+                selected = backStack.isIn(item),
                 onClick = { navController.navigateToTab(item.route) },
                 icon = { Icon(item.icon, contentDescription = null) },
                 label = { Text(stringResource(item.label)) },
@@ -214,3 +214,7 @@ private fun PuzzlePlaceholder(entry: NavBackStackEntry) {
         Text(stringResource(R.string.puzzle_placeholder, kind?.let { stringResource(it.titleRes) }.orEmpty(), date))
     }
 }
+
+/** True on the item's own screen and on the screens of its nested graph (profile/avatar, profile/blocked). */
+private fun NavBackStackEntry?.isIn(item: BottomItem): Boolean =
+    this?.destination?.hierarchy?.any { it.route == item.route || it.route == item.graph } == true

@@ -35,6 +35,10 @@ data class ProfileUiState(
     val termsAccepted: Boolean = false,
     val username: String = "",
     val blocked: List<BlockedPlayer> = emptyList(),
+    /** Null until the first block list answers; [blockedError] set when that call failed. */
+    val blockedLoaded: Boolean = false,
+    val blockedError: AccountError? = null,
+    val renaming: Boolean = false,
     val busy: Boolean = false,
     val error: AccountError? = null,
 ) {
@@ -70,8 +74,9 @@ class ProfileViewModel(
                 val key = session.userId to (session.userId != null && !session.isAnonymous)
                 _state.update { it.copy(session = session) }
                 if (key != last) {
+                    val wasSignedIn = last?.second == true
                     last = key
-                    if (key.second) safeLoadProfile() else _state.update { it.copy(profile = null, profileLoaded = false, stats = null, blocked = emptyList()) }
+                    if (key.second) safeLoadProfile() else if (wasSignedIn) reset()
                 }
             }
         }
@@ -140,7 +145,7 @@ class ProfileViewModel(
         }
         run {
             val profile = account.claimUsername(s.username)
-            _state.update { it.copy(profile = profile, profileLoaded = true) }
+            _state.update { it.copy(profile = profile, profileLoaded = true, renaming = false) }
             loadStats()
         }
     }
@@ -160,9 +165,42 @@ class ProfileViewModel(
         run { loadProfile() }
     }
 
+    /** Not behind the busy guard, so it is never skipped; also the retry after a failed load. */
     fun loadBlocked() {
-        if (_state.value.busy) return
-        run { _state.update { it.copy(blocked = account.myBlocks()) } }
+        _state.update { it.copy(blockedError = null) }
+        viewModelScope.launch {
+            try {
+                val list = account.myBlocks()
+                _state.update { it.copy(blocked = list, blockedLoaded = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(blockedError = e.toAccountError()) }
+            }
+        }
+    }
+
+    /** Opens the username form on the signed-in profile, prefilled with the current name. */
+    fun startRename() {
+        val name = _state.value.profile?.username ?: return
+        savedState[USERNAME_KEY] = name
+        _state.update { it.copy(renaming = true, username = name, error = null) }
+    }
+
+    fun cancelRename() = _state.update { it.copy(renaming = false, error = null) }
+
+    /** Re-reads profile and stats when the profile screen comes back (e.g. after playing). Silent when it fails. */
+    fun reload() {
+        if (!_state.value.signedIn) return
+        viewModelScope.launch {
+            try {
+                loadProfile()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                if (!_state.value.profileLoaded) _state.update { it.copy(error = e.toAccountError()) }
+            }
+        }
     }
 
     fun unblock(userId: String) {
@@ -196,7 +234,8 @@ class ProfileViewModel(
         savedState[USERNAME_KEY] = ""
         _state.update {
             it.copy(
-                profile = null, profileLoaded = false, stats = null, blocked = emptyList(),
+                profile = null, profileLoaded = false, stats = null, blocked = emptyList(), blockedLoaded = false,
+                blockedError = null, renaming = false,
                 email = "", code = "", codeMode = null, username = "", termsAccepted = false,
             )
         }
@@ -259,5 +298,6 @@ class ProfileViewModel(
 internal fun Throwable.toAccountError(): AccountError = when (this) {
     is AccountException -> error
     GameError.Network -> AccountError.NETWORK
+    GameError.Unauthorized -> AccountError.NOT_SIGNED_IN
     else -> AccountError.UNKNOWN
 }

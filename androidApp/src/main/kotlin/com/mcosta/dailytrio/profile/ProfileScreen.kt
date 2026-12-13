@@ -9,9 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -25,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.dailytrio.BuildConfig
 import com.mcosta.dailytrio.R
@@ -42,6 +48,7 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -49,6 +56,7 @@ fun ProfileScreen(
         when {
             !state.signedIn -> SignInScreen(state, viewModel)
             state.needsUsername -> UsernameScreen(state, viewModel)
+            state.renaming -> UsernameScreen(state, viewModel, onCancel = viewModel::cancelRename)
             !state.profileLoaded -> {
                 ErrorText(state.error)
                 if (state.error != null) {
@@ -79,9 +87,12 @@ private fun ProfileContent(
             size = 72.dp,
             contentDescription = stringResource(R.string.avatar_description, profile.username),
         )
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(profile.username, style = MaterialTheme.typography.headlineMedium)
             state.session.email?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        IconButton(onClick = viewModel::startRename, enabled = !state.busy) {
+            Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.username_edit))
         }
     }
     state.stats?.let { StatsBlock(it) }

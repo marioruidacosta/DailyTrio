@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -15,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -43,11 +46,18 @@ fun SignInScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         if (state.codeMode == null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = state.termsAccepted, onCheckedChange = viewModel::setTermsAccepted)
-                Text(stringResource(R.string.sign_in_accept))
-                TextButton(onClick = { uri.openUri(Links.TERMS) }) { Text(stringResource(R.string.sign_in_terms)) }
+            Row(
+                Modifier.fillMaxWidth().toggleable(
+                    value = state.termsAccepted,
+                    role = Role.Checkbox,
+                    onValueChange = viewModel::setTermsAccepted,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = state.termsAccepted, onCheckedChange = null)
+                Text(stringResource(R.string.sign_in_accept), Modifier.padding(start = 8.dp))
             }
+            TextButton(onClick = { uri.openUri(Links.TERMS) }) { Text(stringResource(R.string.sign_in_terms)) }
             ErrorText(state.error)
             Button(onClick = viewModel::sendCode, enabled = state.canSendCode, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.sign_in_send_code))

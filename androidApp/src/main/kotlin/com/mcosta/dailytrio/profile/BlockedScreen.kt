@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +30,14 @@ fun BlockedScreen(
     Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BackHeader(stringResource(R.string.blocked_title), onBack)
         ErrorText(state.error)
-        if (state.blocked.isEmpty() && !state.busy) Text(stringResource(R.string.blocked_empty))
+        when {
+            state.blockedError != null -> {
+                ErrorText(state.blockedError)
+                Button(onClick = viewModel::loadBlocked) { Text(stringResource(R.string.retry)) }
+            }
+            !state.blockedLoaded -> Text(stringResource(R.string.blocked_loading))
+            state.blocked.isEmpty() -> Text(stringResource(R.string.blocked_empty))
+        }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(state.blocked, key = { it.userId }) { player ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
