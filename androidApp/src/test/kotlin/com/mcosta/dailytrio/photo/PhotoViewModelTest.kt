@@ -68,7 +68,6 @@ class PhotoViewModelTest {
     private val account = RecordingAccount()
     private val check = FakeCheck()
     private var loadFailure: Throwable? = null
-    private var done = 0
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -87,7 +86,7 @@ class PhotoViewModelTest {
     )
 
     private fun TestScope.use(vm: PhotoViewModel) {
-        vm.use { done++ }
+        vm.use()
         runCurrent()
     }
 
@@ -102,7 +101,7 @@ class PhotoViewModelTest {
         assertEquals(PhotoProblem.Refused, vm.state.value.problem)
         assertEquals("content://photo/1", vm.state.value.uri)
         assertFalse(vm.state.value.busy)
-        assertEquals(0, done)
+        assertFalse(vm.state.value.uploaded)
     }
 
     @Test
@@ -112,7 +111,7 @@ class PhotoViewModelTest {
         use(vm)
 
         assertEquals(1, account.uploads.size)
-        assertEquals(1, done)
+        assertTrue(vm.state.value.uploaded)
         assertNull(vm.state.value.problem)
         assertFalse(vm.state.value.busy)
         assertEquals(0xFF.toByte(), account.uploads[0][0])
@@ -129,7 +128,7 @@ class PhotoViewModelTest {
         assertEquals(PhotoProblem.Upload(AccountError.NETWORK), vm.state.value.problem)
         assertEquals("content://photo/1", vm.state.value.uri)
         assertFalse(vm.state.value.busy)
-        assertEquals(0, done)
+        assertFalse(vm.state.value.uploaded)
     }
 
     @Test
@@ -184,17 +183,27 @@ class PhotoViewModelTest {
         account.gate = CompletableDeferred()
         val vm = viewModel().apply { choose("content://photo/1") }
 
-        vm.use { done++ }
+        vm.use()
         runCurrent()
         assertTrue(vm.state.value.busy)
-        vm.use { done++ }
+        vm.use()
         runCurrent()
         account.gate!!.complete(Unit)
         runCurrent()
 
         assertEquals(1, account.uploads.size)
         assertEquals(1, check.calls)
-        assertEquals(1, done)
+        assertTrue(vm.state.value.uploaded)
+    }
+
+    @Test
+    fun `the upload flag is cleared once the screen handled it`() = kotlinx.coroutines.test.runTest(dispatcher) {
+        val vm = viewModel().apply { choose("content://photo/1") }
+        use(vm)
+        assertTrue(vm.state.value.uploaded)
+
+        vm.uploadHandled()
+        assertFalse(vm.state.value.uploaded)
     }
 
     @Test

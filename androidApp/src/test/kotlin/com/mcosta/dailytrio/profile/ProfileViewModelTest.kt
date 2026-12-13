@@ -50,6 +50,7 @@ private class ProfileAccount(initial: SessionState = anonymous) : AccountApi by 
     var statsFailure: Throwable? = null
     var verifyGate: CompletableDeferred<Unit>? = null
     val sent = mutableListOf<String>()
+    val verified = mutableListOf<String>()
     var verifyCalls = 0
     var signOutCalls = 0
     var claimCalls = 0
@@ -62,6 +63,7 @@ private class ProfileAccount(initial: SessionState = anonymous) : AccountApi by 
 
     override suspend fun verifyCode(email: String, code: String, mode: CodeMode) {
         verifyCalls++
+        verified += email
         verifyGate?.await()
         verifyFailure?.let { throw it }
         // LINK keeps the user id (same account gains an email); SIGN_IN switches to the old account.
@@ -251,17 +253,32 @@ class ProfileViewModelTest {
         val account = ProfileAccount(SessionState("anon", false, "a@b.co")).apply { profile = profile(avatar = 1) }
         val vm = vm(account)
         account.avatarFailure = AccountException(AccountError.NETWORK)
-        var done = 0
-        vm.chooseAvatar(5) { done++ }; runCurrent()
+        vm.chooseAvatar(5); runCurrent()
         assertEquals(AccountError.NETWORK, vm.state.value.error)
         assertEquals(1, vm.state.value.profile?.avatarBuiltin)
-        assertEquals(0, done)
+        assertFalse(vm.state.value.avatarSaved)
 
         account.avatarFailure = null
-        vm.chooseAvatar(5) { done++ }; runCurrent()
+        vm.chooseAvatar(5); runCurrent()
         assertNull(vm.state.value.error)
         assertEquals(5, vm.state.value.profile?.avatarBuiltin)
-        assertEquals(1, done)
+        assertTrue(vm.state.value.avatarSaved)
+        vm.avatarHandled()
+        assertFalse(vm.state.value.avatarSaved)
+    }
+
+    @Test
+    fun `email is trimmed and lower cased before sending and verifying`() = runTest(dispatcher) {
+        val account = ProfileAccount()
+        val vm = vm(account)
+        vm.setEmail("  Owner+Trio2@Gmail.com ")
+        vm.setTermsAccepted(true)
+        vm.sendCode(); runCurrent()
+        vm.setCode("12345678")
+        vm.verifyCode(); runCurrent()
+
+        assertEquals(listOf("owner+trio2@gmail.com"), account.sent)
+        assertEquals(listOf("owner+trio2@gmail.com"), account.verified)
     }
 
     @Test
@@ -288,7 +305,7 @@ class ProfileViewModelTest {
         val s = second.state.value
         assertEquals("me@example.com", s.email)
         assertTrue(s.termsAccepted)
-        assertEquals("1234", s.code)
+        assertEquals("", s.code) // the short-lived code is never saved
         assertEquals("zed", s.username)
     }
 

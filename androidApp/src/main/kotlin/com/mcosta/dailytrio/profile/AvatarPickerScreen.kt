@@ -37,6 +37,12 @@ fun AvatarPickerScreen(
     modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(Unit) { viewModel.clearError() }
+    LaunchedEffect(state.avatarSaved) {
+        if (state.avatarSaved) {
+            viewModel.avatarHandled()
+            onBack()
+        }
+    }
     val current = state.profile?.avatarBuiltin
     Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BackHeader(stringResource(R.string.avatar_picker_title), onBack)
@@ -63,7 +69,7 @@ fun AvatarPickerScreen(
                         )
                         .semantics { this.selected = selected }
                         .clickable(enabled = !state.busy, role = Role.RadioButton) {
-                            viewModel.chooseAvatar(spec.id, onDone = onBack)
+                            viewModel.chooseAvatar(spec.id)
                         },
                 )
             }

@@ -39,6 +39,8 @@ data class PhotoUiState(
     val uri: String? = null,
     val busy: Boolean = false,
     val problem: PhotoProblem? = null,
+    /** True once the server accepted the photo; the screen leaves, then calls [PhotoViewModel.uploadHandled]. */
+    val uploaded: Boolean = false,
 )
 
 /** Pick, check on the phone, then upload. The image is checked before anything leaves the phone. */
@@ -60,8 +62,8 @@ class PhotoViewModel(
         _state.update { it.copy(uri = uri, problem = null) }
     }
 
-    /** [onDone] runs once, after the server accepted the photo. */
-    fun use(onDone: () -> Unit) {
+    /** Sets [PhotoUiState.uploaded] once the server accepted the photo; a rotation mid-upload loses nothing. */
+    fun use() {
         val uri = _state.value.uri ?: return
         if (_state.value.busy) return
         _state.update { it.copy(busy = true, problem = null) }
@@ -71,11 +73,17 @@ class PhotoViewModel(
             // A picked image that cannot be read any more (e.g. its access grant died) is forgotten.
             if (problem == PhotoProblem.Unreadable) savedState[URI_KEY] = null
             _state.update {
-                it.copy(busy = false, problem = problem, uri = if (problem == PhotoProblem.Unreadable) null else it.uri)
+                it.copy(
+                    busy = false,
+                    problem = problem,
+                    uri = if (problem == PhotoProblem.Unreadable) null else it.uri,
+                    uploaded = problem == null,
+                )
             }
-            if (problem == null) onDone()
         }
     }
+
+    fun uploadHandled() = _state.update { it.copy(uploaded = false) }
 
     private class Outcome(val problem: PhotoProblem? = null)
 

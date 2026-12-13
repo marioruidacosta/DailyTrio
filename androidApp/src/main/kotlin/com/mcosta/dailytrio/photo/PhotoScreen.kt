@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +43,12 @@ fun PhotoScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Leaving mid-upload would cancel it, so Back waits until the call is done.
     BackHandler(enabled = state.busy) {}
+    LaunchedEffect(state.uploaded) {
+        if (state.uploaded) {
+            viewModel.uploadHandled()
+            onUploaded()
+        }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         viewModel.choose(uri?.toString())
     }
@@ -67,7 +74,7 @@ fun PhotoScreen(
         Button(
             onClick = {
                 // The profile's photo address carries the version (photo_set_at), so a new photo loads fresh.
-                viewModel.use(onUploaded)
+                viewModel.use()
             },
             enabled = state.uri != null && !state.busy,
             modifier = Modifier.fillMaxWidth(),

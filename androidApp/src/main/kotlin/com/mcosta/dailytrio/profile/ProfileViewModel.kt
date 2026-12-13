@@ -42,6 +42,8 @@ data class ProfileUiState(
     val renaming: Boolean = false,
     val busy: Boolean = false,
     val error: AccountError? = null,
+    /** True once the server accepted a new built-in avatar; the picker leaves, then calls [ProfileViewModel.avatarHandled]. */
+    val avatarSaved: Boolean = false,
 ) {
     val signedIn: Boolean get() = session.userId != null && !session.isAnonymous
     val needsUsername: Boolean get() = signedIn && profileLoaded && profile == null
@@ -52,7 +54,7 @@ data class ProfileUiState(
     val canClaim: Boolean get() = !busy && usernameValid
 }
 
-/** Shared by the profile screens; only the unsent drafts (email, code, username) go to [savedState]. */
+/** Shared by the profile screens; only the unsent drafts (email, username) go to [savedState]. */
 class ProfileViewModel(
     private val account: AccountApi,
     private val savedState: SavedStateHandle,
@@ -60,7 +62,6 @@ class ProfileViewModel(
     private val _state = MutableStateFlow(
         ProfileUiState(
             email = savedState.get<String>(EMAIL_KEY).orEmpty(),
-            code = savedState.get<String>(CODE_KEY).orEmpty(),
             username = savedState.get<String>(USERNAME_KEY).orEmpty(),
             termsAccepted = savedState.get<Boolean>(TERMS_KEY) ?: false,
             codeMode = savedState.get<String>(MODE_KEY)?.let { runCatching { CodeMode.valueOf(it) }.getOrNull() },
@@ -95,7 +96,6 @@ class ProfileViewModel(
 
     fun setCode(value: String) {
         val digits = value.filter { it.isDigit() }.take(CODE_LENGTHS.last)
-        savedState[CODE_KEY] = digits
         _state.update { it.copy(code = digits, error = null) }
     }
 
@@ -111,10 +111,9 @@ class ProfileViewModel(
         val s = _state.value
         if (!s.canSendCode) return
         run {
-            val mode = account.sendCode(s.email.trim())
+            val mode = account.sendCode(s.email.trim().lowercase())
             savedState[MODE_KEY] = mode.name
             _state.update { it.copy(codeMode = mode, code = "") }
-            savedState[CODE_KEY] = ""
         }
     }
 
@@ -123,9 +122,8 @@ class ProfileViewModel(
         val mode = s.codeMode
         if (!s.canVerify || mode == null) return
         run {
-            account.verifyCode(s.email.trim(), s.code, mode)
+            account.verifyCode(s.email.trim().lowercase(), s.code, mode)
             savedState[MODE_KEY] = null
-            savedState[CODE_KEY] = ""
             _state.update { it.copy(codeMode = null, code = "") }
         }
     }
@@ -133,7 +131,6 @@ class ProfileViewModel(
     /** Back to the email step, keeping the email. */
     fun changeEmail() {
         savedState[MODE_KEY] = null
-        savedState[CODE_KEY] = ""
         _state.update { it.copy(codeMode = null, code = "", error = null) }
     }
 
@@ -151,15 +148,16 @@ class ProfileViewModel(
         }
     }
 
-    /** The current avatar stays until the server confirms; [onDone] runs only on success. */
-    fun chooseAvatar(id: Int, onDone: () -> Unit = {}) {
+    /** The current avatar stays until the server confirms; only then is [ProfileUiState.avatarSaved] set. */
+    fun chooseAvatar(id: Int) {
         if (_state.value.busy) return
         run {
             val profile = account.setAvatarBuiltin(id)
-            _state.update { it.copy(profile = profile) }
-            onDone()
+            _state.update { it.copy(profile = profile, avatarSaved = true) }
         }
     }
+
+    fun avatarHandled() = _state.update { it.copy(avatarSaved = false) }
 
     fun refresh() {
         if (_state.value.busy || !_state.value.signedIn) return
@@ -230,7 +228,6 @@ class ProfileViewModel(
 
     private fun reset() {
         savedState[MODE_KEY] = null
-        savedState[CODE_KEY] = ""
         savedState[EMAIL_KEY] = ""
         savedState[USERNAME_KEY] = ""
         _state.update {
@@ -289,7 +286,6 @@ class ProfileViewModel(
 
     private companion object {
         const val EMAIL_KEY = "email"
-        const val CODE_KEY = "code"
         const val MODE_KEY = "codeMode"
         const val USERNAME_KEY = "username"
         const val TERMS_KEY = "terms"
