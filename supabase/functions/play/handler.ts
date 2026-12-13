@@ -219,6 +219,9 @@ function explain(kind: Kind, p: StoredPuzzle): Explanation {
     }
     case "bridge":
       return { kind, examplePath: (p.secret as BridgeSecret).examplePath };
+    case "first_line":
+    case "shelf_order":
+      throw new Error("not implemented");
   }
 }
 
@@ -386,6 +389,9 @@ function hintFor(kind: Kind, p: StoredPuzzle): Hint {
       return glyphHint(p.public as GlyphPublic, p.secret as GlyphSecret, []);
     case "bridge":
       return bridgeHint(p.secret as BridgeSecret);
+    case "first_line":
+    case "shelf_order":
+      throw new Error("not implemented");
   }
 }
 
