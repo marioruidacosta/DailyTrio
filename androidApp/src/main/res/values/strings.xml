@@ -160,6 +160,16 @@
     <string name="stats_rank_all_time">Rank all time: %1$s</string>
     <string name="avatar_picker_title">Choose an avatar</string>
     <string name="avatar_option">Avatar %1$d</string>
+    <string name="avatar_use_photo">Use a photo</string>
+    <string name="photo_title">Use a photo</string>
+    <string name="photo_preview">Your chosen photo</string>
+    <string name="photo_choose">Choose a photo</string>
+    <string name="photo_choose_another">Choose another photo</string>
+    <string name="photo_use">Use this photo</string>
+    <string name="photo_privacy_note">The photo is checked on this phone first. A photo that does not pass is never uploaded.</string>
+    <string name="photo_refused">This photo can\'t be used</string>
+    <string name="photo_check_failed">Couldn\'t check this photo — try again</string>
+    <string name="photo_unreadable">Couldn\'t open this photo. Choose another one.</string>
     <string name="blocked_title">Blocked players</string>
     <string name="blocked_empty">You have not blocked anyone.</string>
     <string name="blocked_unblock">Unblock</string>
@@ -177,6 +187,7 @@
     <string name="about_attr_conceptnet">ConceptNet 5.7, by Speer, Chin and Havasi, licensed CC BY-SA 4.0 (conceptnet.io).</string>
     <string name="about_attr_wordfreq">wordfreq, by Robyn Speer, data licensed CC BY-SA 4.0.</string>
     <string name="about_attr_ldnoobw">List of Dirty, Naughty, Obscene, and Otherwise Bad Words (LDNOOBW), licensed CC BY 4.0.</string>
+    <string name="about_attr_nsfw">Photo check: nsfw_model by GantMan and contributors, MobileNetV2 224, MIT licence (github.com/GantMan/nsfw_model).</string>
     <string name="about_privacy">Privacy policy</string>
     <string name="about_terms">Terms of use</string>
     <string name="about_delete_page">How to delete your account</string>

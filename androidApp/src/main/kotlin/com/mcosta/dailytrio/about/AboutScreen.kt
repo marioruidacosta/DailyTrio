@@ -42,6 +42,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         Text(stringResource(R.string.about_attr_conceptnet))
         Text(stringResource(R.string.about_attr_wordfreq))
         Text(stringResource(R.string.about_attr_ldnoobw))
+        Text(stringResource(R.string.about_attr_nsfw))
         TextButton(onClick = { uri.openUri(Links.PRIVACY) }) { Text(stringResource(R.string.about_privacy)) }
         TextButton(onClick = { uri.openUri(Links.TERMS) }) { Text(stringResource(R.string.about_terms)) }
         TextButton(onClick = { uri.openUri(Links.DELETE_ACCOUNT) }) { Text(stringResource(R.string.about_delete_page)) }

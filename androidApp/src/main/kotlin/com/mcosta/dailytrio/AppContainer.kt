@@ -7,6 +7,8 @@ import com.mcosta.dailytrio.core.account.createSupabase
 import com.mcosta.dailytrio.core.game.WordIndex
 import com.mcosta.dailytrio.core.play.HttpPlayApi
 import com.mcosta.dailytrio.core.play.PlayApi
+import com.mcosta.dailytrio.photo.LiteRtNudityCheck
+import com.mcosta.dailytrio.photo.NudityCheck
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import java.time.Instant
@@ -43,6 +45,9 @@ class AppContainer(context: Context) {
 
     /** The first call reads the asset files, so it runs on the IO dispatcher; later calls return the cached index. */
     suspend fun words(): WordIndex = withContext(Dispatchers.IO) { wordIndex }
+
+    /** The nudity model loads on the first photo check, not at start-up. */
+    val nudityCheck: NudityCheck = LiteRtNudityCheck(appContext)
 
     val clock: () -> Instant = { Instant.now() }
 }

@@ -1,5 +1,6 @@
 package com.mcosta.dailytrio
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,6 +50,11 @@ import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.play.PlayApi
 import com.mcosta.dailytrio.glyph.GlyphScreen
 import com.mcosta.dailytrio.glyph.GlyphViewModel
+import com.mcosta.dailytrio.photo.LiteRtNudityCheck
+import com.mcosta.dailytrio.photo.NudityCheck
+import com.mcosta.dailytrio.photo.PhotoScreen
+import com.mcosta.dailytrio.photo.PhotoViewModel
+import com.mcosta.dailytrio.photo.decodeUpright
 import com.mcosta.dailytrio.profile.AvatarPickerScreen
 import com.mcosta.dailytrio.profile.BlockedScreen
 import com.mcosta.dailytrio.profile.ProfileScreen
@@ -71,6 +78,7 @@ object Routes {
     const val PROFILE_GRAPH = "profile_graph"
     const val AVATAR = "profile/avatar"
     const val BLOCKED = "profile/blocked"
+    const val PHOTO = "profile/photo"
     const val PUZZLE = "puzzle/{date}/{kind}"
 
     fun puzzle(date: String, kind: Kind) = "puzzle/$date/${kind.wire}"
@@ -91,7 +99,10 @@ fun DailyTrioApp(
     clock: () -> Instant,
     navController: NavHostController = rememberNavController(),
     words: suspend () -> WordIndex = { WordIndex(emptyList(), emptySet()) },
+    nudityCheck: NudityCheck? = null,
 ) {
+    val appContext = LocalContext.current.applicationContext
+    val check = nudityCheck ?: remember { LiteRtNudityCheck(appContext) }
     val backStack by navController.currentBackStackEntryAsState()
     val showBottomBar = bottomItems.any { item -> backStack.isIn(item) }
 
@@ -130,7 +141,37 @@ fun DailyTrioApp(
                 composable(Routes.AVATAR) { entry ->
                     val viewModel = profileViewModel(navController, entry, account)
                     val state by viewModel.state.collectAsStateWithLifecycle()
-                    AvatarPickerScreen(state, viewModel, onBack = { navController.popBackStack() })
+                    AvatarPickerScreen(
+                        state, viewModel,
+                        onUsePhoto = { navController.navigate(Routes.PHOTO) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable(Routes.PHOTO) { entry ->
+                    val profile = profileViewModel(navController, entry, account)
+                    val profileState by profile.state.collectAsStateWithLifecycle()
+                    val resolver = LocalContext.current.contentResolver
+                    val viewModel: PhotoViewModel = viewModel(
+                        factory = viewModelFactory {
+                            initializer {
+                                PhotoViewModel(
+                                    account, check,
+                                    load = { uri -> decodeUpright(resolver, Uri.parse(uri)) },
+                                    savedState = createSavedStateHandle(),
+                                )
+                            }
+                        },
+                    )
+                    PhotoScreen(
+                        viewModel,
+                        currentBuiltin = profileState.profile?.avatarBuiltin ?: 1,
+                        onBack = { navController.popBackStack() },
+                        onUploaded = {
+                            profile.reload()
+                            // Back to the profile, past the avatar picker.
+                            navController.popBackStack(Routes.PROFILE, inclusive = false)
+                        },
+                    )
                 }
                 composable(Routes.BLOCKED) { entry ->
                     val viewModel = profileViewModel(navController, entry, account)

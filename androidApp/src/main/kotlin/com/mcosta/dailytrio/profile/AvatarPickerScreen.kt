@@ -5,12 +5,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -24,11 +27,12 @@ import com.mcosta.dailytrio.core.avatar.BUILTIN_AVATARS
 import com.mcosta.dailytrio.ui.common.AvatarImage
 import com.mcosta.dailytrio.ui.common.BackHeader
 
-/** The 24 built-in avatars. Task 12 adds the photo entry here. */
+/** The 24 built-in avatars, and the way into the photo avatar. */
 @Composable
 fun AvatarPickerScreen(
     state: ProfileUiState,
     viewModel: ProfileViewModel,
+    onUsePhoto: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -37,6 +41,9 @@ fun AvatarPickerScreen(
     Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BackHeader(stringResource(R.string.avatar_picker_title), onBack)
         ErrorText(state.error)
+        OutlinedButton(onClick = onUsePhoto, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.avatar_use_photo))
+        }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(72.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

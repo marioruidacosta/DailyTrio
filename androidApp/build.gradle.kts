@@ -36,6 +36,10 @@ android {
         compose = true
         buildConfig = true
     }
+    packaging {
+        // LiteRT ships three native libraries (about 18 MB); compressed in the APK they cost far less download size.
+        jniLibs.useLegacyPackaging = true
+    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { test ->
@@ -97,6 +101,7 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.litert)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
 
