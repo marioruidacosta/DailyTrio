@@ -1,5 +1,7 @@
 # Daily Trio — design
 
+Amended by `2026-12-13-brainshelf-book-games-design.md`: renamed Brainshelf, five puzzles a day.
+
 Date: 2026-12-12. Status: draft for approval.
 "Daily Trio" is a working name (designer's call); the final name is open.
 

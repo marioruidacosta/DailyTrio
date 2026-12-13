@@ -14,7 +14,7 @@ import org.junit.Test
 
 class ShareTextTest {
     private val labels = object : ShareLabels {
-        override fun title(number: Int) = "Daily Trio #$number"
+        override fun title(number: Int) = "Brainshelf #$number"
         override fun points(score: Int) = "$score pts"
         override fun streak(days: Int) = "F$days"
         override val link = "https://example.test/"
@@ -47,8 +47,8 @@ class ShareTextTest {
     fun `first day is number 1`() {
         val text = shareText(day("2026-12-12", attempt(Status.SOLVED, 10)), null, labels)
 
-        assertTrue(text, text!!.startsWith("Daily Trio #1 "))
-        assertTrue(shareText(day("2026-12-13", attempt(Status.SOLVED)), null, labels)!!.startsWith("Daily Trio #2 "))
+        assertTrue(text, text!!.startsWith("Brainshelf #1 "))
+        assertTrue(shareText(day("2026-12-13", attempt(Status.SOLVED)), null, labels)!!.startsWith("Brainshelf #2 "))
     }
 
     @Test
@@ -59,7 +59,7 @@ class ShareTextTest {
             labels,
         )
 
-        assertEquals("Daily Trio #2 VX- 12 pts F5\nhttps://example.test/", text)
+        assertEquals("Brainshelf #2 VX- 12 pts F5\nhttps://example.test/", text)
     }
 
     @Test
@@ -67,7 +67,7 @@ class ShareTextTest {
         val shuffled = day("2026-12-13", attempt(Status.SOLVED, 10), attempt(Status.FAILED, 2), attempt(Status.GAVE_UP))
             .let { DayView(it.date, it.puzzles.reversed()) }
 
-        assertEquals("Daily Trio #2 VX- 12 pts\nhttps://example.test/", shareText(shuffled, null, labels))
+        assertEquals("Brainshelf #2 VX- 12 pts\nhttps://example.test/", shareText(shuffled, null, labels))
     }
 
     @Test
@@ -82,7 +82,7 @@ class ShareTextTest {
     fun `no streak when anonymous`() {
         val text = shareText(day("2026-12-13", attempt(Status.SOLVED, 10)), null, labels)
 
-        assertEquals("Daily Trio #2 VVV 10 pts\nhttps://example.test/", text)
+        assertEquals("Brainshelf #2 VVV 10 pts\nhttps://example.test/", text)
     }
 
     @Test

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Daily Trio</string>
+    <string name="app_name">Brainshelf</string>
 
     <string name="nav_today">Today</string>
     <string name="nav_board">Board</string>
@@ -18,7 +18,7 @@
 
     <string name="today_progress">%1$d/%2$d</string>
     <string name="today_progress_description">%1$d of %2$d puzzles finished</string>
-    <string name="next_trio_label">Next trio in</string>
+    <string name="next_trio_label">Next puzzles in</string>
     <string name="today_points">Today %1$d pts</string>
     <string name="today_streak">\uD83D\uDD25 %1$d-day streak</string>
     <string-array name="weekdays">
@@ -41,7 +41,7 @@
     <string name="status_failed">Failed</string>
     <string name="status_gave_up">Gave up</string>
 
-    <string name="share_title">Daily Trio #%1$d</string>
+    <string name="share_title">Brainshelf #%1$d</string>
     <string name="share_points">%1$d pts</string>
     <string name="share_streak">\uD83D\uDD25%1$d</string>
     <string name="share_link">https://marioruidacosta.github.io/DailyTrio/</string>
@@ -53,7 +53,7 @@
 
     <string name="practice_open">Practice past days</string>
     <string name="practice_title">Practice</string>
-    <string name="practice_intro">Replay any earlier trio. Practice scores nothing.</string>
+    <string name="practice_intro">Replay any earlier day. Practice scores nothing.</string>
     <string name="practice_empty">No earlier days yet. Come back tomorrow.</string>
     <string name="practice_day">%1$s, %2$s</string>
     <string name="practice_banner">Practice — scores nothing</string>
@@ -143,7 +143,7 @@
 
     <string name="retry">Try again</string>
     <string name="error_network">No connection. Check your network and try again.</string>
-    <string name="error_not_generated">Today\'s trio is not ready yet. Try again in a minute.</string>
+    <string name="error_not_generated">Today\'s puzzles are not ready yet. Try again in a minute.</string>
     <string name="error_auth_unavailable">Could not sign you in right now. Try again in a moment.</string>
     <string name="error_unauthorized">Your session expired. Try again.</string>
     <string name="error_future_day">That day has not started yet.</string>
@@ -175,7 +175,7 @@
     <string name="username_edit">Change username</string>
     <string name="blocked_loading">Loading…</string>
 
-    <string name="profile_about">About Daily Trio</string>
+    <string name="profile_about">About Brainshelf</string>
     <string name="profile_change_avatar">Change avatar</string>
     <string name="profile_blocked">Blocked players</string>
     <string name="profile_sign_out">Sign out</string>
@@ -215,7 +215,7 @@
     <string name="about_how_glyph">Invented symbols stand for words. Study the examples, work out the dictionary, then translate the target by tapping words.</string>
     <string name="about_how_bridge_title">Bridge</string>
     <string name="about_how_bridge">Connect the start word to the target word with a chain of related words, at most 4 links. Rejected links cost nothing.</string>
-    <string name="about_scoring">A new trio appears every day at 00:00 UTC. The server checks every answer and scores it.</string>
+    <string name="about_scoring">New puzzles appear every day at 00:00 UTC. The server checks every answer and scores it.</string>
     <string name="about_attribution_title">Credits</string>
     <string name="about_attr_conceptnet">ConceptNet 5.7, by Speer, Chin and Havasi, licensed CC BY-SA 4.0 (conceptnet.io).</string>
     <string name="about_attr_wordfreq">wordfreq, by Robyn Speer, data licensed CC BY-SA 4.0.</string>
