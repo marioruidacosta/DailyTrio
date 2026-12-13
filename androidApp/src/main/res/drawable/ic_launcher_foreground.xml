@@ -5,12 +5,31 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#E01F7A74"
-        android:pathData="M37,41a17,17 0,1,0 34,0a17,17 0,1,0 -34,0z" />
+        android:name="brain"
+        android:fillColor="#FF1F7A74"
+        android:pathData="M28,58 C21,50 24,38 34,36 C37,28 48,25 54,30 C60,25 72,27 75,36 C85,38 87,50 82,57 C86,65 78,71 70,68 C67,73 60,75 56,71 L56,80 L47,80 L47,70 C40,72 32,68 34,62 C31,62 29,60 28,58 Z" />
     <path
-        android:fillColor="#E06B3E75"
-        android:pathData="M26,60a17,17 0,1,0 34,0a17,17 0,1,0 -34,0z" />
+        android:name="fold1"
+        android:pathData="M54,30 C49,40 57,46 52,55"
+        android:strokeColor="#FFF7F1E3"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round" />
     <path
-        android:fillColor="#E0B86E12"
-        android:pathData="M48,60a17,17 0,1,0 34,0a17,17 0,1,0 -34,0z" />
+        android:name="fold2"
+        android:pathData="M34,36 C41,42 38,50 45,54"
+        android:strokeColor="#FFF7F1E3"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round" />
+    <path
+        android:name="fold3"
+        android:pathData="M75,36 C67,42 72,50 65,57"
+        android:strokeColor="#FFF7F1E3"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round" />
+    <path
+        android:name="fold4"
+        android:pathData="M82,57 C75,56 72,61 65,61"
+        android:strokeColor="#FFF7F1E3"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round" />
 </vector>
