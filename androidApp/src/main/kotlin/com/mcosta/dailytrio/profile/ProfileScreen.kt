@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.dailytrio.BuildConfig
 import com.mcosta.dailytrio.R
+import com.mcosta.dailytrio.core.avatar.avatarPublicPath
 import com.mcosta.dailytrio.core.avatar.photoUrl
 import com.mcosta.dailytrio.core.model.MyStats
 import com.mcosta.dailytrio.ui.common.AvatarImage
@@ -83,7 +84,7 @@ private fun ProfileContent(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         AvatarImage(
             builtin = profile.avatarBuiltin,
-            photoUrl = profile.photoPath?.let { photoUrl(BuildConfig.SUPABASE_URL, it) },
+            photoUrl = profile.photoPath?.let { photoUrl(BuildConfig.SUPABASE_URL, avatarPublicPath(it, profile.photoSetAt)) },
             size = 72.dp,
             contentDescription = stringResource(R.string.avatar_description, profile.username),
         )

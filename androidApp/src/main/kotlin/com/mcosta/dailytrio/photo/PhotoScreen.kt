@@ -1,6 +1,5 @@
 package com.mcosta.dailytrio.photo
 
-import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -21,20 +20,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.SingletonImageLoader
-import coil3.memory.MemoryCache
-import com.mcosta.dailytrio.BuildConfig
-import com.mcosta.dailytrio.core.avatar.photoUrl
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import com.mcosta.dailytrio.R
 import com.mcosta.dailytrio.profile.messageRes
 import com.mcosta.dailytrio.ui.common.AvatarImage
@@ -50,8 +40,6 @@ fun PhotoScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     // Leaving mid-upload would cancel it, so Back waits until the call is done.
     BackHandler(enabled = state.busy) {}
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -78,13 +66,8 @@ fun PhotoScreen(
         }
         Button(
             onClick = {
-                viewModel.use { photoPath ->
-                    scope.launch {
-                        // The photo keeps the same address, so only this picture is dropped from the caches.
-                        evictCached(context, photoPath?.let { photoUrl(BuildConfig.SUPABASE_URL, it) })
-                        onUploaded()
-                    }
-                }
+                // The profile's photo address carries the version (photo_set_at), so a new photo loads fresh.
+                viewModel.use(onUploaded)
             },
             enabled = state.uri != null && !state.busy,
             modifier = Modifier.fillMaxWidth(),
@@ -93,13 +76,6 @@ fun PhotoScreen(
             Text(stringResource(R.string.photo_use))
         }
     }
-}
-
-private suspend fun evictCached(context: Context, url: String?) {
-    if (url == null) return
-    val loader = SingletonImageLoader.get(context)
-    loader.memoryCache?.remove(MemoryCache.Key(url))
-    withContext(Dispatchers.IO) { loader.diskCache?.remove(url) }
 }
 
 private fun PhotoProblem.messageRes(): Int = when (this) {

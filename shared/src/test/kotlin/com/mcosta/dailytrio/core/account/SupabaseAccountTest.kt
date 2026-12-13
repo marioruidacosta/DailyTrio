@@ -64,8 +64,8 @@ class SupabaseAccountTest {
     private fun MockRequestHandleScope.rpcError(name: String) =
         json(HttpStatusCode.BadRequest, """{"code":"P0001","details":null,"hint":null,"message":"$name"}""")
 
-    private fun profileJson(avatar: Int = 3, photo: String? = null) =
-        """{"user_id":"u1","username":"Ann_1","avatar_builtin":$avatar,"photo_path":${photo?.let { "\"$it\"" }},"photo_hidden":false,"username_hidden":false,"photo_set_at":null,"created_at":"2026-01-01T00:00:00Z"}"""
+    private fun profileJson(avatar: Int = 3, photo: String? = null, setAt: String? = null) =
+        """{"user_id":"u1","username":"Ann_1","avatar_builtin":$avatar,"photo_path":${photo?.let { "\"$it\"" }},"photo_hidden":false,"username_hidden":false,"photo_set_at":${setAt?.let { "\"$it\"" }},"created_at":"2026-01-01T00:00:00Z"}"""
 
     /** Signs in as a real (non-anonymous) player u1. */
     private fun realAccount(extra: MockRequestHandleScope.(String, String) -> HttpResponseData?) =
@@ -194,6 +194,15 @@ class SupabaseAccountTest {
             if (key == "POST /auth/v1/verify") json(HttpStatusCode.Forbidden, """{"code":403,"error_code":"otp_expired","msg":"Token has expired or is invalid"}""") else null
         }
         assertEquals(AccountError.BAD_CODE, assertFailsWith<AccountException> { api.verifyCode("a@b.c", "000000", CodeMode.SIGN_IN) }.error)
+    }
+
+    @Test
+    fun `my profile carries the photo version as epoch seconds`() = runBlocking {
+        val api = realAccount { key, _ ->
+            if (key == "POST /rest/v1/rpc/my_profile") json(HttpStatusCode.OK, profileJson(photo = "u1/avatar.jpg", setAt = "2026-12-13T10:00:00.123456+00:00")) else null
+        }
+
+        assertEquals(1797156000L, api.myProfile()!!.photoSetAt)
     }
 
     @Test

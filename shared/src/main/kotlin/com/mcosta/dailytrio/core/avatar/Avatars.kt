@@ -47,5 +47,12 @@ val BUILTIN_AVATARS: List<AvatarSpec> = listOf(
     a(24, 0xFFCAFFBF, 0xFFFFD6A5, FaceShape.OVAL, Eyes.SLEEPY, Mouth.FLAT, Extra.BLUSH),
 )
 
+/**
+ * Public URL, relative to the project URL, of a stored avatar. [path] is the bucket path (`<uid>/avatar.jpg`);
+ * [version] (epoch seconds of `photo_set_at`) is added as `?v=` like the board does, so a replaced photo gets a new address.
+ */
+fun avatarPublicPath(path: String, version: Long? = null): String =
+    "/storage/v1/object/public/avatars/" + path.trimStart('/') + (version?.let { "?v=$it" } ?: "")
+
 /** Joins the project URL and a relative storage path with exactly one slash between them. */
 fun photoUrl(base: String, relative: String): String = base.trimEnd('/') + "/" + relative.trimStart('/')

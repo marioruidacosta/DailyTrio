@@ -77,7 +77,6 @@ class PhotoViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private var encoder: (Bitmap) -> ByteArray = ::encodeJpeg
-    private var donePath: String? = null
 
     private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = PhotoViewModel(
         account, check,
@@ -88,7 +87,7 @@ class PhotoViewModelTest {
     )
 
     private fun TestScope.use(vm: PhotoViewModel) {
-        vm.use { path -> done++; donePath = path }
+        vm.use { done++ }
         runCurrent()
     }
 
@@ -114,7 +113,6 @@ class PhotoViewModelTest {
 
         assertEquals(1, account.uploads.size)
         assertEquals(1, done)
-        assertEquals("u1/avatar.jpg", donePath)
         assertNull(vm.state.value.problem)
         assertFalse(vm.state.value.busy)
         assertEquals(0xFF.toByte(), account.uploads[0][0])

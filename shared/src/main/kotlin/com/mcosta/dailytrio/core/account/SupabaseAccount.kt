@@ -64,6 +64,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.IOException
+import java.time.OffsetDateTime
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -329,7 +330,7 @@ class SupabaseAccount(
     }
 
     private fun JsonElement.toProfile(): Profile = decode<ProfileRow>(this).let {
-        Profile(it.userId, it.username, it.avatarBuiltin, it.photoPath, it.photoHidden, it.usernameHidden)
+        Profile(it.userId, it.username, it.avatarBuiltin, it.photoPath, it.photoHidden, it.usernameHidden, it.photoSetAt?.let { at -> runCatching { OffsetDateTime.parse(at).toEpochSecond() }.getOrNull() })
     }
 
     private fun JsonElement.toBoardRow(): BoardRow = decode<BoardRowDto>(this).let {
@@ -388,6 +389,7 @@ private class ProfileRow(
     @SerialName("photo_path") val photoPath: String? = null,
     @SerialName("photo_hidden") val photoHidden: Boolean = false,
     @SerialName("username_hidden") val usernameHidden: Boolean = false,
+    @SerialName("photo_set_at") val photoSetAt: String? = null,
 )
 
 @Serializable

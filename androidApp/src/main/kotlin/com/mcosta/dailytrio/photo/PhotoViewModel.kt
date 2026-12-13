@@ -60,8 +60,8 @@ class PhotoViewModel(
         _state.update { it.copy(uri = uri, problem = null) }
     }
 
-    /** [onDone] runs once, after the server accepted the photo, with the stored photo path. */
-    fun use(onDone: (photoPath: String?) -> Unit) {
+    /** [onDone] runs once, after the server accepted the photo. */
+    fun use(onDone: () -> Unit) {
         val uri = _state.value.uri ?: return
         if (_state.value.busy) return
         _state.update { it.copy(busy = true, problem = null) }
@@ -73,11 +73,11 @@ class PhotoViewModel(
             _state.update {
                 it.copy(busy = false, problem = problem, uri = if (problem == PhotoProblem.Unreadable) null else it.uri)
             }
-            if (problem == null) onDone(uploaded.photoPath)
+            if (problem == null) onDone()
         }
     }
 
-    private class Outcome(val problem: PhotoProblem? = null, val photoPath: String? = null)
+    private class Outcome(val problem: PhotoProblem? = null)
 
     /** No problem means the photo was accepted and uploaded. */
     private suspend fun send(uri: String): Outcome {
@@ -106,7 +106,8 @@ class PhotoViewModel(
             return Outcome(PhotoProblem.Unreadable)
         }
         return try {
-            Outcome(photoPath = account.uploadPhoto(jpeg).photoPath)
+            account.uploadPhoto(jpeg)
+            Outcome()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {

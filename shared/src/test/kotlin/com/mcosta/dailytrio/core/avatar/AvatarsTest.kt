@@ -12,6 +12,16 @@ class AvatarsTest {
     }
 
     @Test
+    fun `avatar public path points into the avatars bucket`() {
+        assertEquals("/storage/v1/object/public/avatars/u1/avatar.jpg", avatarPublicPath("u1/avatar.jpg"))
+        assertEquals("/storage/v1/object/public/avatars/u1/avatar.jpg?v=1797127624", avatarPublicPath("u1/avatar.jpg", 1797127624))
+        assertEquals(
+            "https://x.supabase.co/storage/v1/object/public/avatars/u1/avatar.jpg?v=5",
+            photoUrl("https://x.supabase.co", avatarPublicPath("u1/avatar.jpg", 5)),
+        )
+    }
+
+    @Test
     fun `photo url joins without a double slash`() {
         val path = "/storage/v1/object/public/avatars/u1/avatar.jpg"
         assertEquals("https://x.supabase.co$path", photoUrl("https://x.supabase.co", path))
