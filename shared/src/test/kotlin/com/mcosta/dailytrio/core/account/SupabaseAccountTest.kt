@@ -215,6 +215,18 @@ class SupabaseAccountTest {
     }
 
     @Test
+    fun `photo version rounds exactly half a second up and just under it down`() = runBlocking {
+        fun versionOf(setAt: String) = runBlocking {
+            realAccount { key, _ ->
+                if (key == "POST /rest/v1/rpc/my_profile") json(HttpStatusCode.OK, profileJson(photo = "u1/avatar.jpg", setAt = setAt)) else null
+            }.myProfile()!!.photoSetAt
+        }
+
+        assertEquals(1797156001L, versionOf("2026-12-13T10:00:00.500000+00:00"))
+        assertEquals(1797156000L, versionOf("2026-12-13T10:00:00.499999+00:00"))
+    }
+
+    @Test
     fun `switching to a built-in avatar removes the photo file`() = runBlocking {
         val api = realAccount { key, _ ->
             when (key) {
@@ -344,6 +356,32 @@ class SupabaseAccountTest {
         }
         api.ensureSession()
         assertEquals(GameError.AuthUnavailable, assertFailsWith<GameError> { api.deleteAccount() })
+    }
+
+    @Test
+    fun `a dropped connection is a network error`() = runBlocking {
+        val api = account { _, _ -> throw java.io.IOException("offline") }
+        assertEquals(AccountError.NETWORK, assertFailsWith<AccountException> { api.ensureSession() }.error)
+    }
+
+    @Test
+    fun `delete account retries once with a refreshed token after a 401`() = runBlocking {
+        var deletes = 0
+        val api = account { key, _ ->
+            when (key) {
+                "POST /auth/v1/signup" -> json(HttpStatusCode.OK, session(true))
+                "POST /auth/v1/token" -> json(HttpStatusCode.OK, session(true))
+                "POST /functions/v1/delete-account" ->
+                    if (++deletes == 1) json(HttpStatusCode.Unauthorized, """{"error":"unauthorized"}""")
+                    else json(HttpStatusCode.OK, """{"deleted":true,"photoRemoved":true}""")
+                "POST /auth/v1/logout" -> json(HttpStatusCode.NoContent, "")
+                else -> null
+            }
+        }
+        api.ensureSession()
+        assertEquals(true, api.deleteAccount())
+        assertEquals(2, deletes)
+        assertTrue("POST /auth/v1/token" in calledPaths, "the token was refreshed between the two tries")
     }
 
     @Test

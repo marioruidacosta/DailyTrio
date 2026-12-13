@@ -26,6 +26,13 @@ class DaysTest {
         assertEquals(Instant.parse("2026-12-15T00:10:00Z"), Days.revealAt("2026-12-14"))
     }
 
+    @Test fun `rollover crosses a month and a year boundary`() {
+        assertEquals(Instant.parse("2027-01-01T00:00:00Z"), Days.nextTrioAt(Instant.parse("2026-12-31T23:59:59Z")))
+        assertEquals(Instant.parse("2027-03-01T00:00:00Z"), Days.nextTrioAt(Instant.parse("2027-02-28T12:00:00Z")))
+        assertEquals(Instant.parse("2027-01-01T00:10:00Z"), Days.revealAt("2026-12-31"))
+        assertEquals(Instant.parse("2027-03-01T00:10:00Z"), Days.revealAt("2027-02-28"))
+    }
+
     @Test fun `weekday label is english`() {
         assertEquals("Saturday", Days.weekdayLabel("2026-12-12"))
         assertEquals("Monday", Days.weekdayLabel("2026-12-14"))
