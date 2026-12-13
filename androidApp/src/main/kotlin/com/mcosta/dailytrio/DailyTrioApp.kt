@@ -35,6 +35,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.mcosta.dailytrio.core.account.AccountApi
+import com.mcosta.dailytrio.board.BoardScreen
+import com.mcosta.dailytrio.board.BoardViewModel
 import com.mcosta.dailytrio.bridge.BridgeScreen
 import com.mcosta.dailytrio.bridge.BridgeViewModel
 import com.mcosta.dailytrio.core.game.WordIndex
@@ -97,7 +99,12 @@ fun DailyTrioApp(
                     onPractice = { navController.navigate(Routes.PRACTICE) },
                 )
             }
-            composable(Routes.BOARD) { Placeholder(stringResource(R.string.nav_board)) }
+            composable(Routes.BOARD) {
+                val viewModel: BoardViewModel = viewModel(
+                    factory = viewModelFactory { initializer { BoardViewModel(account) } },
+                )
+                BoardScreen(viewModel)
+            }
             composable(Routes.PROFILE) { Placeholder(stringResource(R.string.nav_profile)) }
             composable(Routes.ABOUT) { Placeholder(stringResource(R.string.about_title)) }
             composable(Routes.PRACTICE) {

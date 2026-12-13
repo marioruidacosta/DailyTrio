@@ -94,6 +94,19 @@
     <string name="bridge_reject_broken">A link in that chain didn\'t hold. Undo a word and try again.</string>
     <string name="bridge_reject_other">That chain was rejected. Undo a word and try again.</string>
 
+    <string name="board_tab_today">Today</string>
+    <string name="board_tab_all_time">All time</string>
+    <string name="board_sign_in_prompt">Sign in to appear here</string>
+    <string name="board_empty">Nobody is on the board yet.</string>
+    <string name="board_rank">%1$d</string>
+    <string name="board_row_menu">More options for %1$s</string>
+    <string name="board_report_photo">Report photo</string>
+    <string name="board_report_username">Report username</string>
+    <string name="board_block">Block</string>
+    <string name="board_reported">Thanks — we\'ll look at it</string>
+    <string name="board_action_failed">That did not work. Nothing was changed.</string>
+    <string name="avatar_description">%1$s\'s avatar</string>
+
     <string name="puzzle_placeholder">%1$s · %2$s</string>
 
     <string name="retry">Try again</string>
