@@ -11,16 +11,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,8 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -126,7 +127,6 @@ private fun BoardRowItem(row: BoardRow, showMenu: Boolean, onReport: (ReportWhat
                 builtin = row.avatarBuiltin,
                 photoUrl = row.photoUrl?.let { photoUrl(BuildConfig.SUPABASE_URL, it) },
                 size = 40.dp,
-                contentDescription = stringResource(R.string.avatar_description, row.username),
             )
             Column(Modifier.weight(1f)) {
                 Text(row.username, fontWeight = if (row.isMe) FontWeight.Bold else FontWeight.Normal)
@@ -143,8 +143,8 @@ private fun RowMenu(row: BoardRow, onReport: (ReportWhat) -> Unit, onBlock: () -
     var open by remember { mutableStateOf(false) }
     val description = stringResource(R.string.board_row_menu, row.username)
     Box {
-        TextButton(onClick = { open = true }, modifier = Modifier.width(48.dp).semantics { contentDescription = description }) {
-            Text("⋮")
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Default.MoreVert, contentDescription = description)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (row.photoUrl != null) {
