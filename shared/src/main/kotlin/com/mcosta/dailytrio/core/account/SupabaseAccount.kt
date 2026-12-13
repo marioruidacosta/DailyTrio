@@ -329,8 +329,13 @@ class SupabaseAccount(
         throw AccountException(AccountError.UNKNOWN, e)
     }
 
+    /** Rounds half up like Postgres `extract(epoch from photo_set_at)::bigint`, so the profile and board `?v=` agree (hardening.sql:124-126). */
+    private fun epochSecondsRounded(timestamp: String?): Long? = timestamp?.let {
+        runCatching { OffsetDateTime.parse(it) }.getOrNull()?.let { at -> at.toEpochSecond() + if (at.nano >= 500_000_000) 1 else 0 }
+    }
+
     private fun JsonElement.toProfile(): Profile = decode<ProfileRow>(this).let {
-        Profile(it.userId, it.username, it.avatarBuiltin, it.photoPath, it.photoHidden, it.usernameHidden, it.photoSetAt?.let { at -> runCatching { OffsetDateTime.parse(at).toEpochSecond() }.getOrNull() })
+        Profile(it.userId, it.username, it.avatarBuiltin, it.photoPath, it.photoHidden, it.usernameHidden, epochSecondsRounded(it.photoSetAt))
     }
 
     private fun JsonElement.toBoardRow(): BoardRow = decode<BoardRowDto>(this).let {

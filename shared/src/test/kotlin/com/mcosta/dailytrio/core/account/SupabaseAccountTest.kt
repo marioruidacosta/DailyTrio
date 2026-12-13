@@ -206,6 +206,15 @@ class SupabaseAccountTest {
     }
 
     @Test
+    fun `photo version rounds a half second up like postgres`() = runBlocking {
+        val api = realAccount { key, _ ->
+            if (key == "POST /rest/v1/rpc/my_profile") json(HttpStatusCode.OK, profileJson(photo = "u1/avatar.jpg", setAt = "2026-12-13T10:00:00.600000+00:00")) else null
+        }
+
+        assertEquals(1797156001L, api.myProfile()!!.photoSetAt)
+    }
+
+    @Test
     fun `switching to a built-in avatar removes the photo file`() = runBlocking {
         val api = realAccount { key, _ ->
             when (key) {
