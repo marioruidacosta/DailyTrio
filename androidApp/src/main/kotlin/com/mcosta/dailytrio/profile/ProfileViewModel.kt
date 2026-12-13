@@ -21,7 +21,8 @@ import kotlinx.coroutines.launch
 
 private val USERNAME = Regex("^[A-Za-z0-9_]{3,20}$")
 private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
-private const val CODE_LENGTH = 6
+/** Supabase lets a project set its email code length anywhere from 6 to 10 digits (ours sends 8). */
+private val CODE_LENGTHS = 6..10
 
 data class ProfileUiState(
     val session: SessionState = SessionState(null, true, null),
@@ -46,7 +47,7 @@ data class ProfileUiState(
     val needsUsername: Boolean get() = signedIn && profileLoaded && profile == null
     val emailValid: Boolean get() = EMAIL.matches(email.trim())
     val canSendCode: Boolean get() = !busy && emailValid && termsAccepted
-    val canVerify: Boolean get() = !busy && codeMode != null && code.length == CODE_LENGTH
+    val canVerify: Boolean get() = !busy && codeMode != null && code.length in CODE_LENGTHS
     val usernameValid: Boolean get() = USERNAME.matches(username)
     val canClaim: Boolean get() = !busy && usernameValid
 }
@@ -93,7 +94,7 @@ class ProfileViewModel(
     }
 
     fun setCode(value: String) {
-        val digits = value.filter { it.isDigit() }.take(CODE_LENGTH)
+        val digits = value.filter { it.isDigit() }.take(CODE_LENGTHS.last)
         savedState[CODE_KEY] = digits
         _state.update { it.copy(code = digits, error = null) }
     }

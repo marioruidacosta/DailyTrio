@@ -25,7 +25,7 @@ import com.mcosta.dailytrio.R
 import com.mcosta.dailytrio.about.Links
 import com.mcosta.dailytrio.core.account.AccountError
 
-/** Step 1: email and terms. Step 2 (after a code was sent): the 6-digit code. */
+/** Step 1: email and terms. Step 2 (after a code was sent): the code from the email (6 to 10 digits). */
 @Composable
 fun SignInScreen(
     state: ProfileUiState,

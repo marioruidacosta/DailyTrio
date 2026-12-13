@@ -120,13 +120,13 @@
     <string name="error_generic">Something went wrong. Try again.</string>
 
     <string name="sign_in_title">Sign in to join the leaderboard</string>
-    <string name="sign_in_intro">We email you a 6-digit code. Today\'s progress stays with you.</string>
+    <string name="sign_in_intro">We email you a sign-in code. Today\'s progress stays with you.</string>
     <string name="sign_in_email">Email</string>
     <string name="sign_in_accept">I accept the Terms</string>
     <string name="sign_in_terms">Read the Terms</string>
     <string name="sign_in_send_code">Send code</string>
     <string name="sign_in_code_sent">We sent a code to %1$s.</string>
-    <string name="sign_in_code">6-digit code</string>
+    <string name="sign_in_code">Code from the email</string>
     <string name="sign_in_verify">Verify</string>
     <string name="sign_in_resend">Send a new code</string>
     <string name="sign_in_change_email">Change email</string>

@@ -171,13 +171,30 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun `verify needs exactly six digits`() = runTest(dispatcher) {
+    fun `verify needs six to ten digits`() = runTest(dispatcher) {
         val vm = vm(ProfileAccount())
-        vm.setCode("12a4-5678")
-        assertEquals("124567", vm.state.value.code)
+        vm.setCode("12a4-5")
+        assertEquals("1245", vm.state.value.code)
         assertFalse(vm.state.value.canVerify)
         vm.setCode("123456")
         assertFalse(vm.state.value.canVerify) // no code was sent yet
+    }
+
+    @Test
+    fun `accepts the 6 to 10 digit codes supabase can send`() = runTest(dispatcher) {
+        val vm = vm(ProfileAccount())
+        vm.setEmail("me@example.com"); vm.setTermsAccepted(true)
+        vm.sendCode(); runCurrent()
+        vm.setCode("12345")
+        assertFalse(vm.state.value.canVerify)
+        vm.setCode("123456")
+        assertTrue(vm.state.value.canVerify)
+        vm.setCode("1234 5678") // the live project sends 8 digits
+        assertEquals("12345678", vm.state.value.code)
+        assertTrue(vm.state.value.canVerify)
+        vm.setCode("123456789012")
+        assertEquals("1234567890", vm.state.value.code)
+        assertTrue(vm.state.value.canVerify)
     }
 
     @Test
