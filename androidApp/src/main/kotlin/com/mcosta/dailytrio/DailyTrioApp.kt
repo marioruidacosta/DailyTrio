@@ -37,6 +37,8 @@ import androidx.navigation.navArgument
 import com.mcosta.dailytrio.core.account.AccountApi
 import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.play.PlayApi
+import com.mcosta.dailytrio.glyph.GlyphScreen
+import com.mcosta.dailytrio.glyph.GlyphViewModel
 import com.mcosta.dailytrio.rule.RuleScreen
 import com.mcosta.dailytrio.rule.RuleViewModel
 import com.mcosta.dailytrio.today.PracticeScreen
@@ -113,7 +115,13 @@ fun DailyTrioApp(
                         )
                         RuleScreen(viewModel)
                     }
-                    // Tasks 8-9 replace these with the glyph and bridge screens.
+                    Kind.GLYPH -> {
+                        val viewModel: GlyphViewModel = viewModel(
+                            factory = viewModelFactory { initializer { GlyphViewModel(play, date, createSavedStateHandle()) } },
+                        )
+                        GlyphScreen(viewModel)
+                    }
+                    // Task 9 replaces this with the bridge screen.
                     else -> PuzzlePlaceholder(entry)
                 }
             }

@@ -45,7 +45,7 @@
     <string name="give_up_button">Give up</string>
     <string name="give_up_title">Give up this puzzle?</string>
     <string name="give_up_message">You will score nothing for it today.</string>
-    <string name="give_up_message_practice">This practice puzzle ends and shows the answer later.</string>
+    <string name="give_up_message_practice">This practice puzzle ends and shows the answer now.</string>
     <string name="give_up_confirm">Give up</string>
     <string name="cancel">Cancel</string>
     <string name="result_solved">Solved</string>
@@ -70,6 +70,15 @@
     <string name="rule_correct_answers">Correct answers</string>
     <string name="error_invalid_item">Not a valid item — it didn\'t count</string>
     <string name="dismiss">OK</string>
+
+    <string name="glyph_examples">Examples</string>
+    <string name="glyph_target">Translate this</string>
+    <string name="glyph_answer">Your translation</string>
+    <string name="glyph_answer_empty">Tap words below to build it</string>
+    <string name="glyph_tiles">Words</string>
+    <string name="glyph_check">Check</string>
+    <string name="glyph_wrong">Not quite — %1$d of 5 tries left</string>
+    <string name="glyph_dictionary">The dictionary</string>
 
     <string name="puzzle_placeholder">%1$s · %2$s</string>
 
