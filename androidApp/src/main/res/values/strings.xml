@@ -33,6 +33,9 @@
     </string-array>
     <string name="points">%1$d pts</string>
     <string name="status_playing">Play</string>
+    <string name="card_result">%1$s · %2$d pts</string>
+    <string name="card_difficulty">Difficulty %1$d/7</string>
+    <string name="date_short_pattern">EEE d MMM</string>
     <string name="status_continue">Continue</string>
     <string name="status_continue_left">Continue · %1$d left</string>
     <string name="status_solved">Solved</string>

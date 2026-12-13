@@ -33,7 +33,10 @@ fun Countdown(target: Instant, clock: () -> Instant, modifier: Modifier = Modifi
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(formatCountdown(remaining), style = MaterialTheme.typography.headlineMedium)
+        Text(
+            formatCountdown(remaining),
+            style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"), // steady digits
+        )
     }
 }
 

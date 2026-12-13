@@ -94,6 +94,7 @@ class TodayViewModel(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
+            streakJob?.cancel()
             // Yesterday's trio must not stay on screen after midnight; a blip on the same day keeps it.
             val sameDay = _state.value.date == Days.todayUtc(clock())
             _state.update {

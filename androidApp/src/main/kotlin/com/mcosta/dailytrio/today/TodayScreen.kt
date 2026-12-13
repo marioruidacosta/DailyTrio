@@ -21,11 +21,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.mcosta.dailytrio.core.model.DayView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.dailytrio.R
+import com.mcosta.dailytrio.core.model.DayView
 import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.ui.common.Countdown
 import com.mcosta.dailytrio.ui.common.ErrorBanner
@@ -94,7 +94,7 @@ private fun Header(state: TodayUiState, clock: () -> Instant) {
                 style = MaterialTheme.typography.headlineMedium,
             )
             state.date?.let {
-                Text(shortDate(it), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(shortDate(it, stringResource(R.string.date_short_pattern)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         val date = state.date
@@ -110,6 +110,6 @@ private fun Header(state: TodayUiState, clock: () -> Instant) {
 }
 
 /** "Sun 13 Dec" for a "2026-12-13" date. */
-private fun shortDate(date: String): String =
-    LocalDate.parse(date).format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()))
+private fun shortDate(date: String, pattern: String): String =
+    LocalDate.parse(date).format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
 

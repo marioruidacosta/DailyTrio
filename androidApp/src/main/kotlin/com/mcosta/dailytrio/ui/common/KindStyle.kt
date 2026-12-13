@@ -3,9 +3,9 @@ package com.mcosta.dailytrio.ui.common
 import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -13,16 +13,16 @@ import com.mcosta.dailytrio.R
 import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.model.PuzzleView
 import com.mcosta.dailytrio.ui.theme.Amber
-import com.mcosta.dailytrio.ui.theme.AmberLight
 import com.mcosta.dailytrio.ui.theme.AmberContainer
 import com.mcosta.dailytrio.ui.theme.AmberContainerDark
+import com.mcosta.dailytrio.ui.theme.AmberLight
 import com.mcosta.dailytrio.ui.theme.Plum
 import com.mcosta.dailytrio.ui.theme.PlumContainer
 import com.mcosta.dailytrio.ui.theme.PlumContainerDark
-import com.mcosta.dailytrio.ui.theme.TealContainer
-import com.mcosta.dailytrio.ui.theme.TealContainerDark
 import com.mcosta.dailytrio.ui.theme.PlumLight
 import com.mcosta.dailytrio.ui.theme.Teal
+import com.mcosta.dailytrio.ui.theme.TealContainer
+import com.mcosta.dailytrio.ui.theme.TealContainerDark
 import com.mcosta.dailytrio.ui.theme.TealLight
 
 val PuzzleView.kind: Kind
