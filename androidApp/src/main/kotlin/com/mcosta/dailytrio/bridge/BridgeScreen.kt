@@ -20,8 +20,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -31,12 +32,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.dailytrio.R
 import com.mcosta.dailytrio.core.game.BridgeDraft
+import com.mcosta.dailytrio.core.game.Days
 import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.model.Status
 import com.mcosta.dailytrio.core.play.GameError
-import com.mcosta.dailytrio.core.game.Days
 import com.mcosta.dailytrio.ui.common.ErrorBanner
 import com.mcosta.dailytrio.ui.common.PuzzleChrome
+import com.mcosta.dailytrio.ui.common.politeLive
 import com.mcosta.dailytrio.ui.common.slideFadeIn
 
 @Composable
@@ -64,7 +66,7 @@ fun BridgeScreen(viewModel: BridgeViewModel, modifier: Modifier = Modifier) {
     ) {
         state.error?.let { error ->
             if (error == GameError.InvalidItem) {
-                Text(stringResource(R.string.error_invalid_item), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.error_invalid_item), Modifier.politeLive(), color = MaterialTheme.colorScheme.error)
             } else {
                 ErrorBanner(error, onRetry = viewModel::retry)
             }
@@ -79,7 +81,12 @@ private fun ColumnScope.Chain(draft: BridgeDraft, maxLinks: Int) {
     Text(stringResource(R.string.bridge_links, draft.links, maxLinks), style = MaterialTheme.typography.titleMedium)
     WordCard(stringResource(R.string.bridge_start), draft.start)
     // The start is the first word of the draft; the target shows once at the bottom, filled in when reached.
-    draft.words.drop(1).filter { it != draft.target }.forEach { word -> key(word) { WordCard(null, word, Modifier.slideFadeIn()) } }
+    // Links present when the screen opened (or restored) just appear; only links added later slide in.
+    val atStart = remember { draft.words.toMutableSet() }
+    atStart.retainAll(draft.words.toSet())
+    draft.words.drop(1).filter { it != draft.target }.forEach { word ->
+        key(word) { WordCard(null, word, Modifier.slideFadeIn(animate = word !in atStart)) }
+    }
     WordCard(stringResource(R.string.bridge_target), draft.target, reached = draft.isComplete)
 }
 
@@ -97,7 +104,7 @@ private fun WordCard(label: String?, word: String, modifier: Modifier = Modifier
 
 @Composable
 private fun ColumnScope.Entry(state: BridgeUiState, viewModel: BridgeViewModel) {
-    state.message?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) }
+    state.message?.let { Text(it.text(), Modifier.politeLive(), color = MaterialTheme.colorScheme.error) }
     if (state.needsUndo) Text(stringResource(R.string.bridge_full), style = MaterialTheme.typography.bodyMedium)
     OutlinedTextField(
         value = state.input,

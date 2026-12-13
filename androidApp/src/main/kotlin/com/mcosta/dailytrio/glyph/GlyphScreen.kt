@@ -1,5 +1,6 @@
 package com.mcosta.dailytrio.glyph
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -17,6 +17,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,8 +35,9 @@ import com.mcosta.dailytrio.core.play.GameError
 import com.mcosta.dailytrio.ui.common.ErrorBanner
 import com.mcosta.dailytrio.ui.common.GlyphView
 import com.mcosta.dailytrio.ui.common.PuzzleChrome
+import com.mcosta.dailytrio.ui.common.StableIds
 import com.mcosta.dailytrio.ui.common.flipIn
-import com.mcosta.dailytrio.ui.common.wrongFeedback
+import com.mcosta.dailytrio.ui.common.politeLive
 
 @Composable
 fun GlyphScreen(viewModel: GlyphViewModel, modifier: Modifier = Modifier) {
@@ -57,10 +60,11 @@ fun GlyphScreen(viewModel: GlyphViewModel, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize(),
         busy = state.busy,
         solvedPulse = state.solvedPulse,
+        wrongPulse = state.wrongPulse,
     ) {
         state.error?.let { error ->
             if (error == GameError.InvalidItem) {
-                Text(stringResource(R.string.error_invalid_item), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.error_invalid_item), Modifier.politeLive(), color = MaterialTheme.colorScheme.error)
             } else {
                 ErrorBanner(error, onRetry = viewModel::retry)
             }
@@ -94,16 +98,24 @@ fun GlyphScreen(viewModel: GlyphViewModel, modifier: Modifier = Modifier) {
 private fun ColumnScope.Answer(state: GlyphUiState, viewModel: GlyphViewModel) {
     Text(stringResource(R.string.glyph_answer), style = MaterialTheme.typography.titleMedium)
     FlowRow(
-        Modifier.fillMaxWidth().wrongFeedback(state.wrongPulse),
+        Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state.answer.isEmpty()) Text(stringResource(R.string.glyph_answer_empty), style = MaterialTheme.typography.bodyMedium)
+        val ids = remember { StableIds() }
+        val chipIds = ids.update(state.answer)
         state.answer.forEachIndexed { index, word ->
-            AssistChip(onClick = { viewModel.removeAt(index) }, label = { Text(word) }, modifier = Modifier.flipIn())
+            key(chipIds[index]) {
+                AssistChip(
+                    onClick = { viewModel.removeAt(index) },
+                    label = { Text(word) },
+                    modifier = Modifier.flipIn(animate = chipIds[index] >= ids.initialCount),
+                )
+            }
         }
     }
     if (state.lastWrong) {
-        Text(stringResource(R.string.glyph_wrong, state.triesLeft), color = MaterialTheme.colorScheme.error)
+        Text(stringResource(R.string.glyph_wrong, state.triesLeft), Modifier.politeLive(), color = MaterialTheme.colorScheme.error)
     }
 }
 

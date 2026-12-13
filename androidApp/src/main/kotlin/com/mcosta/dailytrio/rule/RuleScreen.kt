@@ -34,6 +34,7 @@ import com.mcosta.dailytrio.core.model.Status
 import com.mcosta.dailytrio.core.play.GameError
 import com.mcosta.dailytrio.ui.common.ErrorBanner
 import com.mcosta.dailytrio.ui.common.PuzzleChrome
+import com.mcosta.dailytrio.ui.common.politeLive
 
 @Composable
 fun RuleScreen(viewModel: RuleViewModel, modifier: Modifier = Modifier) {
@@ -59,7 +60,7 @@ fun RuleScreen(viewModel: RuleViewModel, modifier: Modifier = Modifier) {
     ) {
         state.error?.let { error ->
             if (error == GameError.InvalidItem) {
-                Text(stringResource(R.string.error_invalid_item), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.error_invalid_item), Modifier.politeLive(), color = MaterialTheme.colorScheme.error)
             } else {
                 ErrorBanner(error, onRetry = viewModel::retry)
             }

@@ -345,4 +345,17 @@ class GlyphViewModelTest {
         assertEquals(Status.SOLVED, vm.state.value.view!!.attempt.status)
         assertEquals(0, vm.state.value.solvedPulse)
     }
+
+    @Test
+    fun `the final wrong try that fails the attempt still pulses`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        vm.addTile("owl")
+        repeat(5) {
+            vm.check()
+            runCurrent()
+        }
+        assertEquals(Status.FAILED, vm.state.value.view!!.attempt.status)
+        assertEquals(5, vm.state.value.wrongPulse)
+    }
 }

@@ -117,8 +117,10 @@ private fun ResultPanel(attempt: AttemptView, revealAt: Instant) {
                 Status.FAILED -> R.string.result_failed
                 else -> R.string.result_gave_up
             }
-            Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.points, attempt.score))
+            Column(Modifier.politeLive(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.points, attempt.score))
+            }
             val explanation = attempt.explanation
             if (explanation != null) {
                 ExplanationText(explanation)

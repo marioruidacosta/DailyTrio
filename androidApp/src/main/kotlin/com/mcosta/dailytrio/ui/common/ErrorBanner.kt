@@ -37,7 +37,7 @@ fun ErrorBanner(error: GameError, onRetry: () -> Unit, modifier: Modifier = Modi
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(error.messageRes()), color = MaterialTheme.colorScheme.onErrorContainer)
+            Text(stringResource(error.messageRes()), Modifier.politeLive(), color = MaterialTheme.colorScheme.onErrorContainer)
             Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
         }
     }
