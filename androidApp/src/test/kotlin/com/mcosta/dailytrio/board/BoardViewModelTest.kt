@@ -8,11 +8,16 @@ import com.mcosta.dailytrio.core.model.BoardRow
 import com.mcosta.dailytrio.core.model.ReportWhat
 import com.mcosta.dailytrio.core.play.GameError
 import com.mcosta.dailytrio.today.FakeAccount
+import java.time.Instant
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -70,14 +75,28 @@ private class BoardAccount(initial: SessionState) : AccountApi by FakeAccount() 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BoardViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+    private var now = Instant.parse("2026-12-14T10:00:00Z")
+
+    private val created = mutableListOf<BoardViewModel>()
+
+    private fun viewModel(account: BoardAccount) = BoardViewModel(account) { now }.also { created += it }
+
+    /** The view model watches for midnight forever by design, so stop it before runTest waits for idle. */
+    private fun boardTest(block: suspend TestScope.() -> Unit) = runTest(dispatcher) {
+        try {
+            block()
+        } finally {
+            created.forEach { it.viewModelScope.cancel() }
+        }
+    }
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun `today tab loads board_today`() = runTest(dispatcher) {
+    fun `today tab loads board_today`() = boardTest {
         val account = BoardAccount(signedIn)
-        val vm = BoardViewModel(account)
+        val vm = viewModel(account)
         runCurrent()
         assertEquals(BoardTab.TODAY, vm.state.value.tab)
         assertEquals(listOf("a", "me"), vm.state.value.rows.map { it.userId })
@@ -87,9 +106,9 @@ class BoardViewModelTest {
     }
 
     @Test
-    fun `all time tab loads board_all_time`() = runTest(dispatcher) {
+    fun `all time tab loads board_all_time`() = boardTest {
         val account = BoardAccount(signedIn)
-        val vm = BoardViewModel(account)
+        val vm = viewModel(account)
         runCurrent()
         vm.selectTab(BoardTab.ALL_TIME)
         runCurrent()
@@ -98,9 +117,9 @@ class BoardViewModelTest {
     }
 
     @Test
-    fun `block reloads the board`() = runTest(dispatcher) {
+    fun `block reloads the board`() = boardTest {
         val account = BoardAccount(signedIn)
-        val vm = BoardViewModel(account)
+        val vm = viewModel(account)
         runCurrent()
         vm.block(vm.state.value.rows.first())
         runCurrent()
@@ -110,9 +129,9 @@ class BoardViewModelTest {
     }
 
     @Test
-    fun `report confirms and a failed report changes nothing`() = runTest(dispatcher) {
+    fun `report confirms and a failed report changes nothing`() = boardTest {
         val account = BoardAccount(signedIn)
-        val vm = BoardViewModel(account)
+        val vm = viewModel(account)
         runCurrent()
         val other = vm.state.value.rows.first()
         vm.report(other, ReportWhat.USERNAME)
@@ -130,9 +149,9 @@ class BoardViewModelTest {
     }
 
     @Test
-    fun `anonymous players cannot report or block`() = runTest(dispatcher) {
+    fun `anonymous players cannot report or block`() = boardTest {
         val account = BoardAccount(anonymous)
-        val vm = BoardViewModel(account)
+        val vm = viewModel(account)
         runCurrent()
         val other = vm.state.value.rows.first()
         assertFalse(vm.state.value.signedIn)
@@ -145,9 +164,9 @@ class BoardViewModelTest {
     }
 
     @Test
-    fun `own row has no menu`() = runTest(dispatcher) {
+    fun `own row has no menu`() = boardTest {
         val account = BoardAccount(signedIn)
-        val vm = BoardViewModel(account)
+        val vm = viewModel(account)
         runCurrent()
         val rows = vm.state.value.rows
         assertTrue(vm.state.value.canModerate(rows.first { !it.isMe }))
@@ -158,9 +177,9 @@ class BoardViewModelTest {
     }
 
     @Test
-    fun `load failure shows an error and retry loads again`() = runTest(dispatcher) {
+    fun `load failure shows an error and retry loads again`() = boardTest {
         val account = BoardAccount(signedIn).apply { failure = AccountException(AccountError.NETWORK) }
-        val vm = BoardViewModel(account)
+        val vm = viewModel(account)
         runCurrent()
         assertEquals(GameError.Network, vm.state.value.error)
         account.failure = null
@@ -171,14 +190,75 @@ class BoardViewModelTest {
     }
 
     @Test
-    fun `board reloads after sign in`() = runTest(dispatcher) {
+    fun `board reloads after sign in`() = boardTest {
         val account = BoardAccount(anonymous)
-        val vm = BoardViewModel(account)
+        val vm = viewModel(account)
         runCurrent()
         account.sessionFlow.value = signedIn
         runCurrent()
         assertTrue(vm.state.value.signedIn)
         assertEquals(2, account.todayCalls)
+    }
+
+    @Test
+    fun `board reloads when an anonymous player links an email and keeps the same id`() = boardTest {
+        val account = BoardAccount(anonymous)
+        val vm = viewModel(account)
+        runCurrent()
+        account.sessionFlow.value = SessionState("anon", false, "me@example.com")
+        runCurrent()
+        assertTrue(vm.state.value.signedIn)
+        assertEquals(2, account.todayCalls)
+    }
+
+    @Test
+    fun `an unchanged session does not reload`() = boardTest {
+        val account = BoardAccount(signedIn)
+        val vm = viewModel(account)
+        runCurrent()
+        account.sessionFlow.value = signedIn.copy()
+        runCurrent()
+        assertEquals(1, account.todayCalls)
+    }
+
+    @Test
+    fun `refresh on resume keeps the rows while loading`() = boardTest {
+        val account = BoardAccount(signedIn)
+        val vm = viewModel(account)
+        runCurrent()
+        vm.refresh()
+        assertTrue(vm.state.value.loading)
+        assertEquals(2, vm.state.value.rows.size)
+        runCurrent()
+        assertEquals(2, account.todayCalls)
+        assertFalse(vm.state.value.loading)
+    }
+
+    @Test
+    fun `today tab reloads after midnight utc even after the phone slept`() = boardTest {
+        val account = BoardAccount(signedIn)
+        val vm = viewModel(account)
+        runCurrent()
+        assertEquals(1, account.todayCalls)
+
+        now = Instant.parse("2026-12-15T00:00:05Z")
+        advanceTimeBy(30_000)
+        runCurrent()
+        assertEquals(2, account.todayCalls)
+    }
+
+    @Test
+    fun `all time tab is not reloaded at midnight`() = boardTest {
+        val account = BoardAccount(signedIn)
+        val vm = viewModel(account)
+        vm.selectTab(BoardTab.ALL_TIME)
+        runCurrent()
+        val calls = account.allTimeCalls
+
+        now = Instant.parse("2026-12-15T00:00:05Z")
+        advanceTimeBy(30_000)
+        runCurrent()
+        assertEquals(calls, account.allTimeCalls)
     }
 
     @Test

@@ -3,12 +3,16 @@ package com.mcosta.dailytrio.board
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcosta.dailytrio.core.account.AccountApi
+import com.mcosta.dailytrio.core.game.Days
 import com.mcosta.dailytrio.core.model.BoardRow
 import com.mcosta.dailytrio.core.model.ReportWhat
 import com.mcosta.dailytrio.core.play.GameError
 import com.mcosta.dailytrio.today.toGameError
+import java.time.Duration
+import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,7 +35,7 @@ data class BoardUiState(
     fun canModerate(row: BoardRow): Boolean = signedIn && !row.isMe
 }
 
-class BoardViewModel(private val account: AccountApi) : ViewModel() {
+class BoardViewModel(private val account: AccountApi, private val clock: () -> Instant) : ViewModel() {
     private val _state = MutableStateFlow(BoardUiState())
     val state: StateFlow<BoardUiState> = _state.asStateFlow()
 
@@ -39,17 +43,32 @@ class BoardViewModel(private val account: AccountApi) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            var lastUser: String? = null
-            var first = true
+            var last: Pair<String?, Boolean>? = null
             account.session.collect { session ->
                 val signedIn = session.userId != null && !session.isAnonymous
                 _state.update { it.copy(signedIn = signedIn) }
-                // The own-row flag changes with the player, so the board is fetched again after a sign-in or sign-out.
-                if (first) first = false else if (session.userId != lastUser) load()
-                lastUser = session.userId
+                // The own-row flag changes with the player: a sign-in, a sign-out, or an anonymous player
+                // linking an email (same id, no longer anonymous) all need a fresh board.
+                val key = session.userId to signedIn
+                if (last != null && key != last) load()
+                last = key
+            }
+        }
+        viewModelScope.launch {
+            while (true) {
+                waitForNextDay()
+                if (_state.value.tab == BoardTab.TODAY) load()
             }
         }
         load()
+    }
+
+    /** Waits in short slices that re-read the wall clock, because the delay stops counting while the phone sleeps. */
+    private suspend fun waitForNextDay() {
+        val target = Days.nextTrioAt(clock()).plusSeconds(2)
+        while (clock() < target) {
+            delay(minOf(SLICE_MILLIS, Duration.between(clock(), target).toMillis().coerceAtLeast(1)))
+        }
     }
 
     fun selectTab(tab: BoardTab) {
@@ -102,5 +121,9 @@ class BoardViewModel(private val account: AccountApi) : ViewModel() {
                 _state.update { it.copy(loading = false, error = e.toGameError()) }
             }
         }
+    }
+
+    private companion object {
+        const val SLICE_MILLIS = 30_000L
     }
 }

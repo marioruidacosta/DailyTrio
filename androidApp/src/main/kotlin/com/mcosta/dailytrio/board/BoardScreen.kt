@@ -54,6 +54,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.dailytrio.BuildConfig
 import com.mcosta.dailytrio.R
@@ -72,6 +74,8 @@ import com.mcosta.dailytrio.ui.theme.SilverRingDark
 @Composable
 fun BoardScreen(viewModel: BoardViewModel, modifier: Modifier = Modifier, onSignIn: (() -> Unit)? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // The back-stack entry keeps its view model, so the board is fetched again whenever the player comes back.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     val snackbar = remember { SnackbarHostState() }
     val notice = state.notice
     val noticeText = when (notice) {

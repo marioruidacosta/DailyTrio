@@ -120,7 +120,7 @@ fun DailyTrioApp(
             }
             composable(Routes.BOARD) {
                 val viewModel: BoardViewModel = viewModel(
-                    factory = viewModelFactory { initializer { BoardViewModel(account) } },
+                    factory = viewModelFactory { initializer { BoardViewModel(account, clock) } },
                 )
                 BoardScreen(viewModel, onSignIn = { navController.navigateToTab(Routes.PROFILE) })
             }
