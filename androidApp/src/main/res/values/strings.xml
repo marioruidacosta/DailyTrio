@@ -41,7 +41,6 @@
 
     <string name="hint_button">Hint</string>
     <string name="hint_shown">Hint: %1$s</string>
-    <string name="hint_glyph">Glyph %1$d means “%2$s”</string>
     <string name="give_up_button">Give up</string>
     <string name="give_up_title">Give up this puzzle?</string>
     <string name="give_up_message">You will score nothing for it today.</string>
@@ -79,6 +78,21 @@
     <string name="glyph_check">Check</string>
     <string name="glyph_wrong">Not quite — %1$d of 5 tries left</string>
     <string name="glyph_dictionary">The dictionary</string>
+
+    <string name="bridge_start">Start</string>
+    <string name="bridge_target">Target</string>
+    <string name="bridge_links">%1$d / %2$d links</string>
+    <string name="bridge_input_label">Next word</string>
+    <string name="bridge_add">Add</string>
+    <string name="bridge_undo">Undo</string>
+    <string name="bridge_full">No links left. Undo a word to try another way.</string>
+    <string name="bridge_no_link">No link between %1$s and %2$s — try another word</string>
+    <string name="bridge_unknown_word">Not in the word list</string>
+    <string name="bridge_check_failed">Couldn\'t check that link — try again</string>
+    <string name="bridge_already_used">%1$s is already in your chain</string>
+    <string name="bridge_reject_too_long">That chain has too many links. Undo a word and try again.</string>
+    <string name="bridge_reject_broken">A link in that chain didn\'t hold. Undo a word and try again.</string>
+    <string name="bridge_reject_other">That chain was rejected. Undo a word and try again.</string>
 
     <string name="puzzle_placeholder">%1$s · %2$s</string>
 

@@ -10,6 +10,8 @@ import com.mcosta.dailytrio.core.play.PlayApi
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Manual dependency wiring: one OkHttp engine and one `HttpClient` serve the play client and the account client. */
 class AppContainer(context: Context) {
@@ -32,12 +34,15 @@ class AppContainer(context: Context) {
     )
 
     /** Autocomplete over the bundled word lists; read on first use, not at start-up. */
-    val words: WordIndex by lazy {
+    private val wordIndex: WordIndex by lazy {
         fun lines(name: String) = appContext.assets.open(name).bufferedReader().useLines { seq ->
             seq.map { it.trim() }.filter { it.isNotEmpty() }.toList()
         }
         WordIndex(lines("words.txt"), lines("common-words.txt").toSet())
     }
+
+    /** The first call reads the asset files, so it runs on the IO dispatcher; later calls return the cached index. */
+    suspend fun words(): WordIndex = withContext(Dispatchers.IO) { wordIndex }
 
     val clock: () -> Instant = { Instant.now() }
 }

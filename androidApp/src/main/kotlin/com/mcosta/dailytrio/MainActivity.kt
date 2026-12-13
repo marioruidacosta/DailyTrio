@@ -12,7 +12,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as DailyTrioApplication).container
         setContent {
             com.mcosta.dailytrio.ui.theme.DailyTrioTheme {
-                DailyTrioApp(container.play, container.account, container.clock)
+                DailyTrioApp(container.play, container.account, container.clock, words = container::words)
             }
         }
     }

@@ -91,11 +91,8 @@ fun PuzzleChrome(
 
 @Composable
 private fun HintText(hint: Hint) {
-    val text = when (hint) {
-        is Hint.Text -> hint.text
-        is Hint.GlyphHint -> stringResource(R.string.hint_glyph, hint.glyph, hint.meaning)
-    }
-    Text(stringResource(R.string.hint_shown, text), style = MaterialTheme.typography.bodyLarge)
+    // The Glyph screen draws its own hint (the shape next to its meaning), so only text hints print a line here.
+    if (hint is Hint.Text) Text(stringResource(R.string.hint_shown, hint.text), style = MaterialTheme.typography.bodyLarge)
 }
 
 @Composable

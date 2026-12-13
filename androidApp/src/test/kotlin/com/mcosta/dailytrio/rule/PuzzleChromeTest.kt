@@ -4,6 +4,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.mcosta.dailytrio.core.model.AttemptView
+import com.mcosta.dailytrio.core.model.Hint
 import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.model.Status
 import com.mcosta.dailytrio.ui.common.PuzzleChrome
@@ -57,5 +58,18 @@ class PuzzleChromeTest {
     fun `solved attempt shows no reveal time`() {
         show(attempt(Status.SOLVED))
         assert(compose.onAllNodes(hasText("The answer appears at", substring = true)).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun `text hint is printed`() {
+        show(attempt(Status.PLAYING).copy(hintUsed = true, hint = Hint.Text("Think of water")))
+        compose.onNodeWithText("Hint: Think of water").assertExists()
+    }
+
+    @Test
+    fun `glyph hint prints no line because the glyph screen draws it`() {
+        show(attempt(Status.PLAYING).copy(hintUsed = true, hint = Hint.GlyphHint(3, "fox")))
+        assert(compose.onAllNodes(hasText("Hint:", substring = true)).fetchSemanticsNodes().isEmpty())
+        assert(compose.onAllNodes(hasText("fox", substring = true)).fetchSemanticsNodes().isEmpty())
     }
 }

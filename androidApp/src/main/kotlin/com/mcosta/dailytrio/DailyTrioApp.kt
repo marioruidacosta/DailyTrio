@@ -35,6 +35,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.mcosta.dailytrio.core.account.AccountApi
+import com.mcosta.dailytrio.bridge.BridgeScreen
+import com.mcosta.dailytrio.bridge.BridgeViewModel
+import com.mcosta.dailytrio.core.game.WordIndex
 import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.play.PlayApi
 import com.mcosta.dailytrio.glyph.GlyphScreen
@@ -74,6 +77,7 @@ fun DailyTrioApp(
     account: AccountApi,
     clock: () -> Instant,
     navController: NavHostController = rememberNavController(),
+    words: suspend () -> WordIndex = { WordIndex(emptyList(), emptySet()) },
 ) {
     val backStack by navController.currentBackStackEntryAsState()
     val showBottomBar = bottomItems.any { item -> backStack?.destination?.hierarchy?.any { it.route == item.route } == true }
@@ -121,8 +125,13 @@ fun DailyTrioApp(
                         )
                         GlyphScreen(viewModel)
                     }
-                    // Task 9 replaces this with the bridge screen.
-                    else -> PuzzlePlaceholder(entry)
+                    Kind.BRIDGE -> {
+                        val viewModel: BridgeViewModel = viewModel(
+                            factory = viewModelFactory { initializer { BridgeViewModel(play, words, date, createSavedStateHandle()) } },
+                        )
+                        BridgeScreen(viewModel)
+                    }
+                    null -> PuzzlePlaceholder(entry)
                 }
             }
         }
