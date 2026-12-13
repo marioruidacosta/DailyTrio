@@ -148,4 +148,90 @@ class TodayViewModelTest {
 
         assertEquals("2026-12-15", vm.state.value.date)
     }
+
+    @Test
+    fun `wakes after sleep past midnight and reloads`() = viewModelTest {
+        now = Instant.parse("2026-12-14T20:00:00Z")
+        var date = "2026-12-14"
+        play.day = { DayView(date, trio()) }
+        val vm = viewModel()
+        runCurrent()
+        assertEquals(1, play.todayCalls)
+
+        // The phone sleeps: wall time jumps past midnight while the uptime-based delay barely moves.
+        now = Instant.parse("2026-12-15T00:00:05Z")
+        date = "2026-12-15"
+        advanceTimeBy(30_000)
+        runCurrent()
+
+        assertEquals(2, play.todayCalls)
+        assertEquals("2026-12-15", vm.state.value.date)
+    }
+
+    @Test
+    fun `keeps retrying while the server date is stale`() = viewModelTest {
+        now = Instant.parse("2026-12-15T00:00:05Z")
+        play.day = { DayView("2026-12-14", trio()) } // the server never catches up
+        viewModel()
+        runCurrent()
+        assertEquals(1, play.todayCalls)
+
+        advanceTimeBy(60_000) // twelve quick retries, 5 s apart
+        runCurrent()
+        assertEquals(13, play.todayCalls)
+
+        advanceTimeBy(59_999) // then every minute, never "until the next midnight"
+        runCurrent()
+        assertEquals(13, play.todayCalls)
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(14, play.todayCalls)
+    }
+
+    @Test
+    fun `a failed load is retried after a minute`() = viewModelTest {
+        play.failure = GameError.Network
+        val vm = viewModel()
+        runCurrent()
+        assertEquals(1, play.todayCalls)
+
+        advanceTimeBy(59_999)
+        runCurrent()
+        assertEquals(1, play.todayCalls)
+
+        play.failure = null
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(2, play.todayCalls)
+        assertNull(vm.state.value.error)
+    }
+
+    @Test
+    fun `yesterday is cleared when a load after midnight fails`() = viewModelTest {
+        now = Instant.parse("2026-12-14T23:59:59Z")
+        val vm = viewModel()
+        runCurrent()
+        assertEquals(3, vm.state.value.puzzles.size)
+
+        now = Instant.parse("2026-12-15T00:00:05Z")
+        play.failure = GameError.Network
+        vm.refresh()
+        runCurrent()
+
+        assertTrue(vm.state.value.puzzles.isEmpty())
+        assertNull(vm.state.value.date)
+        assertEquals(GameError.Network, vm.state.value.error)
+    }
+
+    @Test
+    fun `a failed load on the same day keeps the cards`() = viewModelTest {
+        val vm = viewModel()
+        runCurrent()
+        play.failure = GameError.Network
+        vm.refresh()
+        runCurrent()
+
+        assertEquals(3, vm.state.value.puzzles.size)
+        assertEquals(GameError.Network, vm.state.value.error)
+    }
 }

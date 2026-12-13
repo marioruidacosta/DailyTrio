@@ -49,7 +49,7 @@ class TodayViewModel(
         viewModelScope.launch {
             while (true) {
                 load()
-                delay(waitBeforeNextLoad())
+                waitBeforeNextLoad()
             }
         }
     }
@@ -60,17 +60,32 @@ class TodayViewModel(
         viewModelScope.launch { load() }
     }
 
-    /** Until 2 s after the next 00:00 UTC; a failed load or a day that is still yesterday is retried sooner. */
-    private fun waitBeforeNextLoad(): Long {
-        val now = clock()
+    /**
+     * Waits until 2 s after the next 00:00 UTC; a failed load or a day that is still yesterday is retried sooner.
+     * The delay counts uptime, which stops while the phone sleeps, so it runs in short slices that re-read the
+     * wall clock and ends as soon as that clock passes the target.
+     */
+    private suspend fun waitBeforeNextLoad() {
+        val start = clock()
+        val planned = plannedWaitMillis(start)
+        val target = start.plusMillis(planned)
+        var slept = 0L
+        while (slept < planned && clock() < target) {
+            val wallLeft = Duration.between(clock(), target).toMillis().coerceAtLeast(1)
+            val step = minOf(SLICE_MILLIS, wallLeft, planned - slept)
+            delay(step)
+            slept += step
+        }
+    }
+
+    private fun plannedWaitMillis(now: Instant): Long {
         val untilMidnight = Duration.between(now, Days.nextTrioAt(now).plusSeconds(2)).toMillis().coerceAtLeast(1_000)
         val date = _state.value.date
-        // The server may still serve yesterday if the phone clock runs ahead; ask again soon, a few times.
-        if (date != null && date != Days.todayUtc(now) && staleRetries < MAX_STALE_RETRIES) {
-            staleRetries++
-            return STALE_RETRY_MILLIS
-        }
         if (date == Days.todayUtc(now)) staleRetries = 0
+        // The server may still serve yesterday if the phone clock runs ahead; ask again soon, a few times, then every minute.
+        if (date != null && date != Days.todayUtc(now)) {
+            return if (staleRetries++ < MAX_STALE_RETRIES) STALE_RETRY_MILLIS else RETRY_MILLIS
+        }
         return if (_state.value.error != null) minOf(untilMidnight, RETRY_MILLIS) else untilMidnight
     }
 
@@ -121,6 +136,7 @@ class TodayViewModel(
     private companion object {
         const val RETRY_MILLIS = 60_000L
         const val STALE_RETRY_MILLIS = 5_000L
+        const val SLICE_MILLIS = 30_000L
         const val MAX_STALE_RETRIES = 12
     }
 }
