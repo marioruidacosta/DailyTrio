@@ -8,6 +8,8 @@ import com.mcosta.dailytrio.core.model.BoardRow
 import com.mcosta.dailytrio.core.model.ReportWhat
 import com.mcosta.dailytrio.core.play.GameError
 import com.mcosta.dailytrio.today.FakeAccount
+import androidx.compose.ui.graphics.Color
+import com.mcosta.dailytrio.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -179,5 +181,75 @@ class BoardViewModelTest {
         runCurrent()
         assertTrue(vm.state.value.signedIn)
         assertEquals(2, account.todayCalls)
+    }
+
+    @Test
+    fun `podium takes the first three rows`() {
+        val rows = (1..6).map { row(it, "u$it", 100 - it) }
+        val split = splitPodium(rows)
+        assertEquals(listOf("u1", "u2", "u3"), split.podium.map { it.userId })
+        assertEquals(listOf("u4", "u5", "u6"), split.rest.map { it.userId })
+        assertEquals(listOf("u2", "u1", "u3"), podiumVisualOrder(split.podium).map { it.userId })
+    }
+
+    @Test
+    fun `podium shows what exists when there are fewer than three rows`() {
+        assertTrue(splitPodium(emptyList()).podium.isEmpty())
+        val two = splitPodium(listOf(row(1, "a", 9), row(2, "b", 8)))
+        assertEquals(listOf("b", "a"), podiumVisualOrder(two.podium).map { it.userId })
+        assertTrue(two.rest.isEmpty())
+    }
+
+    @Test
+    fun `podium keeps the server rank values for ties`() {
+        val rows = listOf(row(1, "a", 9), row(1, "b", 9), row(3, "c", 7), row(4, "d", 5))
+        val split = splitPodium(rows)
+        assertEquals(listOf(1, 1, 3), split.podium.map { it.rank })
+        assertEquals(listOf(4), split.rest.map { it.rank })
+    }
+
+    @Test
+    fun `pinned own row when outside the visible range`() {
+        val rows = listOf(row(1, "a", 9), row(2, "b", 8), row(3, "c", 7), row(4, "d", 6), row(5, "e", 5), row(90, "me", 1, isMe = true))
+        // Items: 0 = podium, 1 = rank 4, 2 = rank 5, 3 = own row.
+        assertEquals("me", pinnedOwnRow(rows, listOf(0, 1, 2))?.userId)
+        assertNull(pinnedOwnRow(rows, listOf(2, 3)))
+    }
+
+    @Test
+    fun `pinned own row covers an own row on the podium`() {
+        val rows = listOf(row(1, "a", 9), row(2, "me", 8, isMe = true), row(3, "c", 7), row(4, "d", 6), row(5, "e", 5))
+        assertNull(pinnedOwnRow(rows, listOf(0, 1)))
+        assertEquals("me", pinnedOwnRow(rows, listOf(1, 2))?.userId)
+    }
+
+    @Test
+    fun `no pinned row without an own row or before the list is measured`() {
+        val rows = listOf(row(1, "a", 9), row(2, "b", 8), row(3, "c", 7), row(4, "d", 6))
+        assertNull(pinnedOwnRow(rows, listOf(0, 1)))
+        val withMe = rows + row(70, "me", 1, isMe = true)
+        assertNull(pinnedOwnRow(withMe, emptyList()))
+    }
+
+    @Test
+    fun `position ring colours reach 3 to 1 on the backgrounds`() {
+        val light = listOf(Paper, PaperCard)
+        val dark = listOf(InkNight, NightCard)
+        for (ring in listOf(GoldRing, SilverRing, BronzeRing)) for (bg in light) {
+            assertTrue("$ring on $bg", contrast(ring, bg) >= 3.0)
+        }
+        for (ring in listOf(GoldRingDark, SilverRingDark, BronzeRingDark)) for (bg in dark) {
+            assertTrue("$ring on $bg", contrast(ring, bg) >= 3.0)
+        }
+    }
+
+    private fun luminance(c: Color): Double {
+        fun lin(v: Float): Double = if (v <= 0.03928f) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
+        return 0.2126 * lin(c.red) + 0.7152 * lin(c.green) + 0.0722 * lin(c.blue)
+    }
+
+    private fun contrast(a: Color, b: Color): Double {
+        val (hi, lo) = luminance(a).let { x -> luminance(b).let { y -> maxOf(x, y) to minOf(x, y) } }
+        return (hi + 0.05) / (lo + 0.05)
     }
 }

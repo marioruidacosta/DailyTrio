@@ -21,7 +21,6 @@
     <string name="next_trio_label">Next trio in</string>
     <string name="today_points">Today %1$d pts</string>
     <string name="today_streak">\uD83D\uDD25 %1$d-day streak</string>
-    <string name="streak_days">%1$d-day streak</string>
     <string-array name="weekdays">
         <item>Monday</item>
         <item>Tuesday</item>
@@ -109,6 +108,10 @@
     <string name="board_sign_in_prompt">Sign in to appear here</string>
     <string name="board_empty">Nobody is on the board yet.</string>
     <string name="board_rank">%1$d</string>
+    <string name="board_streak">\uD83D\uDD25 %1$d</string>
+    <string name="podium_place_1">1st place</string>
+    <string name="podium_place_2">2nd place</string>
+    <string name="podium_place_3">3rd place</string>
     <string name="board_row_menu">More options for %1$s</string>
     <string name="board_report_photo">Report photo</string>
     <string name="board_report_username">Report username</string>

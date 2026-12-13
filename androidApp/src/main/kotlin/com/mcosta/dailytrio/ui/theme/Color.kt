@@ -31,3 +31,11 @@ val AmberContainerDark = Color(0xFF3A2B15)
 
 val ErrorRed = Color(0xFFB3261E)
 val ErrorRedLight = Color(0xFFF2B8B5)
+
+// Podium rings: each is at least 3:1 against the page and card colours of its mode (non-text contrast).
+val GoldRing = Color(0xFFA87400)
+val SilverRing = Color(0xFF6F7782)
+val BronzeRing = Color(0xFF9A5A2B)
+val GoldRingDark = Color(0xFFE5B93C)
+val SilverRingDark = Color(0xFFC0C6CF)
+val BronzeRingDark = Color(0xFFD08A4E)

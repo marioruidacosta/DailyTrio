@@ -2,6 +2,22 @@ package com.mcosta.dailytrio.board
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import com.mcosta.dailytrio.ui.theme.BronzeRing
+import com.mcosta.dailytrio.ui.theme.BronzeRingDark
+import com.mcosta.dailytrio.ui.theme.GoldRing
+import com.mcosta.dailytrio.ui.theme.GoldRingDark
+import com.mcosta.dailytrio.ui.theme.SilverRing
+import com.mcosta.dailytrio.ui.theme.SilverRingDark
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,20 +110,119 @@ fun BoardScreen(viewModel: BoardViewModel, modifier: Modifier = Modifier, onSign
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 state.rows.isEmpty() ->
                     Text(stringResource(R.string.board_empty), Modifier.padding(16.dp))
-                else -> LazyColumn(Modifier.fillMaxSize()) {
-                    items(state.rows, key = { it.userId }) { row ->
-                        BoardRowItem(
-                            row,
-                            showMenu = state.canModerate(row),
-                            onReport = { what -> viewModel.report(row, what) },
-                            onBlock = { viewModel.block(row) },
-                        )
-                    }
-                }
+                else -> BoardList(state, viewModel, Modifier.weight(1f))
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
+}
+
+@Composable
+private fun BoardList(state: BoardUiState, viewModel: BoardViewModel, modifier: Modifier = Modifier) {
+    val split = remember(state.rows) { splitPodium(state.rows) }
+    val listState = rememberLazyListState()
+    val pinned by remember(state.rows, state.signedIn) {
+        derivedStateOf {
+            if (state.signedIn) pinnedOwnRow(state.rows, listState.layoutInfo.visibleItemsInfo.map { it.index }) else null
+        }
+    }
+    Box(modifier.fillMaxWidth()) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState) {
+            item(key = "podium") {
+                Podium(
+                    split.podium,
+                    canModerate = state::canModerate,
+                    onReport = viewModel::report,
+                    onBlock = viewModel::block,
+                )
+            }
+            items(split.rest, key = { it.userId }) { row ->
+                BoardRowItem(
+                    row,
+                    showMenu = state.canModerate(row),
+                    onReport = { what -> viewModel.report(row, what) },
+                    onBlock = { viewModel.block(row) },
+                )
+            }
+        }
+        pinned?.let { row ->
+            Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), tonalElevation = 6.dp, shadowElevation = 6.dp) {
+                BoardRowItem(row, showMenu = false, onReport = {}, onBlock = {})
+            }
+        }
+    }
+}
+
+@Composable
+private fun Podium(
+    podium: List<BoardRow>,
+    canModerate: (BoardRow) -> Boolean,
+    onReport: (BoardRow, ReportWhat) -> Unit,
+    onBlock: (BoardRow) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        for (row in podiumVisualOrder(podium)) {
+            val first = row.rank == 1
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                RingedAvatar(
+                    row,
+                    size = if (first) 88.dp else 64.dp,
+                    ring = positionRing(row),
+                    description = stringResource(placeText(row.rank)),
+                )
+                Text(
+                    row.username,
+                    Modifier.padding(top = 8.dp),
+                    fontWeight = if (row.isMe) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(stringResource(R.string.points, row.score), style = MaterialTheme.typography.titleMedium)
+                if (row.streak > 0) {
+                    Text(stringResource(R.string.board_streak, row.streak), style = MaterialTheme.typography.bodySmall)
+                }
+                if (canModerate(row)) {
+                    RowMenu(row, onReport = { onReport(row, it) }, onBlock = { onBlock(row) })
+                } else {
+                    Spacer(Modifier.height(48.dp))
+                }
+            }
+        }
+    }
+}
+
+private fun placeText(rank: Int): Int = when (rank) {
+    1 -> R.string.podium_place_1
+    2 -> R.string.podium_place_2
+    else -> R.string.podium_place_3
+}
+
+/** Gold, silver and bronze for the podium; the own row and everyone else get a calmer ring. */
+@Composable
+private fun positionRing(row: BoardRow): Color {
+    val dark = isSystemInDarkTheme()
+    return when {
+        row.rank == 1 -> if (dark) GoldRingDark else GoldRing
+        row.rank == 2 -> if (dark) SilverRingDark else SilverRing
+        row.rank == 3 -> if (dark) BronzeRingDark else BronzeRing
+        row.isMe -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
+}
+
+@Composable
+private fun RingedAvatar(row: BoardRow, size: Dp, ring: Color, description: String? = null) {
+    AvatarImage(
+        builtin = row.avatarBuiltin,
+        photoUrl = row.photoUrl?.let { photoUrl(BuildConfig.SUPABASE_URL, it) },
+        size = size,
+        modifier = Modifier.border(3.dp, ring, CircleShape).padding(3.dp),
+        contentDescription = description,
+    )
 }
 
 @Composable
@@ -128,14 +243,12 @@ private fun BoardRowItem(row: BoardRow, showMenu: Boolean, onReport: (ReportWhat
                 Modifier.width(36.dp).padding(start = 12.dp),
                 style = MaterialTheme.typography.titleMedium,
             )
-            AvatarImage(
-                builtin = row.avatarBuiltin,
-                photoUrl = row.photoUrl?.let { photoUrl(BuildConfig.SUPABASE_URL, it) },
-                size = 40.dp,
-            )
+            RingedAvatar(row, size = 40.dp, ring = positionRing(row))
             Column(Modifier.weight(1f)) {
                 Text(row.username, fontWeight = if (row.isMe) FontWeight.Bold else FontWeight.Normal)
-                Text(stringResource(R.string.streak_days, row.streak), style = MaterialTheme.typography.bodySmall)
+                if (row.streak > 0) {
+                    Text(stringResource(R.string.board_streak, row.streak), style = MaterialTheme.typography.bodySmall)
+                }
             }
             Text(stringResource(R.string.points, row.score), style = MaterialTheme.typography.titleMedium)
         }
