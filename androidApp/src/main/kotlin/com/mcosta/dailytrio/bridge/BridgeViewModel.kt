@@ -112,7 +112,7 @@ class BridgeViewModel(
         editIfAllowed { s ->
             val draft = s.draft ?: return@editIfAllowed s
             if (!s.canUndo) return@editIfAllowed s
-            s.copy(draft = draft.undo(), message = null, error = s.error.takeUnless { it == GameError.InvalidItem })
+            s.copy(draft = draft.undo(), message = null, error = null)
         }
         _state.value.draft?.let { savedState[WORDS] = it.words.joinToString(SEPARATOR) }
     }
@@ -243,7 +243,7 @@ class BridgeViewModel(
         savedState[INPUT] = _state.value.input
     }
 
-    private fun suggestionsFor(text: String): List<String> = index?.suggest(text).orEmpty()
+    private fun suggestionsFor(text: String): List<String> = index?.suggest(text).orEmpty().filter { it !in _state.value.draft?.words.orEmpty() }
 
     /** The saved chain, if it belongs to this puzzle and still fits the draft rules; otherwise just the start. */
     private fun restore(start: String, target: String): BridgeDraft {

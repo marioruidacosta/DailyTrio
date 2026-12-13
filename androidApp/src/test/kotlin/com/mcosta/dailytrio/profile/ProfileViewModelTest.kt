@@ -47,6 +47,7 @@ private class ProfileAccount(initial: SessionState = anonymous) : AccountApi by 
     var blocks = listOf(BlockedPlayer("b1", "bob"), BlockedPlayer("b2", "bea"))
     var blocksFailure: Throwable? = null
     var currentStats = stats
+    var statsFailure: Throwable? = null
     var verifyGate: CompletableDeferred<Unit>? = null
     val sent = mutableListOf<String>()
     var verifyCalls = 0
@@ -69,7 +70,10 @@ private class ProfileAccount(initial: SessionState = anonymous) : AccountApi by 
     }
 
     override suspend fun myProfile(): Profile? = profile
-    override suspend fun myStats(): MyStats? = if (sessionFlow.value.isAnonymous) null else currentStats
+    override suspend fun myStats(): MyStats? {
+        statsFailure?.let { throw it }
+        return if (sessionFlow.value.isAnonymous) null else currentStats
+    }
 
     override suspend fun claimUsername(name: String): Profile {
         claimCalls++
@@ -383,6 +387,16 @@ class ProfileViewModelTest {
         account.currentStats = newer
         vm.reload(); runCurrent()
         assertEquals(newer, vm.state.value.stats)
+    }
+
+    @Test
+    fun `a failed stats reload keeps the stats on screen`() = runTest(dispatcher) {
+        val account = ProfileAccount(SessionState("anon", false, "a@b.co")).apply { profile = profile() }
+        val vm = vm(account)
+        assertEquals(stats, vm.state.value.stats)
+        account.statsFailure = AccountException(AccountError.NETWORK)
+        vm.reload(); runCurrent()
+        assertEquals(stats, vm.state.value.stats)
     }
 
     @Test

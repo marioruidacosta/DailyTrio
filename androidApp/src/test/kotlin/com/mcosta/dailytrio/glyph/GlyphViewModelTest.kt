@@ -124,7 +124,7 @@ class GlyphViewModelTest {
         runCurrent()
 
         val state = vm.state.value
-        assertEquals(listOf("owl"), state.answer)
+        assertEquals(listOf("owl"), vm.state.value.answer)
         assertTrue(state.lastWrong)
         assertEquals(4, state.triesLeft)
         assertEquals(Status.PLAYING, state.view!!.attempt.status)
@@ -227,6 +227,23 @@ class GlyphViewModelTest {
         runCurrent()
 
         assertEquals(1, play.submitted.size)
+    }
+
+    @Test
+    fun `tiles cannot be edited while a check is in flight`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        play.gate = CompletableDeferred()
+        vm.addTile("red")
+        vm.check()
+        runCurrent()
+        assertTrue(vm.state.value.busy)
+        assertFalse(vm.state.value.canEdit)
+
+        vm.addTile("fox")
+        assertEquals(listOf("red"), vm.state.value.answer)
+        play.gate!!.complete(Unit)
+        runCurrent()
     }
 
     @Test

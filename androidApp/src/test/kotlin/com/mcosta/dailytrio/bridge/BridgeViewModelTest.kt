@@ -239,7 +239,7 @@ class BridgeViewModelTest {
         val vm = viewModel()
         runCurrent()
         vm.setInput("ca")
-        assertEquals(listOf("car", "cat", "card", "care", "cart"), vm.state.value.suggestions)
+        assertEquals(listOf("car", "card", "care", "cart"), vm.state.value.suggestions) // "cat" is already the start
 
         vm.setInput("zz")
         assertTrue(vm.state.value.suggestions.isEmpty())
@@ -260,7 +260,7 @@ class BridgeViewModelTest {
 
         gate.complete(Unit)
         runCurrent()
-        assertEquals(listOf("car", "cat", "card", "care", "cart"), vm.state.value.suggestions)
+        assertEquals(listOf("car", "card", "care", "cart"), vm.state.value.suggestions)
     }
 
     @Test
@@ -309,6 +309,29 @@ class BridgeViewModelTest {
         assertEquals(1, play.links.size)
         assertEquals(listOf(listOf("cat", "moon"), listOf("cat", "moon")), play.chains)
         assertEquals(Status.SOLVED, vm.state.value.view!!.attempt.status)
+    }
+
+    @Test
+    fun `undo after a failed submit clears the error`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        vm.setInput("moon")
+        play.chainFailure = GameError.Network
+        vm.add()
+        runCurrent()
+        assertEquals(GameError.Network, vm.state.value.error)
+
+        vm.undo()
+        assertNull(vm.state.value.error)
+        assertEquals(listOf("cat"), vm.state.value.draft!!.words)
+    }
+
+    @Test
+    fun `suggestions leave out words already in the chain`() = runTest {
+        val vm = viewModel(SavedStateHandle(mapOf("words" to "cat\ncar")))
+        runCurrent()
+        vm.setInput("ca")
+        assertEquals(listOf("card", "care", "cart"), vm.state.value.suggestions)
     }
 
     @Test

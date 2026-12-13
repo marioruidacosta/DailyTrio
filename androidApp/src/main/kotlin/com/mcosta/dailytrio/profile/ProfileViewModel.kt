@@ -266,7 +266,7 @@ class ProfileViewModel(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            null
+            return // keep the stats already shown rather than flicker
         }
         _state.update { it.copy(stats = stats) }
     }

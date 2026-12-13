@@ -35,7 +35,7 @@ data class GlyphUiState(
 ) {
     private val playing: Boolean get() = view?.attempt?.status == Status.PLAYING
     val canCheck: Boolean get() = playing && !busy && answer.isNotEmpty()
-    val canEdit: Boolean get() = playing
+    val canEdit: Boolean get() = playing && !busy
     val triesLeft: Int get() = (MAX_WRONG_TRIES - (view?.attempt?.wrongTries ?: 0)).coerceAtLeast(0)
 }
 
