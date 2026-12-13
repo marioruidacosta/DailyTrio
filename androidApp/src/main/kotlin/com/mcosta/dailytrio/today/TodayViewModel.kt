@@ -41,6 +41,7 @@ class TodayViewModel(
 
     private val lock = Mutex()
     private var sessionReady = false
+    private var staleRetries = 0
 
     init {
         viewModelScope.launch {
@@ -57,10 +58,17 @@ class TodayViewModel(
         viewModelScope.launch { load() }
     }
 
-    /** Until 2 s after the next 00:00 UTC; a failed load is retried sooner. */
+    /** Until 2 s after the next 00:00 UTC; a failed load or a day that is still yesterday is retried sooner. */
     private fun waitBeforeNextLoad(): Long {
         val now = clock()
         val untilMidnight = Duration.between(now, Days.nextTrioAt(now).plusSeconds(2)).toMillis().coerceAtLeast(1_000)
+        val date = _state.value.date
+        // The server may still serve yesterday if the phone clock runs ahead; ask again soon, a few times.
+        if (date != null && date != Days.todayUtc(now) && staleRetries < MAX_STALE_RETRIES) {
+            staleRetries++
+            return STALE_RETRY_MILLIS
+        }
+        if (date == Days.todayUtc(now)) staleRetries = 0
         return if (_state.value.error != null) minOf(untilMidnight, RETRY_MILLIS) else untilMidnight
     }
 
@@ -102,6 +110,8 @@ class TodayViewModel(
 
     private companion object {
         const val RETRY_MILLIS = 60_000L
+        const val STALE_RETRY_MILLIS = 5_000L
+        const val MAX_STALE_RETRIES = 12
     }
 }
 

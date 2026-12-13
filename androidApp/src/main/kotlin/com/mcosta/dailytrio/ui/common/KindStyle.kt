@@ -3,9 +3,9 @@ package com.mcosta.dailytrio.ui.common
 import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Create
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -46,9 +46,9 @@ val Kind.titleRes: Int
 
 val Kind.icon: ImageVector
     get() = when (this) {
-        Kind.SECRET_RULE -> Icons.Filled.Extension
-        Kind.GLYPH -> Icons.Filled.Translate
-        Kind.BRIDGE -> Icons.Filled.Link
+        Kind.SECRET_RULE -> Icons.Filled.Search
+        Kind.GLYPH -> Icons.Filled.Create
+        Kind.BRIDGE -> Icons.AutoMirrored.Filled.ArrowForward
     }
 
 /** One accent per kind; the lighter variant keeps contrast on the dark background. */

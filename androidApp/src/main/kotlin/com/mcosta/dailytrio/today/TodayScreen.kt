@@ -3,6 +3,7 @@ package com.mcosta.dailytrio.today
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,7 +29,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.dailytrio.R
-import com.mcosta.dailytrio.core.game.Days
+import com.mcosta.dailytrio.ui.common.weekdayName
 import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.model.PuzzleView
 import com.mcosta.dailytrio.core.model.Status
@@ -64,7 +65,7 @@ internal fun TodayContent(
 ) {
     LazyColumn(
         modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Header(state, clock) }
@@ -119,7 +120,7 @@ private fun PuzzleCard(date: String, puzzle: PuzzleView, onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(kind.titleRes), style = MaterialTheme.typography.titleMedium, color = kind.accent())
                 Text(
-                    stringResource(R.string.weekday_difficulty, Days.weekdayLabel(date), puzzle.difficulty),
+                    stringResource(R.string.weekday_difficulty, weekdayName(date), puzzle.difficulty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

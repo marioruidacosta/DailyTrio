@@ -116,4 +116,25 @@ class TodayViewModelTest {
         assertNull(vm.state.value.error)
         assertEquals(3, vm.state.value.puzzles.size)
     }
+
+    @Test
+    fun `rolls over when the server is late`() = viewModelTest {
+        now = Instant.parse("2026-12-14T23:59:59Z")
+        var serverDate = "2026-12-14"
+        play.day = { DayView(serverDate, trio()) }
+        val vm = viewModel()
+        runCurrent()
+
+        // Phone clock says midnight has passed but the server still serves yesterday.
+        now = Instant.parse("2026-12-15T00:00:01Z")
+        advanceTimeBy(3_001)
+        runCurrent()
+        assertEquals("2026-12-14", vm.state.value.date)
+
+        serverDate = "2026-12-15"
+        advanceTimeBy(10_000)
+        runCurrent()
+
+        assertEquals("2026-12-15", vm.state.value.date)
+    }
 }

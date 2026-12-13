@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import com.mcosta.dailytrio.R
 import java.time.Duration
 import java.time.Instant
+import java.util.Locale
 import kotlinx.coroutines.delay
 
 /** "Next trio in 05:12:33", ticking once a second until [target]. */
@@ -36,4 +37,4 @@ fun Countdown(target: Instant, clock: () -> Instant, modifier: Modifier = Modifi
 private fun secondsUntil(target: Instant, now: Instant): Long = Duration.between(now, target).seconds.coerceAtLeast(0)
 
 internal fun formatCountdown(seconds: Long): String =
-    "%02d:%02d:%02d".format(seconds / 3600, seconds % 3600 / 60, seconds % 60)
+    "%02d:%02d:%02d".format(Locale.ROOT, seconds / 3600, seconds % 3600 / 60, seconds % 60)

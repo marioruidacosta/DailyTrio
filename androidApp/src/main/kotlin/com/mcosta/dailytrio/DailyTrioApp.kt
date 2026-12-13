@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -61,8 +61,8 @@ object Routes {
 private class BottomItem(val route: String, val label: Int, val icon: ImageVector)
 
 private val bottomItems = listOf(
-    BottomItem(Routes.TODAY, R.string.nav_today, Icons.Filled.Today),
-    BottomItem(Routes.BOARD, R.string.nav_board, Icons.Filled.EmojiEvents),
+    BottomItem(Routes.TODAY, R.string.nav_today, Icons.Filled.Home),
+    BottomItem(Routes.BOARD, R.string.nav_board, Icons.Filled.Star),
     BottomItem(Routes.PROFILE, R.string.nav_profile, Icons.Filled.Person),
 )
 

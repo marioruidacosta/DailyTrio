@@ -31,6 +31,7 @@ import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.ui.common.accent
 import com.mcosta.dailytrio.ui.common.icon
 import com.mcosta.dailytrio.ui.common.titleRes
+import com.mcosta.dailytrio.ui.common.weekdayName
 import java.time.Instant
 
 /** Every past day since the first trio, newest first; a past day's puzzles score nothing. */
@@ -70,7 +71,7 @@ fun PracticeScreen(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        stringResource(R.string.practice_day, Days.weekdayLabel(date), date),
+                        stringResource(R.string.practice_day, weekdayName(date), date),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -16,6 +16,15 @@
     <string name="day_score">Score today: %1$d</string>
     <string name="streak_days">%1$d-day streak</string>
     <string name="next_trio_in">Next trio in %1$s</string>
+    <string-array name="weekdays">
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+        <item>Sunday</item>
+    </string-array>
     <string name="weekday_difficulty">%1$s · %2$d/7</string>
     <string name="points">%1$d pts</string>
     <string name="status_playing">Play</string>
