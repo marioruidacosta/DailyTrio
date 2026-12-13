@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Daily Trio</string>
+
+    <string name="nav_today">Today</string>
+    <string name="nav_board">Board</string>
+    <string name="nav_profile">Profile</string>
+    <string name="about_title">About</string>
+    <string name="back">Back</string>
+
+    <string name="kind_secret_rule">Secret Rule</string>
+    <string name="kind_glyph">Glyph</string>
+    <string name="kind_bridge">Bridge</string>
+
+    <string name="kind_secret_rule_hint">Find the hidden rule</string>
+    <string name="kind_glyph_hint">Decode the alien writing</string>
+    <string name="kind_bridge_hint">Connect two words through related ones</string>
+
+    <string name="today_progress">%1$d/%2$d</string>
+    <string name="today_progress_description">%1$d of %2$d puzzles finished</string>
+    <string name="next_trio_label">Next trio in</string>
+    <string name="today_points">Today %1$d pts</string>
+    <string name="today_streak">\uD83D\uDD25 %1$d-day streak</string>
+    <string-array name="weekdays">
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+        <item>Sunday</item>
+    </string-array>
+    <string name="points">%1$d pts</string>
+    <string name="status_playing">Play</string>
+    <string name="card_result">%1$s · %2$d pts</string>
+    <string name="card_difficulty">Difficulty %1$d/7</string>
+    <string name="date_short_pattern">EEE d MMM</string>
+    <string name="status_continue">Continue</string>
+    <string name="status_continue_left">Continue · %1$d left</string>
+    <string name="status_solved">Solved</string>
+    <string name="status_failed">Failed</string>
+    <string name="status_gave_up">Gave up</string>
+
+    <string name="share_title">Daily Trio #%1$d</string>
+    <string name="share_points">%1$d pts</string>
+    <string name="share_streak">\uD83D\uDD25%1$d</string>
+    <string name="share_link">https://marioruidacosta.github.io/DailyTrio/</string>
+    <string name="share_mark_solved">\u2713</string>
+    <string name="share_mark_failed">\u2717</string>
+    <string name="share_mark_gave_up">\u2796</string>
+    <string name="share_button">Share result</string>
+    <string name="share_chooser_title">Share your result</string>
+
+    <string name="practice_open">Practice past days</string>
+    <string name="practice_title">Practice</string>
+    <string name="practice_intro">Replay any earlier trio. Practice scores nothing.</string>
+    <string name="practice_empty">No earlier days yet. Come back tomorrow.</string>
+    <string name="practice_day">%1$s, %2$s</string>
+    <string name="practice_banner">Practice — scores nothing</string>
+
+    <string name="hint_button">Hint</string>
+    <string name="hint_shown">Hint: %1$s</string>
+    <string name="give_up_button">Give up</string>
+    <string name="give_up_title">Give up this puzzle?</string>
+    <string name="give_up_message">You will score nothing for it today.</string>
+    <string name="give_up_message_practice">This practice puzzle ends and shows the answer now.</string>
+    <string name="give_up_confirm">Give up</string>
+    <string name="cancel">Cancel</string>
+    <string name="result_solved">Solved</string>
+    <string name="result_failed">Not solved</string>
+    <string name="result_gave_up">You gave up</string>
+    <string name="answer_reveals_at">The answer appears at %1$s.</string>
+    <string name="explain_rule">The rule was: %1$s</string>
+    <string name="explain_glyph">The answer: %1$s</string>
+    <string name="explain_bridge">One way across: %1$s</string>
+
+    <string name="rule_examples">Examples</string>
+    <string name="rule_fits">Fits</string>
+    <string name="rule_does_not_fit">Doesn\'t fit</string>
+    <string name="rule_test_label">Test an item</string>
+    <string name="rule_test_button">Test</string>
+    <plurals name="rule_tests_count">
+        <item quantity="one">%1$d test</item>
+        <item quantity="other">%1$d tests</item>
+    </plurals>
+    <string name="rule_no_tests_left">No tests left. Choose I know it.</string>
+    <string name="rule_mark_fits">✓</string>
+    <string name="rule_mark_does_not_fit">✗</string>
+    <string name="rule_item_fits">%1$s fits</string>
+    <string name="rule_item_does_not_fit">%1$s does not fit</string>
+    <string name="rule_know_it">I know it</string>
+    <string name="rule_back_to_tests">Back to testing</string>
+    <string name="rule_classify_intro">Which of these fit the rule?</string>
+    <string name="rule_submit">Submit answers</string>
+    <string name="rule_correct_answers">Correct answers</string>
+    <string name="error_invalid_item">Not a valid item — it didn\'t count</string>
+
+    <string name="glyph_examples">Examples</string>
+    <string name="glyph_target">Translate this</string>
+    <string name="glyph_answer">Your translation</string>
+    <string name="glyph_answer_empty">Tap words below to build it</string>
+    <string name="glyph_tiles">Words</string>
+    <string name="glyph_check">Check</string>
+    <string name="glyph_wrong">Not quite — %1$d of %2$d tries left</string>
+    <string name="glyph_hint_meaning">= %1$s</string>
+    <string name="glyph_dictionary">The dictionary</string>
+
+    <string name="bridge_start">Start</string>
+    <string name="bridge_target">Target</string>
+    <string name="bridge_links">%1$d / %2$d links</string>
+    <string name="bridge_input_label">Next word</string>
+    <string name="bridge_add">Add</string>
+    <string name="bridge_undo">Undo</string>
+    <string name="bridge_full">No links left. Undo a word to try another way.</string>
+    <string name="bridge_no_link">No link between %1$s and %2$s — try another word</string>
+    <string name="bridge_unknown_word">Not in the word list</string>
+    <string name="bridge_check_failed">Couldn\'t check that link — try again</string>
+    <string name="bridge_already_used">%1$s is already in your chain</string>
+    <string name="bridge_reject_too_long">That chain has too many links. Undo a word and try again.</string>
+    <string name="bridge_reject_broken">A link in that chain didn\'t hold. Undo a word and try again.</string>
+    <string name="bridge_reject_other">That chain was rejected. Undo a word and try again.</string>
+
+    <string name="board_tab_today">Today</string>
+    <string name="board_tab_all_time">All time</string>
+    <string name="board_sign_in_prompt">Sign in to appear here</string>
+    <string name="board_empty">Nobody is on the board yet.</string>
+    <string name="board_rank">%1$d</string>
+    <string name="board_streak">\uD83D\uDD25 %1$d</string>
+    <string name="podium_place_1">1st place</string>
+    <string name="podium_place_2">2nd place</string>
+    <string name="podium_place_3">3rd place</string>
+    <string name="board_gap">\u22EE</string>
+    <string name="podium_place_you">%1$s, you</string>
+    <string name="board_row_menu">More options for %1$s</string>
+    <string name="board_report_photo">Report photo</string>
+    <string name="board_report_username">Report username</string>
+    <string name="board_block">Block</string>
+    <string name="board_reported">Thanks — we\'ll look at it</string>
+    <string name="board_action_failed">That did not work. Nothing was changed.</string>
+    <string name="avatar_description">%1$s\'s avatar</string>
+
+    <string name="puzzle_placeholder">%1$s · %2$s</string>
+
+    <string name="retry">Try again</string>
+    <string name="error_network">No connection. Check your network and try again.</string>
+    <string name="error_not_generated">Today\'s trio is not ready yet. Try again in a minute.</string>
+    <string name="error_auth_unavailable">Could not sign you in right now. Try again in a moment.</string>
+    <string name="error_unauthorized">Your session expired. Try again.</string>
+    <string name="error_future_day">That day has not started yet.</string>
+    <string name="error_finished">This puzzle is already finished.</string>
+    <string name="error_conflict">Something changed while you played. Try again.</string>
+    <string name="error_generic">Something went wrong. Try again.</string>
+
+    <string name="sign_in_title">Sign in to join the leaderboard</string>
+    <string name="sign_in_intro">We email you a sign-in code. If this is a new email, today\'s progress stays with you.</string>
+    <string name="sign_in_email">Email</string>
+    <string name="sign_in_accept">I accept the Terms</string>
+    <string name="sign_in_terms">Read the Terms</string>
+    <string name="sign_in_send_code">Send code</string>
+    <string name="sign_in_code_sent">We sent a code to %1$s.</string>
+    <string name="sign_in_code">Code from the email</string>
+    <string name="sign_in_verify">Verify</string>
+    <string name="sign_in_resend">Send a new code</string>
+    <string name="sign_in_change_email">Change email</string>
+    <string name="account_error_bad_code">That code is wrong or has expired. Try again or send a new one.</string>
+    <string name="account_error_username_taken">That username is taken. Try another.</string>
+    <string name="account_error_username_blocked">That username is not allowed. Try another.</string>
+    <string name="account_error_username_invalid">Use 3 to 20 letters, digits or underscores.</string>
+    <string name="account_error_email_taken">That email already belongs to another account.</string>
+
+    <string name="username_title">Choose a username</string>
+    <string name="username_rules">3 to 20 letters, digits or underscores. Other players see it on the board.</string>
+    <string name="username_label">Username</string>
+    <string name="username_save">Save username</string>
+    <string name="username_edit">Change username</string>
+    <string name="blocked_loading">Loading…</string>
+
+    <string name="profile_about">About Daily Trio</string>
+    <string name="profile_change_avatar">Change avatar</string>
+    <string name="profile_blocked">Blocked players</string>
+    <string name="profile_sign_out">Sign out</string>
+    <string name="profile_delete">Delete account</string>
+    <string name="delete_title">Delete your account?</string>
+    <string name="delete_message">This removes your profile, scores and photo. It cannot be undone.</string>
+    <string name="delete_confirm">Delete</string>
+    <string name="stats_title">Your stats</string>
+    <string name="stats_none">—</string>
+    <string name="stats_today">Today: %1$s pts</string>
+    <string name="stats_total">Total: %1$d pts</string>
+    <string name="stats_streak">Streak: %1$d days (best %2$d)</string>
+    <string name="stats_rank_today">Rank today: %1$s</string>
+    <string name="stats_rank_all_time">Rank all time: %1$s</string>
+    <string name="avatar_picker_title">Choose an avatar</string>
+    <string name="avatar_option">Avatar %1$d</string>
+    <string name="avatar_use_photo">Use a photo</string>
+    <string name="photo_title">Use a photo</string>
+    <string name="photo_preview">Your chosen photo</string>
+    <string name="photo_choose">Choose a photo</string>
+    <string name="photo_choose_another">Choose another photo</string>
+    <string name="photo_use">Use this photo</string>
+    <string name="photo_privacy_note">The photo is checked on this phone first. A photo that does not pass is never uploaded.</string>
+    <string name="photo_refused">This photo can\'t be used</string>
+    <string name="photo_check_failed">Couldn\'t check this photo — try again</string>
+    <string name="photo_too_large">This photo is too large to use. Choose another one.</string>
+    <string name="photo_unreadable">Couldn\'t open this photo. Choose another one.</string>
+    <string name="blocked_title">Blocked players</string>
+    <string name="blocked_empty">You have not blocked anyone.</string>
+    <string name="blocked_unblock">Unblock</string>
+
+    <string name="about_version">Version %1$s</string>
+    <string name="about_how_title">How to play</string>
+    <string name="about_how_rule_title">Secret Rule</string>
+    <string name="about_how_rule">A hidden rule decides which words or numbers fit. Test items to see if they fit, then say which of the check items fit.</string>
+    <string name="about_how_glyph_title">Glyph</string>
+    <string name="about_how_glyph">Invented symbols stand for words. Study the examples, work out the dictionary, then translate the target by tapping words.</string>
+    <string name="about_how_bridge_title">Bridge</string>
+    <string name="about_how_bridge">Connect the start word to the target word with a chain of related words, at most 4 links. Rejected links cost nothing.</string>
+    <string name="about_scoring">A new trio appears every day at 00:00 UTC. The server checks every answer and scores it.</string>
+    <string name="about_attribution_title">Credits</string>
+    <string name="about_attr_conceptnet">ConceptNet 5.7, by Speer, Chin and Havasi, licensed CC BY-SA 4.0 (conceptnet.io).</string>
+    <string name="about_attr_wordfreq">wordfreq, by Robyn Speer, data licensed CC BY-SA 4.0.</string>
+    <string name="about_attr_ldnoobw">List of Dirty, Naughty, Obscene, and Otherwise Bad Words (LDNOOBW), licensed CC BY 4.0.</string>
+    <string name="about_attr_nsfw">Photo check: nsfw_model by GantMan and contributors, MobileNetV2 224, MIT licence (github.com/GantMan/nsfw_model).</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_terms">Terms of use</string>
+    <string name="about_delete_page">How to delete your account</string>
+</resources>

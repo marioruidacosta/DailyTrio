@@ -23,9 +23,9 @@ Keep `SUPABASE_SERVICE_ROLE_KEY` and `PUZZLE_SEED_KEY` only in the git-ignored `
 
 Authentication, then:
 
-- Providers, Email: enabled, **Confirm email** on. The sign-in code is 6 digits (`otp_length = 6` in `supabase/config.toml`; check the hosted setting, Authentication, Providers, Email, "Email OTP Length").
+- Providers, Email: enabled, **Confirm email** on. The hosted project sends 8-digit sign-in codes (Authentication, Providers, Email, "Email OTP Length"); the app accepts 6 to 10 digits, so either setting works. `otp_length` in `supabase/config.toml` is still 6.
 - Sign In / Providers, **Allow anonymous sign-ins**: turn it **on**. It is off by default in new projects; the app and `play` rely on it.
-- Emails, Templates: edit **Magic Link**, **Confirm signup** and **Change email address** so the body shows the 6-digit code, for example `<p>Your Daily Trio code: <strong>{{ .Token }}</strong></p>`. Sign-in is by code, not by link, so remove `{{ .ConfirmationURL }}`. The app turns an anonymous player into an email user with `updateUser({ email })`, which sends the **Change email address** template. A first sign-in with a new email address uses **Confirm signup**. Saved template changes can take a few minutes to reach outgoing emails.
+- Emails, Templates: edit **Magic Link**, **Confirm signup** and **Change email address** so the body shows the code, for example `<p>Your Daily Trio code: <strong>{{ .Token }}</strong></p>`. Sign-in is by code, not by link, so remove `{{ .ConfirmationURL }}`. The app turns an anonymous player into an email user with `updateUser({ email })`, which sends the **Change email address** template. A first sign-in with a new email address uses **Confirm signup**. Saved template changes can take a few minutes to reach outgoing emails.
 - URL configuration: leave the site URL for now. Plan 2 sets the app link.
 
 ## 3. Sign-in emails through Brevo (Owner)
@@ -38,7 +38,7 @@ Use a **new free Brevo account just for this game**, not Libravio's.
   - Host `smtp-relay.brevo.com`, port `587`
   - Username: the SMTP login shown in Brevo; password: the SMTP key
   - Sender email: the verified address; sender name `Daily Trio`
-- Send a test sign-in to your own address and check that an email arrives **with a 6-digit code** in it (not a link).
+- Send a test sign-in to your own address and check that an email arrives **with a code** in it (not a link).
 
 ## 4. Apply the migrations (Agent with owner's OK, or Owner)
 

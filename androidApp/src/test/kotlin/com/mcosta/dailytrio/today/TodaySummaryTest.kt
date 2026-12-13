@@ -1,0 +1,70 @@
+package com.mcosta.dailytrio.today
+
+import com.mcosta.dailytrio.core.model.AttemptView
+import com.mcosta.dailytrio.core.model.BridgePublic
+import com.mcosta.dailytrio.core.model.DayView
+import com.mcosta.dailytrio.core.model.GlyphPublic
+import com.mcosta.dailytrio.core.model.Kind
+import com.mcosta.dailytrio.core.model.PuzzleView
+import com.mcosta.dailytrio.core.model.RuleTest
+import com.mcosta.dailytrio.core.model.SecretRulePublic
+import com.mcosta.dailytrio.core.model.Status
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class TodaySummaryTest {
+    private fun day(vararg attempts: AttemptView) = DayView(
+        "2026-12-14",
+        listOf(
+            PuzzleView.SecretRule(3, SecretRulePublic("word", emptyList(), emptyList()), attempts[0]),
+            PuzzleView.Glyph(6, GlyphPublic(emptyList(), emptyList(), emptyList()), attempts[1]),
+            PuzzleView.Bridge(2, BridgePublic("cat", "moon", 4), attempts[2]),
+        ),
+    )
+
+    private fun playing(
+        tests: List<RuleTest>? = null,
+        wrongTries: Int? = null,
+        hintUsed: Boolean = false,
+    ) = AttemptView(Status.PLAYING, practice = false, score = 0, hintUsed = hintUsed, tests = tests, wrongTries = wrongTries)
+
+    private fun finished(status: Status, score: Int = 0) = AttemptView(status, practice = false, score = score, hintUsed = false)
+
+    @Test
+    fun `summary counts finished puzzles`() {
+        val summary = todaySummary(day(finished(Status.SOLVED), playing(), finished(Status.GAVE_UP)))
+
+        assertEquals(2, summary.done)
+        assertEquals(3, summary.total)
+        assertEquals(Status.SOLVED, summary.statuses[Kind.SECRET_RULE])
+        assertEquals(Status.PLAYING, summary.statuses[Kind.GLYPH])
+        assertEquals(Status.GAVE_UP, summary.statuses[Kind.BRIDGE])
+    }
+
+    @Test
+    fun `summary score is the server's sum`() {
+        val summary = todaySummary(day(finished(Status.SOLVED, 30), finished(Status.FAILED, 7), finished(Status.SOLVED, 12)))
+
+        assertEquals(49, summary.score)
+        assertEquals(0, todaySummary(day(playing(), playing(), playing())).score)
+    }
+
+    @Test
+    fun `status chip per puzzle state`() {
+        val rule = { a: AttemptView -> PuzzleView.SecretRule(3, SecretRulePublic("word", emptyList(), emptyList()), a) }
+        val glyph = { a: AttemptView -> PuzzleView.Glyph(6, GlyphPublic(emptyList(), emptyList(), emptyList()), a) }
+
+        assertEquals(PuzzleChip(ChipState.PLAY), puzzleChip(rule(playing())))
+        assertEquals(PuzzleChip(ChipState.PLAY), puzzleChip(rule(playing(tests = emptyList()))))
+        assertEquals(PuzzleChip(ChipState.CONTINUE), puzzleChip(rule(playing(tests = listOf(RuleTest("cat", true))))))
+        assertEquals(PuzzleChip(ChipState.CONTINUE), puzzleChip(rule(playing(hintUsed = true))))
+        assertEquals(PuzzleChip(ChipState.SOLVED), puzzleChip(rule(finished(Status.SOLVED))))
+        assertEquals(PuzzleChip(ChipState.FAILED), puzzleChip(rule(finished(Status.FAILED))))
+        assertEquals(PuzzleChip(ChipState.GAVE_UP), puzzleChip(rule(finished(Status.GAVE_UP))))
+        // Glyph is the only kind where the server reports remaining tries.
+        assertEquals(PuzzleChip(ChipState.PLAY), puzzleChip(glyph(playing(wrongTries = 0))))
+        assertEquals(PuzzleChip(ChipState.CONTINUE, triesLeft = 3), puzzleChip(glyph(playing(wrongTries = 2))))
+        assertNull(puzzleChip(glyph(finished(Status.FAILED))).triesLeft)
+    }
+}
