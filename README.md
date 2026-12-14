@@ -12,6 +12,33 @@ Install Deno 2.x, then run:
 deno task test
 ```
 
+## Website
+
+The game also runs as a website (React + Vite, in `web/`) at `https://marioruidacosta.github.io/DailyTrio/app/`, installable on an iPhone from Safari. It uses the same Supabase backend as the Android app.
+
+Local dev. Put the Supabase URL and the publishable key (never the secret key) in `web/.env.local`, which is git-ignored:
+
+```
+VITE_SUPABASE_URL=https://<project>.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+```
+cd web
+npm ci
+npm run dev
+```
+
+Tests, lint and build (a production build fails without the two `VITE_` values):
+
+```
+npm test -- --run
+npm run lint
+npm run build
+```
+
+Deploy: the `Pages` workflow (`.github/workflows/pages.yml`) runs on every push to `main` that touches `web/`, `docs/` or the word lists, and on manual dispatch. It publishes `docs/` at the site root and the web build under `/app/`. It needs two repository variables (Settings > Secrets and variables > Actions > Variables, not secrets): `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Without them the workflow stops before deploying. Pages must be set to deploy from GitHub Actions. The owner-only admin page is at `#/admin`; see `docs/supabase-setup.md` for the `admin` function and its `ADMIN_USER_IDS` secret.
+
 ## Android app
 
 Two Gradle modules: `:shared` (plain Kotlin/JVM rules and clients) and `:androidApp` (Jetpack Compose). Needs Java 25 and the Android SDK (`sdk.dir` in `local.properties`, git-ignored).

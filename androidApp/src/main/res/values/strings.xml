@@ -48,7 +48,7 @@
     <string name="share_title">Brainshelf #%1$d</string>
     <string name="share_points">%1$d pts</string>
     <string name="share_streak">\uD83D\uDD25%1$d</string>
-    <string name="share_link">https://marioruidacosta.github.io/DailyTrio/</string>
+    <string name="share_link">https://marioruidacosta.github.io/DailyTrio/app/</string>
     <string name="share_mark_solved">\u2713</string>
     <string name="share_mark_failed">\u2717</string>
     <string name="share_mark_gave_up">\u2796</string>
