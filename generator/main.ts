@@ -1,22 +1,57 @@
 import { createClient } from "@supabase/supabase-js";
-import { loadGraph, type MemoryGraph } from "../supabase/functions/_shared/engine/bridge/graph.ts";
+import {
+  loadGraph,
+  type MemoryGraph,
+} from "../supabase/functions/_shared/engine/bridge/graph.ts";
 import { generateBridge } from "../supabase/functions/_shared/engine/bridge/generate.ts";
 import { todayUtc } from "../supabase/functions/_shared/engine/day.ts";
 import { generateGlyph } from "../supabase/functions/_shared/engine/glyph/generate.ts";
 import { MIN_SEED_KEY_LENGTH } from "../supabase/functions/_shared/engine/rng.ts";
 import { generateSecretRule } from "../supabase/functions/_shared/engine/secret_rule/generate.ts";
-import type { GeneratedPuzzle } from "../supabase/functions/_shared/engine/types.ts";
+import {
+  type FirstLineBook,
+  loadFirstLines,
+} from "../supabase/functions/_shared/engine/first_line/catalogue.ts";
+import { generateFirstLine } from "../supabase/functions/_shared/engine/first_line/generate.ts";
+import type { FirstLineSecret } from "../supabase/functions/_shared/engine/first_line/judge.ts";
+import {
+  loadShelf,
+  type ShelfBook,
+} from "../supabase/functions/_shared/engine/shelf_order/catalogue.ts";
+import { generateShelfOrder } from "../supabase/functions/_shared/engine/shelf_order/generate.ts";
+import type { ShelfSecret } from "../supabase/functions/_shared/engine/shelf_order/judge.ts";
+import type {
+  GeneratedPuzzle,
+  Kind,
+} from "../supabase/functions/_shared/engine/types.ts";
 
 export interface PuzzleSink {
   /** Keys `"${date}|${kind}"` of puzzles already stored between the two dates, inclusive. */
   existing(from: string, to: string): Promise<Set<string>>;
   insert(rows: GeneratedPuzzle<unknown, unknown>[]): Promise<void>;
+  /** Secrets of `kind` stored between the two dates, inclusive, with their dates. */
+  secrets(
+    kind: Kind,
+    from: string,
+    to: string,
+  ): Promise<{ date: string; secret: unknown }[]>;
 }
+
+/** Everything the generators read: the word graph and the two book catalogues. */
+export interface GeneratorData {
+  graph: MemoryGraph;
+  firstLines: FirstLineBook[];
+  shelf: ShelfBook[];
+}
+
+const FIRST_LINE_WINDOW_DAYS = 180;
+const SHELF_WINDOW_DAYS = 60;
 
 const DAY_MS = 86_400_000;
 
 function addDays(date: string, n: number): string {
-  return new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+  return new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString()
+    .slice(0, 10);
 }
 
 /**
@@ -34,22 +69,68 @@ export function readSeedKey(get: (name: string) => string | undefined): string {
   return key;
 }
 
+const asFirstLine = (s: unknown) => s as Partial<FirstLineSecret> | null;
+const asShelf = (s: unknown) => s as Partial<ShelfSecret> | null;
+
+/** First Line book ids of the secrets whose date lies in [from, to]. */
+function firstLineIds(
+  secrets: Map<string, unknown>,
+  from: string,
+  to: string,
+): Set<string> {
+  const ids = new Set<string>();
+  for (const [d, s] of secrets) {
+    const id = asFirstLine(s)?.bookId;
+    if (d >= from && d <= to && typeof id === "string") ids.add(id);
+  }
+  return ids;
+}
+
+/** Shelf ids and Wikidata ids of the secrets whose date lies in [from, to]. */
+function shelfIds(
+  secrets: Map<string, unknown>,
+  from: string,
+  to: string,
+): Set<string> {
+  const ids = new Set<string>();
+  for (const [d, s] of secrets) {
+    if (d < from || d > to) continue;
+    const secret = asShelf(s);
+    for (const id of [...(secret?.order ?? []), ...(secret?.wikidata ?? [])]) {
+      ids.add(id);
+    }
+  }
+  return ids;
+}
+
 /**
  * Generates every missing puzzle from `today` to `today + days` inclusive.
- * Secret Rule items come from the common words of `graph`. `key` is the secret
- * seed key. Any generator error propagates before anything is inserted, so a
- * bad day fails the run.
+ * Secret Rule items come from the common words of the graph. `key` is the
+ * secret seed key. Dates are handled in order, First Line before Shelf Order:
+ * First Line avoids books of the previous 180 days, Shelf Order avoids books of
+ * the previous 60 days and the day's First Line book. Stored and just-generated
+ * puzzles both count. Any generator error propagates before anything is
+ * inserted, so a bad day fails the run.
  */
 export async function generateRange(
   today: string,
   days: number,
   sink: PuzzleSink,
-  graph: MemoryGraph,
+  data: GeneratorData,
   key: string,
 ): Promise<number> {
+  const { graph, firstLines, shelf } = data;
   const words = [...graph.common].sort();
   const last = addDays(today, days);
   const have = await sink.existing(today, last);
+  const firstFrom = addDays(today, -FIRST_LINE_WINDOW_DAYS);
+  const shelfFrom = addDays(today, -SHELF_WINDOW_DAYS);
+  const toMap = (rows: { date: string; secret: unknown }[]) =>
+    new Map(rows.map((r) => [r.date, r.secret]));
+  const firstSecrets = toMap(await sink.secrets("first_line", firstFrom, last));
+  const shelfSecrets = toMap(
+    await sink.secrets("shelf_order", shelfFrom, last),
+  );
   const rows: GeneratedPuzzle<unknown, unknown>[] = [];
   for (let i = 0; i <= days; i++) {
     const date = addDays(today, i);
@@ -61,6 +142,29 @@ export async function generateRange(
     for (const [kind, make] of makers) {
       if (have.has(`${date}|${kind}`)) continue;
       rows.push(make());
+    }
+    if (!have.has(`${date}|first_line`)) {
+      const avoid = firstLineIds(
+        firstSecrets,
+        addDays(date, -FIRST_LINE_WINDOW_DAYS),
+        addDays(date, -1),
+      );
+      const p = generateFirstLine(date, firstLines, key, avoid);
+      firstSecrets.set(date, p.secret);
+      rows.push(p);
+    }
+    if (!have.has(`${date}|shelf_order`)) {
+      const avoid = shelfIds(
+        shelfSecrets,
+        addDays(date, -SHELF_WINDOW_DAYS),
+        addDays(date, -1),
+      );
+      const sameDay = new Set<string>();
+      const wikidata = asFirstLine(firstSecrets.get(date))?.wikidata;
+      if (typeof wikidata === "string") sameDay.add(wikidata);
+      const p = generateShelfOrder(date, shelf, key, avoid, sameDay);
+      shelfSecrets.set(date, p.secret);
+      rows.push(p);
     }
   }
   if (rows.length > 0) await sink.insert(rows);
@@ -75,6 +179,15 @@ function supabaseSink(url: string, key: string): PuzzleSink {
         .gte("date", from).lte("date", to);
       if (error) throw new Error(`read puzzles: ${error.message}`);
       return new Set((data ?? []).map((r) => `${r.date}|${r.kind}`));
+    },
+    async secrets(kind, from, to) {
+      const { data, error } = await db.from("puzzles").select("date, secret")
+        .eq("kind", kind).gte("date", from).lte("date", to);
+      if (error) throw new Error(`read ${kind} secrets: ${error.message}`);
+      return (data ?? []).map((r) => ({
+        date: r.date as string,
+        secret: r.secret as unknown,
+      }));
     },
     async insert(rows) {
       const { error } = await db.from("puzzles").upsert(
@@ -106,8 +219,18 @@ async function main(): Promise<number> {
     console.error((e as Error).message);
     return 1;
   }
-  const graph = await loadGraph("data");
-  const n = await generateRange(todayUtc(new Date()), 21, supabaseSink(url, key), graph, seedKey);
+  const data: GeneratorData = {
+    graph: await loadGraph("data"),
+    firstLines: await loadFirstLines("data"),
+    shelf: await loadShelf("data"),
+  };
+  const n = await generateRange(
+    todayUtc(new Date()),
+    21,
+    supabaseSink(url, key),
+    data,
+    seedKey,
+  );
   console.log(`inserted ${n} puzzles`);
   return 0;
 }
