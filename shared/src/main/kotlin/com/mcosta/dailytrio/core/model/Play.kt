@@ -10,6 +10,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonClassDiscriminator
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -25,6 +26,8 @@ enum class Kind {
     @SerialName("secret_rule") SECRET_RULE,
     @SerialName("glyph") GLYPH,
     @SerialName("bridge") BRIDGE,
+    @SerialName("first_line") FIRST_LINE,
+    @SerialName("shelf_order") SHELF_ORDER,
 }
 
 @Serializable
@@ -50,11 +53,33 @@ data class GlyphPublic(val examples: List<GlyphExample>, val target: List<Int>, 
 @Serializable
 data class BridgePublic(val start: String, val target: String, val maxLinks: Int)
 
-/** A hint is a plain sentence (Secret Rule, Bridge) or a glyph with its meaning (Glyph). */
+@Serializable
+data class BookChoice(val id: String, val title: String, val author: String)
+
+@Serializable
+data class FirstLinePublic(val text: String, val choices: List<BookChoice>)
+
+@Serializable
+data class ShelfCard(val id: String, val title: String, val author: String)
+
+@Serializable
+data class ShelfPublic(val books: List<ShelfCard>)
+
+@Serializable
+data class ShelfTry(val order: List<String>, val positions: List<Boolean>)
+
+@Serializable
+data class ShelfYear(val id: String, val title: String, val author: String, val year: Int)
+
+/**
+ * A hint is a plain sentence (Secret Rule, Bridge, First Line), a glyph with its meaning (Glyph),
+ * or a book locked into its place (Shelf Order).
+ */
 @Serializable(with = HintSerializer::class)
 sealed interface Hint {
     data class Text(val text: String) : Hint
     data class GlyphHint(val glyph: Int, val meaning: String) : Hint
+    data class Lock(val book: String, val position: Int) : Hint
 }
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -69,6 +94,12 @@ sealed interface Explanation {
 
     @Serializable @SerialName("bridge")
     data class Bridge(val examplePath: List<String>) : Explanation
+
+    @Serializable @SerialName("first_line")
+    data class FirstLine(val title: String, val author: String, val year: Int, val text: String) : Explanation
+
+    @Serializable @SerialName("shelf_order")
+    data class Shelf(val books: List<ShelfYear>) : Explanation
 }
 
 @Serializable
@@ -80,6 +111,9 @@ data class AttemptView(
     val hint: Hint? = null,
     val tests: List<RuleTest>? = null,
     val wrongTries: Int? = null,
+    val guesses: List<String>? = null,
+    val clues: List<String>? = null,
+    val tries: List<ShelfTry>? = null,
     val explanation: Explanation? = null,
 )
 
@@ -105,7 +139,28 @@ sealed interface PuzzleView {
         val public: BridgePublic,
         override val attempt: AttemptView,
     ) : PuzzleView
+
+    data class FirstLine(
+        override val difficulty: Int,
+        val public: FirstLinePublic,
+        override val attempt: AttemptView,
+    ) : PuzzleView
+
+    data class ShelfOrder(
+        override val difficulty: Int,
+        val public: ShelfPublic,
+        override val attempt: AttemptView,
+    ) : PuzzleView
 }
+
+val PuzzleView.kind: Kind
+    get() = when (this) {
+        is PuzzleView.SecretRule -> Kind.SECRET_RULE
+        is PuzzleView.Glyph -> Kind.GLYPH
+        is PuzzleView.Bridge -> Kind.BRIDGE
+        is PuzzleView.FirstLine -> Kind.FIRST_LINE
+        is PuzzleView.ShelfOrder -> Kind.SHELF_ORDER
+    }
 
 @Serializable
 data class DayView(val date: String, val puzzles: List<PuzzleView>)
@@ -115,6 +170,7 @@ sealed interface Verdict {
     data class Correct(val correct: Boolean) : Verdict
     data class Link(val result: String) : Verdict
     data class Chain(val ok: Boolean, val links: Int?, val reason: String?, val at: Int?) : Verdict
+    data class Shelf(val correct: Boolean, val positions: List<Boolean>) : Verdict
 }
 
 data class ActionResult(val attempt: AttemptView, val verdict: Verdict?)
@@ -126,6 +182,7 @@ object HintSerializer : KSerializer<Hint> {
         val el = (decoder as JsonDecoder).decodeJsonElement()
         if (el is JsonPrimitive) return Hint.Text(el.content)
         val o = el.jsonObject
+        if ("book" in o) return Hint.Lock(o.getValue("book").jsonPrimitive.content, o.getValue("position").jsonPrimitive.int)
         return Hint.GlyphHint(o.getValue("glyph").jsonPrimitive.int, o.getValue("meaning").jsonPrimitive.content)
     }
 
@@ -146,6 +203,8 @@ object PuzzleViewSerializer : KSerializer<PuzzleView> {
             "secret_rule" -> PuzzleView.SecretRule(difficulty, json.decodeFromJsonElement(SecretRulePublic.serializer(), pub), attempt)
             "glyph" -> PuzzleView.Glyph(difficulty, json.decodeFromJsonElement(GlyphPublic.serializer(), pub), attempt)
             "bridge" -> PuzzleView.Bridge(difficulty, json.decodeFromJsonElement(BridgePublic.serializer(), pub), attempt)
+            "first_line" -> PuzzleView.FirstLine(difficulty, json.decodeFromJsonElement(FirstLinePublic.serializer(), pub), attempt)
+            "shelf_order" -> PuzzleView.ShelfOrder(difficulty, json.decodeFromJsonElement(ShelfPublic.serializer(), pub), attempt)
             else -> throw SerializationException("unknown puzzle kind: $kind")
         }
     }
@@ -168,13 +227,18 @@ object PlayJson {
         val v = o["verdict"] as? JsonObject ?: return ActionResult(attempt, null)
         val verdict: Verdict? = when (action) {
             "rule_test" -> Verdict.RuleTested(v.text("item"), v.bool("fits"))
-            "rule_classify", "glyph_submit" -> Verdict.Correct(v.bool("correct"))
+            "rule_classify", "glyph_submit", "first_line_guess" -> Verdict.Correct(v.bool("correct"))
             "bridge_link" -> Verdict.Link(v.text("link"))
             "bridge_submit" -> Verdict.Chain(
                 ok = v.bool("ok"),
                 links = (v["links"] as? JsonPrimitive)?.intOrNull,
                 reason = (v["reason"] as? JsonPrimitive)?.contentOrNull,
                 at = (v["at"] as? JsonPrimitive)?.intOrNull,
+            )
+            "shelf_submit" -> Verdict.Shelf(
+                correct = v.bool("correct"),
+                positions = (v["positions"] as? JsonArray ?: throw SerializationException("missing positions"))
+                    .map { (it as? JsonPrimitive)?.booleanOrNull ?: throw SerializationException("bad positions") },
             )
             else -> null
         }

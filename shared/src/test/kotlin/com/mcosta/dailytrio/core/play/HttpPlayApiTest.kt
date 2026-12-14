@@ -22,6 +22,8 @@ import kotlin.test.assertFailsWith
 
 class HttpPlayApiTest {
     private val ok = """{"attempt":{"status":"playing","practice":false,"score":0,"hintUsed":false},"verdict":{"item":"apple","fits":true}}"""
+    private val correct = """{"attempt":{"status":"playing","practice":false,"score":0,"hintUsed":false},"verdict":{"correct":false}}"""
+    private val shelf = """{"attempt":{"status":"playing","practice":false,"score":0,"hintUsed":false},"verdict":{"correct":false,"positions":[true,false]}}"""
     private val json = headersOf(HttpHeaders.ContentType, "application/json")
 
     private fun MockRequestHandleScope.reply(status: HttpStatusCode, body: String): HttpResponseData =
@@ -119,5 +121,17 @@ class HttpPlayApiTest {
         )
         assertFailsWith<GameError.Network> { runBlocking { slow.today() } }
         assertEquals(15_000L, HttpPlayApi.REQUEST_TIMEOUT_MS)
+    }
+
+    @Test fun `first line guess body`() = runTest {
+        var body = ""
+        api { body = (it.body as TextContent).text; reply(HttpStatusCode.OK, correct) }.firstLineGuess("2026-12-14", "Q1")
+        assertEquals("""{"action":"first_line_guess","date":"2026-12-14","book":"Q1"}""", body)
+    }
+
+    @Test fun `shelf submit body`() = runTest {
+        var body = ""
+        api { body = (it.body as TextContent).text; reply(HttpStatusCode.OK, shelf) }.shelfSubmit("2026-12-14", listOf("a", "b"))
+        assertEquals("""{"action":"shelf_submit","date":"2026-12-14","order":["a","b"]}""", body)
     }
 }
