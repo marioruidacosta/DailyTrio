@@ -65,3 +65,8 @@ export function fakeAccount(streak: number | null = null): AccountApi {
       Promise.resolve(streak === null ? null : { todayScore: null, total: 0, currentStreak: streak, bestStreak: streak, todayRank: null, allTimeRank: null }),
   } as unknown as AccountApi
 }
+
+/** A play fake that serves [day] for its own date; [actions] adds or replaces the action calls a test cares about. */
+export function playWith(day: DayView, actions: Partial<PlayApi> = {}): PlayApi {
+  return { ...fakePlay([day], { [day.date]: day }), ...actions } as PlayApi
+}

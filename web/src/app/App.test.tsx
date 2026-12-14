@@ -4,7 +4,7 @@ import { fakeAccount, fakePlay, fullDay } from '../test-fakes'
 import { App } from './App'
 
 const services = () => ({
-  play: fakePlay([fullDay('2026-12-14')]),
+  play: fakePlay([fullDay('2026-12-14')], { '2026-12-14': fullDay('2026-12-14') }),
   account: fakeAccount(),
   now: () => new Date('2026-12-14T20:00:00Z'),
 })
@@ -29,9 +29,9 @@ describe('App', () => {
     expect(window.location.hash).toBe('#/today')
   })
 
-  it('shows a placeholder for a puzzle route', () => {
-    window.location.hash = '#/play/2026-12-14/glyph'
+  it('shows a placeholder for a puzzle route without a screen yet', async () => {
+    window.location.hash = '#/play/2026-12-14/first_line'
     render(<App services={services()} />)
-    expect(screen.getByRole('heading', { name: 'Glyph' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'First Line' })).toBeInTheDocument()
   })
 })

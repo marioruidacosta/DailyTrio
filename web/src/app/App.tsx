@@ -1,11 +1,9 @@
 import { useMemo } from 'react'
-import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
-import { KINDS } from '../core/kinds'
-import type { Kind } from '../core/kinds'
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { PuzzleRoute } from '../screens/puzzle/PuzzleRoute'
 import { PracticeDayScreen, PracticeScreen } from '../screens/today/PracticeScreen'
 import { TodayScreen } from '../screens/today/TodayScreen'
 import './app.css'
-import { KIND_STYLE } from './kindStyle'
 import { Nav } from './Nav'
 import { ServicesProvider } from './services'
 import { createProductionServices } from './servicesContext'
@@ -20,18 +18,6 @@ function Soon({ title }: { title: string }) {
   )
 }
 
-/** Stands in for the puzzle screens until they arrive. */
-function PuzzlePlaceholder() {
-  const { date, kind } = useParams()
-  if (!KINDS.includes(kind as Kind)) return <Navigate to="/today" replace />
-  return (
-    <main className="screen">
-      <h1 style={{ color: KIND_STYLE[kind as Kind].accent }}>{KIND_STYLE[kind as Kind].title}</h1>
-      <p className="soft">{date}</p>
-    </main>
-  )
-}
-
 /** [services] are injected by tests; the site builds the real ones. */
 export function App({ services }: { services?: Services }) {
   const provided = useMemo(() => services ?? createProductionServices(), [services])
@@ -42,7 +28,7 @@ export function App({ services }: { services?: Services }) {
           <Route path="/today" element={<TodayScreen />} />
           <Route path="/practice" element={<PracticeScreen />} />
           <Route path="/practice/:date" element={<PracticeDayScreen />} />
-          <Route path="/play/:date/:kind" element={<PuzzlePlaceholder />} />
+          <Route path="/play/:date/:kind" element={<PuzzleRoute />} />
           <Route path="/board" element={<Soon title="Board" />} />
           <Route path="/profile" element={<Soon title="Profile" />} />
           <Route path="/about" element={<Soon title="About" />} />
