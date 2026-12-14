@@ -61,6 +61,8 @@ import com.mcosta.dailytrio.profile.ProfileScreen
 import com.mcosta.dailytrio.profile.ProfileViewModel
 import com.mcosta.dailytrio.rule.RuleScreen
 import com.mcosta.dailytrio.rule.RuleViewModel
+import com.mcosta.dailytrio.shelf.ShelfScreen
+import com.mcosta.dailytrio.shelf.ShelfViewModel
 import com.mcosta.dailytrio.today.PracticeScreen
 import com.mcosta.dailytrio.today.TodayScreen
 import com.mcosta.dailytrio.today.TodayViewModel
@@ -215,7 +217,13 @@ fun DailyTrioApp(
                         )
                         FirstLineScreen(viewModel)
                     }
-                    Kind.SHELF_ORDER, null -> PuzzlePlaceholder(entry)
+                    Kind.SHELF_ORDER -> {
+                        val viewModel: ShelfViewModel = viewModel(
+                            factory = viewModelFactory { initializer { ShelfViewModel(play, date, createSavedStateHandle()) } },
+                        )
+                        ShelfScreen(viewModel)
+                    }
+                    null -> PuzzlePlaceholder(entry)
                 }
             }
         }

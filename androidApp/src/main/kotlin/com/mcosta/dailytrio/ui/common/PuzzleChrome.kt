@@ -155,8 +155,11 @@ private fun ExplanationText(explanation: Explanation) {
             )
             Text(explanation.text, style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
         }
-        is Explanation.Shelf -> Text(
-            stringResource(R.string.explain_shelf, explanation.books.joinToString("; ") { "${it.title} (${it.year})" }),
-        )
+        is Explanation.Shelf -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.explain_shelf_title), style = MaterialTheme.typography.titleMedium)
+            explanation.books.forEachIndexed { i, book ->
+                Text(stringResource(R.string.explain_shelf_item, i + 1, book.title, book.author, book.year))
+            }
+        }
     }
 }

@@ -85,7 +85,18 @@
     <string name="first_line_confirm_title">Guess %1$s?</string>
     <string name="first_line_confirm_yes">Guess</string>
     <string name="first_line_no_match">No matching book</string>
-    <string name="explain_shelf">Publication order: %1$s</string>
+    <string name="explain_shelf_title">Publication order</string>
+    <string name="explain_shelf_item">%1$d. %2$s by %3$s (%4$d)</string>
+    <string name="shelf_tries_left">%1$d of %2$d left</string>
+    <string name="shelf_oldest">Oldest</string>
+    <string name="shelf_newest">Newest</string>
+    <string name="shelf_drag_hint">Press and hold a book, then drag it to move it</string>
+    <string name="shelf_submit">Check order</string>
+    <string name="shelf_move_up">Move up</string>
+    <string name="shelf_move_down">Move down</string>
+    <string name="shelf_book_description">%1$s by %2$s, position %3$d of %4$d</string>
+    <string name="shelf_right_place">in the right place</string>
+    <string name="shelf_locked">locked by the hint</string>
 
     <string name="rule_examples">Examples</string>
     <string name="rule_fits">Fits</string>
