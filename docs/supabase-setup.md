@@ -95,14 +95,23 @@ Board photo URLs are relative (`/storage/v1/object/public/avatars/<path>?v=<n>`)
 
 ## 5. Deploy the Edge Functions (Agent with owner's OK)
 
-`play` and `delete-account` read `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Supabase injects both into hosted functions; no secrets to set.
+`play`, `delete-account` and `admin` read `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Supabase injects both into hosted functions; no secrets to set.
 
 Direct database connections fail on the owner's corporate network. `--use-api` works. Run from the repo root. In agent mode the CLI needs `--yes`; add it only after the owner's OK.
 
 ```
 npx supabase functions deploy play --use-api --project-ref <ref> --yes
 npx supabase functions deploy delete-account --use-api --project-ref <ref> --yes
+npx supabase functions deploy admin --use-api --project-ref <ref> --yes
 ```
+
+`admin` (the owner-only page for reported players) also needs one secret, the comma-separated auth user ids allowed to use it. The owner sets it from the shell (Authentication > Users shows the ids; never write a real id in a file):
+
+```
+npx supabase secrets set ADMIN_USER_IDS=<owner-user-id>[,<other-id>] --project-ref <ref>
+```
+
+Without the secret nobody is an admin and every action but `whoami` answers 403.
 
 If the CLI asks to log in, the owner runs `npx supabase login` (or provides `SUPABASE_ACCESS_TOKEN` in the shell only).
 

@@ -1,0 +1,197 @@
+import { assertEquals } from "@std/assert";
+import {
+  type AdminDeps,
+  type FlaggedPlayer,
+  parseAdminIds,
+  serveHttp,
+} from "./handler.ts";
+
+const ADMIN = "11111111-1111-4111-8111-111111111111";
+const PLAYER = "22222222-2222-4222-8222-222222222222";
+const TARGET = "33333333-3333-4333-8333-333333333333";
+
+const player = (user: string, last: string | null): FlaggedPlayer => ({
+  user,
+  username: "bob",
+  photoUrl: null,
+  photoHidden: true,
+  usernameHidden: false,
+  reports: { photo: 3, username: 0 },
+  lastReportAt: last,
+  createdAt: "2026-01-01T00:00:00Z",
+});
+
+function fake(
+  opts: { players?: FlaggedPlayer[]; known?: boolean } = {},
+) {
+  const calls: string[] = [];
+  const deps: AdminDeps = {
+    userId: (t) =>
+      Promise.resolve(t === "admin" ? ADMIN : t === "player" ? PLAYER : null),
+    adminIds: new Set([ADMIN]),
+    db: {
+      flagged() {
+        calls.push("flagged");
+        return Promise.resolve(opts.players ?? []);
+      },
+      restore(user, what) {
+        calls.push(`restore:${user}:${what}`);
+        return Promise.resolve();
+      },
+      removeAvatar(user) {
+        calls.push(`avatar:${user}`);
+        return Promise.resolve();
+      },
+      deleteUser(user) {
+        calls.push(`user:${user}`);
+        return Promise.resolve(opts.known ?? true);
+      },
+    },
+  };
+  return { calls, deps };
+}
+
+const post = (token: string | undefined, body: unknown) =>
+  new Request("http://localhost/admin", {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: JSON.stringify(body),
+  });
+
+Deno.test("refuses no session", async () => {
+  const { deps, calls } = fake();
+  const res = await serveHttp(post(undefined, { action: "whoami" }), deps);
+  assertEquals(res.status, 401);
+  assertEquals(await res.json(), { error: "not_signed_in" });
+  const bad = await serveHttp(post("nope", { action: "flagged" }), deps);
+  assertEquals(bad.status, 401);
+  assertEquals(calls, []);
+});
+
+Deno.test("whoami says false for a player and true for an admin", async () => {
+  const { deps } = fake();
+  const p = await serveHttp(post("player", { action: "whoami" }), deps);
+  assertEquals(p.status, 200);
+  assertEquals(await p.json(), { admin: false });
+  const a = await serveHttp(post("admin", { action: "whoami" }), deps);
+  assertEquals(await a.json(), { admin: true });
+});
+
+Deno.test("refuses a non-admin", async () => {
+  const { deps, calls } = fake();
+  for (
+    const body of [
+      { action: "flagged" },
+      { action: "restore", user: TARGET, what: "photo" },
+      { action: "remove", user: TARGET },
+    ]
+  ) {
+    const res = await serveHttp(post("player", body), deps);
+    assertEquals(res.status, 403);
+    assertEquals(await res.json(), { error: "not_admin" });
+  }
+  assertEquals(calls, []);
+});
+
+Deno.test("lists flagged players newest report first", async () => {
+  const players = [
+    player("a", "2026-03-01T00:00:00Z"),
+    player("b", null),
+    player("c", "2026-05-01T00:00:00Z"),
+  ];
+  const { deps } = fake({ players });
+  const res = await serveHttp(post("admin", { action: "flagged" }), deps);
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.players.map((p: FlaggedPlayer) => p.user), ["c", "a", "b"]);
+});
+
+Deno.test("restore photo calls db.restore with photo", async () => {
+  const { deps, calls } = fake();
+  const res = await serveHttp(
+    post("admin", { action: "restore", user: TARGET, what: "photo" }),
+    deps,
+  );
+  assertEquals(res.status, 200);
+  assertEquals(await res.json(), { ok: true });
+  assertEquals(calls, [`restore:${TARGET}:photo`]);
+});
+
+Deno.test("remove deletes the photo then the user", async () => {
+  const { deps, calls } = fake();
+  const res = await serveHttp(
+    post("admin", { action: "remove", user: TARGET }),
+    deps,
+  );
+  assertEquals(res.status, 200);
+  assertEquals(await res.json(), { ok: true });
+  assertEquals(calls, [`avatar:${TARGET}`, `user:${TARGET}`]);
+});
+
+Deno.test("remove works when there is no photo", async () => {
+  // A missing file is not an error: removeAvatar resolves, deleteUser still runs.
+  const { deps, calls } = fake();
+  const res = await serveHttp(
+    post("admin", { action: "remove", user: TARGET }),
+    deps,
+  );
+  assertEquals(res.status, 200);
+  assertEquals(calls.at(-1), `user:${TARGET}`);
+});
+
+Deno.test("remove of an unknown user is 404", async () => {
+  const { deps } = fake({ known: false });
+  const res = await serveHttp(
+    post("admin", { action: "remove", user: TARGET }),
+    deps,
+  );
+  assertEquals(res.status, 404);
+  assertEquals(await res.json(), { error: "unknown_user" });
+});
+
+Deno.test("bad user id is 400", async () => {
+  const { deps, calls } = fake();
+  const bodies = [
+    { action: "remove", user: "not-a-uuid" },
+    { action: "remove" },
+    { action: "restore", user: "x", what: "photo" },
+    { action: "restore", user: TARGET, what: "email" },
+    { action: "restore", user: TARGET },
+    { action: "nope" },
+  ];
+  for (const body of bodies) {
+    const res = await serveHttp(post("admin", body), deps);
+    assertEquals(res.status, 400);
+    assertEquals(await res.json(), { error: "bad_request" });
+  }
+  const junk = await serveHttp(
+    new Request("http://localhost/admin", {
+      method: "POST",
+      headers: { Authorization: "Bearer admin" },
+      body: "{",
+    }),
+    deps,
+  );
+  assertEquals(junk.status, 400);
+  assertEquals(calls, []);
+});
+
+Deno.test("empty ADMIN_USER_IDS means nobody is admin", () => {
+  assertEquals(parseAdminIds(undefined), new Set());
+  assertEquals(parseAdminIds(""), new Set());
+  assertEquals(parseAdminIds(" , ,"), new Set());
+  assertEquals(
+    parseAdminIds(` ${ADMIN} , ${PLAYER},`),
+    new Set([ADMIN, PLAYER]),
+  );
+});
+
+Deno.test("answers OPTIONS with CORS", async () => {
+  const { deps } = fake();
+  const res = await serveHttp(
+    new Request("http://localhost/admin", { method: "OPTIONS" }),
+    deps,
+  );
+  assertEquals(res.status, 204);
+  assertEquals(res.headers.get("Access-Control-Allow-Origin"), "*");
+});
