@@ -1,11 +1,12 @@
 -- pgTAP tests for the five puzzle kinds and the streak over every stored puzzle. Dates are relative to UTC today.
 begin;
 create extension if not exists pgtap with schema extensions;
-select * from plan(7);
+select * from plan(8);
 
 insert into auth.users (id, email, aud, role) values
   ('cccccccc-0000-0000-0000-000000000001', 'c1@test.local', 'authenticated', 'authenticated'),
-  ('cccccccc-0000-0000-0000-000000000002', 'c2@test.local', 'authenticated', 'authenticated');
+  ('cccccccc-0000-0000-0000-000000000002', 'c2@test.local', 'authenticated', 'authenticated'),
+  ('cccccccc-0000-0000-0000-000000000003', 'c3@test.local', 'authenticated', 'authenticated');
 
 -- kinds: the two new wire names are accepted, anything else is not
 select lives_ok($$insert into puzzles (date, kind, difficulty, public, secret)
@@ -41,6 +42,13 @@ update attempts set status = 'gave_up', finished_at = now()
 where user_id = 'cccccccc-0000-0000-0000-000000000002' and kind = 'shelf_order';
 select results_eq($$select current_streak, best_streak from streaks_for(array['cccccccc-0000-0000-0000-000000000002'::uuid])$$,
   $$values (1, 1)$$, 'five-puzzle day with all five finished counts');
+
+-- user 3: only the three original kinds finished on the five-puzzle day (the turn-on day)
+insert into attempts (user_id, date, kind, practice, status, score, finished_at)
+select 'cccccccc-0000-0000-0000-000000000003', (now() at time zone 'utc')::date, k, false, 'solved', 10, now()
+from unnest(array['secret_rule', 'glyph', 'bridge']) k;
+select is((select count(*)::int from streaks_for(array['cccccccc-0000-0000-0000-000000000003'::uuid])), 0,
+  'five-puzzle day with only the three original kinds finished is not a streak day');
 
 select ok(not has_function_privilege('authenticated', 'streaks_for(uuid[])', 'execute'), 'streaks_for is still not callable');
 
