@@ -23,6 +23,12 @@ import kotlinx.coroutines.launch
 /** Tries in total; "3 of 4 left" is this minus the tries already made. */
 const val SHELF_TRIES = 4
 
+/** The nearest unlocked slot above [index], or null when there is none; "Move up" goes there. */
+fun ShelfDraft.moveUpTarget(index: Int): Int? = (index - 1 downTo 0).firstOrNull { it !in locked }
+
+/** The nearest unlocked slot below [index], or null when there is none; "Move down" goes there. */
+fun ShelfDraft.moveDownTarget(index: Int): Int? = (index + 1 until order.size).firstOrNull { it !in locked }
+
 data class ShelfUiState(
     val puzzle: PuzzleView.ShelfOrder? = null,
     /** The arrangement on screen: top is the oldest book. */

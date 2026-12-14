@@ -151,8 +151,8 @@ private fun Shelf(state: ShelfUiState, books: List<ShelfCard>, onMove: (Int, Int
                             contentDescription = description
                             if (movable) {
                                 customActions = buildList {
-                                    if (index > 0) add(CustomAccessibilityAction(up) { move(index, index - 1); true })
-                                    if (index < count - 1) add(CustomAccessibilityAction(down) { move(index, index + 1); true })
+                                    state.draft.moveUpTarget(index)?.let { to -> add(CustomAccessibilityAction(up) { move(index, to); true }) }
+                                    state.draft.moveDownTarget(index)?.let { to -> add(CustomAccessibilityAction(down) { move(index, to); true }) }
                                 }
                             }
                         },

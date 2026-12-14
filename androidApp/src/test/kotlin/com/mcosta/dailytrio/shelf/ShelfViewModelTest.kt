@@ -161,6 +161,21 @@ class ShelfViewModelTest {
     }
 
     @Test
+    fun `move up and down skip a locked book`() = runTest {
+        val draft = com.mcosta.dailytrio.core.game.ShelfDraft(listOf("a", "b", "c", "d", "e"), mapOf(2 to "c"))
+        assertEquals(1, draft.moveUpTarget(3))
+        assertEquals(3, draft.moveDownTarget(1))
+        assertNull(draft.moveUpTarget(0))
+        assertNull(draft.moveDownTarget(4))
+        // Moving across the lock leaves it in place.
+        assertEquals(listOf("a", "d", "c", "b", "e"), draft.move(1, draft.moveDownTarget(1)!!).order)
+        assertEquals(listOf("a", "d", "c", "b", "e"), draft.move(3, draft.moveUpTarget(3)!!).order)
+        // Nothing to move to when everything on one side is locked.
+        val edge = com.mcosta.dailytrio.core.game.ShelfDraft(listOf("a", "b", "c"), mapOf(0 to "a"))
+        assertNull(edge.moveUpTarget(1))
+    }
+
+    @Test
     fun `a wrong try marks positions`() = runTest {
         val vm = viewModel()
         runCurrent()
