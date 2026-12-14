@@ -14,3 +14,8 @@
 .word-card .label { font-size: 0.8rem; }
 .word-card .word { font-size: 1.25rem; font-weight: 600; }
 .puzzle h2 { font-size: 1.1rem; }
+.quote-card { margin: 0; padding: 20px; border-radius: 12px; background: var(--first-line-container); font-size: 1.35rem; font-style: italic; }
+.chip { padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--ink-soft); background: var(--card); }
+.book-results { margin: 0; padding: 0; list-style: none; }
+.book-result { font: inherit; color: inherit; text-align: left; background: none; border: 0; width: 100%; min-height: 44px; padding: 8px 0; display: flex; flex-direction: column; cursor: pointer; }
+.book-result:disabled { opacity: 0.5; cursor: default; }

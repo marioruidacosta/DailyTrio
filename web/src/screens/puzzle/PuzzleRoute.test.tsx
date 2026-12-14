@@ -39,8 +39,8 @@ describe('PuzzleRoute', () => {
   })
 
   it('keeps a placeholder for kinds without a screen', async () => {
-    renderRoute({ day: () => Promise.resolve(fullDay(DATE)) } as unknown as PlayApi, 'first_line')
-    expect(await screen.findByRole('heading', { name: 'First Line' })).toBeInTheDocument()
+    renderRoute({ day: () => Promise.resolve(fullDay(DATE)) } as unknown as PlayApi, 'shelf_order')
+    expect(await screen.findByRole('heading', { name: 'Shelf Order' })).toBeInTheDocument()
     expect(screen.getByText('Coming soon.')).toBeInTheDocument()
   })
 
