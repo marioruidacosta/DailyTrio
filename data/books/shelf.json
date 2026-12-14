@@ -413,7 +413,7 @@
     "title": "As I Lay Dying",
     "author": "William Faulkner",
     "year": 1930,
-    "fame": 3
+    "fame": 2
   },
   {
     "id": "atlas-shrugged",
@@ -429,7 +429,7 @@
     "title": "Atonement",
     "author": "Ian McEwan",
     "year": 2001,
-    "fame": 3
+    "fame": 2
   },
   {
     "id": "baudolino",
@@ -453,7 +453,7 @@
     "title": "Bel-Ami",
     "author": "Guy de Maupassant",
     "year": 1885,
-    "fame": 3
+    "fame": 2
   },
   {
     "id": "ben-hur",
@@ -680,6 +680,14 @@
     "fame": 3
   },
   {
+    "id": "childe-harolds-pilgrimage",
+    "wikidata": "Q1072741",
+    "title": "Childe Harold's Pilgrimage",
+    "author": "Lord Byron",
+    "year": 1812,
+    "fame": 3
+  },
+  {
     "id": "children-of-dune",
     "wikidata": "Q437365",
     "title": "Children of Dune",
@@ -709,6 +717,14 @@
     "title": "Cloud Atlas",
     "author": "David Mitchell",
     "year": 2004,
+    "fame": 2
+  },
+  {
+    "id": "colorless-tsukuru-tazaki-and-his-years-o",
+    "wikidata": "Q10860215",
+    "title": "Colorless Tsukuru Tazaki and His Years of Pilgrimage",
+    "author": "Haruki Murakami",
+    "year": 2013,
     "fame": 3
   },
   {
@@ -744,27 +760,11 @@
     "fame": 1
   },
   {
-    "id": "crooked-house",
-    "wikidata": "Q465492",
-    "title": "Crooked House",
-    "author": "Agatha Christie",
-    "year": 1949,
-    "fame": 3
-  },
-  {
     "id": "cujo",
     "wikidata": "Q835739",
     "title": "Cujo",
     "author": "Stephen King",
     "year": 1981,
-    "fame": 3
-  },
-  {
-    "id": "curtain",
-    "wikidata": "Q731626",
-    "title": "Curtain",
-    "author": "Agatha Christie",
-    "year": 1975,
     "fame": 3
   },
   {
@@ -790,6 +790,14 @@
     "author": "Charles Dickens",
     "year": 1849,
     "fame": 1
+  },
+  {
+    "id": "dead-mans-folly",
+    "wikidata": "Q1130299",
+    "title": "Dead Man's Folly",
+    "author": "Agatha Christie",
+    "year": 1956,
+    "fame": 3
   },
   {
     "id": "dead-souls",
@@ -1029,7 +1037,7 @@
     "title": "Eleven Minutes",
     "author": "Paulo Coelho",
     "year": 2003,
-    "fame": 3
+    "fame": 2
   },
   {
     "id": "emile-or-on-education",
@@ -1525,7 +1533,7 @@
     "title": "In Cold Blood",
     "author": "Truman Capote",
     "year": 1965,
-    "fame": 3
+    "fame": 2
   },
   {
     "id": "in-praise-of-folly",
@@ -1685,7 +1693,7 @@
     "title": "Lady Chatterley's Lover",
     "author": "D. H. Lawrence",
     "year": 1928,
-    "fame": 2
+    "fame": 1
   },
   {
     "id": "lassommoir",
@@ -1917,7 +1925,7 @@
     "title": "Middlemarch",
     "author": "George Eliot",
     "year": 1871,
-    "fame": 3
+    "fame": 2
   },
   {
     "id": "midnights-children",
@@ -2064,6 +2072,14 @@
     "fame": 3
   },
   {
+    "id": "night-flight",
+    "wikidata": "Q1070729",
+    "title": "Night Flight",
+    "author": "Antoine de Saint-Exupéry",
+    "year": 1931,
+    "fame": 3
+  },
+  {
     "id": "nineteen-eighty-four",
     "wikidata": "Q208460",
     "title": "Nineteen Eighty-Four",
@@ -2072,19 +2088,19 @@
     "fame": 1
   },
   {
+    "id": "no-longer-human",
+    "wikidata": "Q1147583",
+    "title": "No Longer Human",
+    "author": "Osamu Dazai",
+    "year": 1948,
+    "fame": 3
+  },
+  {
     "id": "no-one-writes-to-the-colonel",
     "wikidata": "Q1132408",
     "title": "No One Writes to the Colonel",
     "author": "Gabriel García Márquez",
     "year": 1958,
-    "fame": 2
-  },
-  {
-    "id": "northanger-abbey",
-    "wikidata": "Q477508",
-    "title": "Northanger Abbey",
-    "author": "Jane Austen",
-    "year": 1817,
     "fame": 2
   },
   {
@@ -2168,14 +2184,6 @@
     "fame": 1
   },
   {
-    "id": "on-the-revolutions-of-the-heavenly-spher",
-    "wikidata": "Q845981",
-    "title": "On the Revolutions of the Heavenly Spheres",
-    "author": "Nicolaus Copernicus",
-    "year": 1543,
-    "fame": 2
-  },
-  {
     "id": "on-the-road",
     "wikidata": "Q743180",
     "title": "On the Road",
@@ -2214,14 +2222,6 @@
     "author": "Gabriel García Márquez",
     "year": 1967,
     "fame": 1
-  },
-  {
-    "id": "opticks",
-    "wikidata": "Q74263",
-    "title": "Opticks",
-    "author": "Isaac Newton",
-    "year": 1704,
-    "fame": 3
   },
   {
     "id": "orientalism",
@@ -2640,14 +2640,6 @@
     "fame": 1
   },
   {
-    "id": "sleeping-murder",
-    "wikidata": "Q662997",
-    "title": "Sleeping Murder",
-    "author": "Agatha Christie",
-    "year": 1976,
-    "fame": 3
-  },
-  {
     "id": "snow",
     "wikidata": "Q1478870",
     "title": "Snow",
@@ -2725,7 +2717,7 @@
     "title": "Systema Naturae",
     "author": "Carl Linnaeus",
     "year": 1735,
-    "fame": 1
+    "fame": 3
   },
   {
     "id": "taras-bulba",
@@ -3349,7 +3341,7 @@
     "title": "The Good Earth",
     "author": "Pearl S. Buck",
     "year": 1931,
-    "fame": 3
+    "fame": 2
   },
   {
     "id": "the-good-soldier-svejk",
@@ -3960,12 +3952,28 @@
     "fame": 1
   },
   {
+    "id": "the-poverty-of-philosophy",
+    "wikidata": "Q1167658",
+    "title": "The Poverty of Philosophy",
+    "author": "Karl Marx",
+    "year": 1847,
+    "fame": 3
+  },
+  {
     "id": "the-prince-and-the-pauper",
     "wikidata": "Q869725",
     "title": "The Prince and the Pauper",
     "author": "Mark Twain",
     "year": 1881,
     "fame": 2
+  },
+  {
+    "id": "the-prisoner-of-zenda",
+    "wikidata": "Q1193766",
+    "title": "The Prisoner of Zenda",
+    "author": "Anthony Hope",
+    "year": 1894,
+    "fame": 3
   },
   {
     "id": "the-prophet",
@@ -3989,7 +3997,7 @@
     "title": "The Reader",
     "author": "Bernhard Schlink",
     "year": 1995,
-    "fame": 3
+    "fame": 2
   },
   {
     "id": "the-red-and-the-black",
@@ -4149,7 +4157,7 @@
     "title": "The Silence of the Lambs",
     "author": "Thomas Harris",
     "year": 1988,
-    "fame": 3
+    "fame": 2
   },
   {
     "id": "the-silmarillion",
@@ -4368,14 +4376,6 @@
     "fame": 1
   },
   {
-    "id": "the-waste-land",
-    "wikidata": "Q581458",
-    "title": "The Waste Land",
-    "author": "T. S. Eliot",
-    "year": 1922,
-    "fame": 2
-  },
-  {
     "id": "the-wealth-of-nations",
     "wikidata": "Q233562",
     "title": "The Wealth of Nations",
@@ -4544,6 +4544,14 @@
     "fame": 2
   },
   {
+    "id": "trainspotting",
+    "wikidata": "Q11279562",
+    "title": "Trainspotting",
+    "author": "Irvine Welsh",
+    "year": 1993,
+    "fame": 3
+  },
+  {
     "id": "treasure-island",
     "wikidata": "Q185118",
     "title": "Treasure Island",
@@ -4669,7 +4677,7 @@
     "title": "Unfinished Tales",
     "author": "J. R. R. Tolkien",
     "year": 1980,
-    "fame": 3
+    "fame": 2
   },
   {
     "id": "utopia",
@@ -4757,14 +4765,6 @@
     "title": "White Fang",
     "author": "Jack London",
     "year": 1906,
-    "fame": 1
-  },
-  {
-    "id": "white-nights",
-    "wikidata": "Q600461",
-    "title": "White Nights",
-    "author": "Fyodor Dostoyevsky",
-    "year": 1848,
     "fame": 1
   },
   {
