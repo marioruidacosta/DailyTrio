@@ -78,6 +78,8 @@ private class BridgePlay : PlayApi {
         return ActionResult(attempt().copy(hintUsed = true, hint = Hint.Text("Think of the night sky")), null)
     }
 
+    override suspend fun firstLineGuess(date: String, book: String): ActionResult = error("unused")
+    override suspend fun shelfSubmit(date: String, order: List<String>): ActionResult = error("unused")
     override suspend fun giveUp(date: String, kind: Kind): ActionResult {
         giveUps += kind
         return ActionResult(attempt(Status.GAVE_UP), null)

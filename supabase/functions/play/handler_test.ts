@@ -1,8 +1,17 @@
-import { assert, assertEquals, assertFalse } from "@std/assert";
+import {
+  assert,
+  assertEquals,
+  assertFalse,
+  assertRejects,
+} from "@std/assert";
 import { MemoryGraph } from "../_shared/engine/bridge/graph.ts";
 import { difficultyFor } from "../_shared/engine/day.ts";
 import { RULES } from "../_shared/engine/secret_rule/rules.ts";
 import { MAX_TESTS } from "../_shared/engine/secret_rule/judge.ts";
+import {
+  positionsRight,
+  type ShelfSecret,
+} from "../_shared/engine/shelf_order/judge.ts";
 import type { Kind } from "../_shared/engine/types.ts";
 import { handle, serveHttp } from "./handler.ts";
 import { type AttemptRow, MemoryStore, type Store } from "./store.ts";
@@ -53,6 +62,42 @@ const BRIDGE = {
   secret: { shortest: 3, examplePath: ["ocean", "sea", "song", "piano"] },
 };
 
+const CHOICES = ["b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7"].map((id) => ({
+  id,
+  title: `Title ${id}`,
+  author: `Author ${id}`,
+}));
+const FIRST_LINE = {
+  public: { text: "It was a dark and stormy night.", choices: CHOICES },
+  secret: {
+    bookId: "b0",
+    wikidata: "Q1",
+    title: "Title b0",
+    author: "Author b0",
+    year: 1830,
+    // The full opening; the public text is only its cut start.
+    text: "It was a dark and stormy night. The rain fell in torrents.",
+    clues: ["T. b.", "1830s", "England"],
+  },
+};
+
+const SHELF_ORDER = ["a", "b", "c", "d", "e"];
+const SHELF_START = ["c", "a", "e", "b", "d"];
+const SHELF = {
+  public: {
+    books: SHELF_START.map((id) => ({
+      id,
+      title: `Book ${id}`,
+      author: `Writer ${id}`,
+    })),
+  },
+  secret: {
+    order: SHELF_ORDER,
+    years: { a: 1800, b: 1810, c: 1820, d: 1830, e: 1840 },
+    wikidata: ["Q2", "Q3", "Q4", "Q5", "Q6"],
+  } as ShelfSecret,
+};
+
 const GRAPH_LINKS: [string, string][] = [
   ["ocean", "sea"],
   ["sea", "song"],
@@ -63,13 +108,19 @@ const GRAPH_LINKS: [string, string][] = [
   ["music", "piano"],
 ];
 
-function fixture(dates = ["2026-12-13", DAY, "2026-12-15"]): MemoryStore {
+function fixture(
+  dates = ["2026-12-13", DAY, "2026-12-15"],
+  all = true,
+): MemoryStore {
   const s = new MemoryStore(new MemoryGraph(GRAPH_LINKS));
   for (const date of dates) {
     const difficulty = difficultyFor(date);
     s.addPuzzle(date, "secret_rule", { difficulty, ...SECRET_RULE });
     s.addPuzzle(date, "glyph", { difficulty, ...GLYPH });
     s.addPuzzle(date, "bridge", { difficulty, ...BRIDGE });
+    if (!all) continue;
+    s.addPuzzle(date, "first_line", { difficulty, ...FIRST_LINE });
+    s.addPuzzle(date, "shelf_order", { difficulty, ...SHELF });
   }
   return s;
 }
@@ -91,12 +142,25 @@ const viewOf = (r: { body: Json }, kind: Kind) =>
 Deno.test("today never exposes secrets", async () => {
   const r = await call({ action: "today" });
   assertEquals(r.status, 200);
-  assertFalse(
-    JSON.stringify(r).match(/ruleId|dictionary|examplePath|"answers?"/),
-  );
+  const json = JSON.stringify(r);
+  assertFalse(json.match(/ruleId|dictionary|examplePath|"answers?"/));
+  for (const p of r.body.puzzles) assertEquals(p.attempt.explanation, undefined);
+  assertEquals(viewOf(r, "first_line").attempt.clues, []);
+  const fullOnly = FIRST_LINE.secret.text.slice(FIRST_LINE.public.text.length).trim();
+  assert(FIRST_LINE.secret.text.startsWith(FIRST_LINE.public.text) && fullOnly !== "");
+  const secretValues = [
+    "bookId",
+    "wikidata",
+    '"years"',
+    ...FIRST_LINE.secret.clues,
+    String(FIRST_LINE.secret.year),
+    ...Object.values(SHELF.secret.years).map(String),
+    fullOnly,
+  ];
+  for (const s of secretValues) assertFalse(json.includes(s), s);
 });
 
-Deno.test("today lists the three puzzles as untouched and creates nothing", async () => {
+Deno.test("today lists the five puzzles as untouched and creates nothing", async () => {
   const store = fixture();
   const r = await game(store)({ action: "today" });
   assertEquals(r.body.date, DAY);
@@ -104,7 +168,11 @@ Deno.test("today lists the three puzzles as untouched and creates nothing", asyn
     "secret_rule",
     "glyph",
     "bridge",
+    "first_line",
+    "shelf_order",
   ]);
+  assertEquals(viewOf(r, "first_line").attempt.clues, []);
+  assertEquals(viewOf(r, "shelf_order").attempt.tries, []);
   assertEquals(viewOf(r, "secret_rule"), {
     kind: "secret_rule",
     difficulty: difficultyFor(DAY),
@@ -696,7 +764,11 @@ Deno.test("glyph: a token not in the tiles is invalid_item and costs no try", as
   });
   assertEquals(r, { status: 400, body: { error: "invalid_item" } });
   assertEquals(store.attempts.size, 0);
-  const next = await play({ action: "glyph_submit", date: DAY, tokens: ["cat", "runs"] });
+  const next = await play({
+    action: "glyph_submit",
+    date: DAY,
+    tokens: ["cat", "runs"],
+  });
   assertEquals(next.body.attempt.wrongTries, 1);
 });
 
@@ -752,4 +824,265 @@ Deno.test("http: an oversized body is refused before it is read", async () => {
   assertEquals(await big.json(), { error: "bad_request" });
   const long = await serveHttp(post(" ".repeat(9000) + "{}", "good"), deps());
   assertEquals(long.status, 400);
+});
+
+const FL = { action: "first_line_guess", date: DAY } as const;
+const SH = { action: "shelf_submit", date: DAY } as const;
+const FL_KIND = { date: DAY, kind: "first_line" } as const;
+const SH_KIND = { date: DAY, kind: "shelf_order" } as const;
+
+Deno.test("first line: right book solves with 100", async () => {
+  const r = await game()({ ...FL, book: "b0" });
+  assertEquals(r.body.verdict, { correct: true });
+  assertEquals(r.body.attempt.status, "solved");
+  assertEquals(r.body.attempt.score, 100);
+  assertEquals(r.body.attempt.explanation, {
+    kind: "first_line",
+    title: "Title b0",
+    author: "Author b0",
+    year: 1830,
+    text: FIRST_LINE.secret.text,
+  });
+});
+
+Deno.test("first line: wrong book reveals the next clue", async () => {
+  const r = await game()({ ...FL, book: "b1" });
+  assertEquals(r.body.verdict, { correct: false });
+  assertEquals(r.body.attempt.guesses, ["b1"]);
+  assertEquals(r.body.attempt.clues, ["T. b."]);
+});
+
+Deno.test("first line: repeated wrong book costs nothing", async () => {
+  const play = game();
+  await play({ ...FL, book: "b1" });
+  const r = await play({ ...FL, book: "b1" });
+  assertEquals(r.body.verdict, { correct: false });
+  assertEquals(r.body.attempt.guesses, ["b1"]);
+  assertEquals(r.body.attempt.clues.length, 1);
+});
+
+Deno.test("first line: unknown book is invalid_item and costs nothing", async () => {
+  const store = fixture();
+  const r = await game(store)({ ...FL, book: "zzz" });
+  assertEquals(r, { status: 400, body: { error: "invalid_item" } });
+  assertEquals(store.attempts.size, 0);
+});
+
+Deno.test("first line: six wrong guesses fail with 0", async () => {
+  const play = game();
+  let r = await play({ ...FL, book: "b1" });
+  for (const b of ["b2", "b3", "b4", "b5", "b6"]) {
+    assertEquals(r.body.attempt.status, "playing");
+    r = await play({ ...FL, book: b });
+  }
+  assertEquals(r.body.attempt.status, "failed");
+  assertEquals(r.body.attempt.score, 0);
+  assertEquals(r.body.attempt.clues.length, 3);
+  assertEquals(r.body.attempt.explanation, undefined); // not revealed until the day ends
+});
+
+Deno.test("first line: solved after two wrong guesses scores 70", async () => {
+  const play = game();
+  await play({ ...FL, book: "b1" });
+  await play({ ...FL, book: "b2" });
+  const r = await play({ ...FL, book: "b0" });
+  assertEquals(r.body.attempt.score, 70);
+});
+
+Deno.test("first line: hint reveals the next clue and scores x0.7", async () => {
+  const play = game();
+  const h = await play({ action: "hint", ...FL_KIND });
+  assertEquals(h.body.attempt.hint, "T. b.");
+  assertEquals(h.body.attempt.clues.length, 1);
+  const r = await play({ ...FL, book: "b0" });
+  assertEquals(r.body.attempt.score, 70);
+});
+
+Deno.test("first line: hint then a wrong guess shows two clues", async () => {
+  const play = game();
+  const h = await play({ action: "hint", ...FL_KIND });
+  assertEquals(h.body.attempt.clues, ["T. b."]);
+  const one = await play({ ...FL, book: "b1" });
+  assertEquals(one.body.attempt.clues, ["T. b.", "1830s"]);
+  const two = await play({ ...FL, book: "b2" });
+  assertEquals(two.body.attempt.clues, ["T. b.", "1830s", "England"]);
+});
+
+Deno.test("first line: hint after three clues gives the author", async () => {
+  const play = game();
+  for (const b of ["b1", "b2", "b3"]) await play({ ...FL, book: b });
+  const h = await play({ action: "hint", ...FL_KIND });
+  assertEquals(h.body.attempt.hint, "Author b0");
+  assertEquals(h.body.attempt.clues.length, 3);
+});
+
+Deno.test("first line: explanation only when solved or revealed", async () => {
+  const play = game();
+  const g = await play({ action: "give_up", ...FL_KIND });
+  assertEquals(g.body.attempt.explanation, undefined);
+});
+
+Deno.test("first line: given up shows the book once the day is revealed", async () => {
+  const play = game();
+  await play({ action: "give_up", ...FL_KIND });
+  const d = await play(
+    { action: "day", date: DAY },
+    at("2026-12-15T00:10Z"),
+  );
+  assertEquals(viewOf(d, "first_line").attempt.explanation.title, "Title b0");
+});
+
+Deno.test("shelf: correct order solves with 100", async () => {
+  const r = await game()({ ...SH, order: SHELF_ORDER });
+  assertEquals(r.body.verdict, {
+    correct: true,
+    positions: [true, true, true, true, true],
+  });
+  assertEquals(r.body.attempt.score, 100);
+  assertEquals(r.body.attempt.explanation.books[0], {
+    id: "a",
+    title: "Book a",
+    author: "Writer a",
+    year: 1800,
+  });
+});
+
+Deno.test("shelf: a missing year in the secret is a server error, not a blank year", async () => {
+  const store = new MemoryStore(new MemoryGraph(GRAPH_LINKS));
+  const { a: _, ...years } = SHELF.secret.years;
+  store.addPuzzle(DAY, "shelf_order", {
+    difficulty: difficultyFor(DAY),
+    public: SHELF.public,
+    secret: { ...SHELF.secret, years },
+  });
+  await assertRejects(
+    () => game(store)({ ...SH, order: SHELF_ORDER }),
+    Error,
+    "shelf order: missing year",
+  );
+});
+
+Deno.test("shelf: wrong order marks positions", async () => {
+  const order = ["a", "b", "c", "e", "d"];
+  const r = await game()({ ...SH, order });
+  assertEquals(r.body.verdict.correct, false);
+  assertEquals(r.body.verdict.positions, positionsRight(SHELF.secret, order));
+  assertEquals(r.body.attempt.tries, [{
+    order,
+    positions: [true, true, true, false, false],
+  }]);
+});
+
+Deno.test("shelf: repeated wrong order costs nothing", async () => {
+  const play = game();
+  const order = ["a", "b", "c", "e", "d"];
+  await play({ ...SH, order });
+  const r = await play({ ...SH, order });
+  assertEquals(r.body.verdict.correct, false);
+  assertEquals(r.body.attempt.tries.length, 1);
+});
+
+Deno.test("shelf: order that is not the five ids is invalid_item", async () => {
+  const store = fixture();
+  const play = game(store);
+  for (
+    const order of [
+      ["a", "b", "c", "d", "x"],
+      ["a", "a", "c", "d", "e"],
+    ]
+  ) {
+    assertEquals(await play({ ...SH, order }), {
+      status: 400,
+      body: { error: "invalid_item" },
+    });
+  }
+  assertEquals(store.attempts.size, 0);
+  assertEquals((await play({ ...SH, order: ["a", "b"] })).body, {
+    error: "bad_request",
+  });
+});
+
+Deno.test("shelf: four wrong tries fail with 0", async () => {
+  const play = game();
+  const orders = [
+    ["b", "a", "c", "d", "e"],
+    ["a", "c", "b", "d", "e"],
+    ["a", "b", "d", "c", "e"],
+    ["a", "b", "c", "e", "d"],
+  ];
+  let r = await play({ ...SH, order: orders[0] });
+  for (const order of orders.slice(1)) {
+    assertEquals(r.body.attempt.status, "playing");
+    r = await play({ ...SH, order });
+  }
+  assertEquals(r.body.attempt.status, "failed");
+  assertEquals(r.body.attempt.score, 0);
+});
+
+Deno.test("shelf: hint locks a book and a submission that moves it is invalid_item", async () => {
+  const play = game();
+  const h = await play({ action: "hint", ...SH_KIND });
+  // The start order is c a e b d: position 0 is wrong, and "a" belongs there.
+  assertEquals(h.body.attempt.hint, { book: "a", position: 0 });
+  const moved = await play({ ...SH, order: ["b", "a", "c", "d", "e"] });
+  assertEquals(moved, { status: 400, body: { error: "invalid_item" } });
+  const kept = await play({ ...SH, order: ["a", "c", "b", "d", "e"] });
+  assertEquals(kept.body.verdict.correct, false);
+});
+
+Deno.test("shelf: solve on try 2 after hint scores 56", async () => {
+  const play = game();
+  await play({ action: "hint", ...SH_KIND });
+  await play({ ...SH, order: ["a", "c", "b", "d", "e"] });
+  const r = await play({ ...SH, order: SHELF_ORDER });
+  assertEquals(r.body.attempt.score, 56);
+});
+
+Deno.test("shelf: the hint after a wrong try points at that try's first wrong spot", async () => {
+  const play = game();
+  await play({ ...SH, order: ["a", "c", "b", "d", "e"] });
+  const h = await play({ action: "hint", ...SH_KIND });
+  assertEquals(h.body.attempt.hint, { book: "b", position: 1 });
+});
+
+Deno.test("finished book attempts ignore hints and guesses", async () => {
+  const play = game();
+  await play({ ...FL, book: "b0" });
+  const r = await play({ ...FL, book: "b1" });
+  assertEquals(r.body.attempt.status, "solved");
+  assertEquals(r.body.attempt.guesses, []);
+});
+
+Deno.test("new book requests that are malformed are bad_request", async () => {
+  for (
+    const req of [
+      { action: "first_line_guess", date: DAY },
+      { action: "first_line_guess", date: DAY, book: 5 },
+      { action: "shelf_submit", date: DAY, order: ["a", "b", "c", "d"] },
+      { action: "shelf_submit", date: DAY, order: "abcde" },
+    ]
+  ) {
+    assertEquals(await call(req), {
+      status: 400,
+      body: { error: "bad_request" },
+    }, JSON.stringify(req));
+  }
+});
+
+Deno.test("day: today needs all five", async () => {
+  const r = await game(fixture(["2026-12-13", DAY], false))({
+    action: "today",
+  });
+  assertEquals(r, { status: 503, body: { error: "not_generated" } });
+});
+
+Deno.test("day: practice day with three puzzles shows three", async () => {
+  const store = fixture(["2026-12-13"], false);
+  const r = await game(store)({ action: "day", date: "2026-12-13" });
+  assertEquals(r.status, 200);
+  assertEquals(r.body.puzzles.map((p: Json) => p.kind), [
+    "secret_rule",
+    "glyph",
+    "bridge",
+  ]);
 });

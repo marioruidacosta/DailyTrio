@@ -179,6 +179,9 @@ private fun BoardList(state: BoardUiState, viewModel: BoardViewModel, modifier: 
     }
 }
 
+/** Avatar size for each podium column, left to right in visual order. */
+private val PODIUM_SIZES = listOf(88.dp, 76.dp, 64.dp)
+
 @Composable
 private fun Podium(
     podium: List<BoardRow>,
@@ -191,8 +194,7 @@ private fun Podium(
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        for (row in podiumVisualOrder(podium)) {
-            val first = row.rank == 1
+        for ((index, row) in podiumVisualOrder(podium).withIndex()) {
             val place = stringResource(placeText(row.rank))
             val background = if (row.isMe) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
             Column(
@@ -201,7 +203,7 @@ private fun Podium(
             ) {
                 RingedAvatar(
                     row,
-                    size = if (first) 88.dp else 64.dp,
+                    size = PODIUM_SIZES[index],
                     ring = positionRing(row),
                     description = if (row.isMe) stringResource(R.string.podium_place_you, place) else place,
                 )

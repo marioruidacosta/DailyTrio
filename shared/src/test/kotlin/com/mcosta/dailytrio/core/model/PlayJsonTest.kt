@@ -93,4 +93,69 @@ class PlayJsonTest {
         assertFailsWith<kotlinx.serialization.SerializationException> { PlayJson.action("{}", Kind.BRIDGE, "hint") }
         assertFailsWith<kotlinx.serialization.SerializationException> { PlayJson.action("[]", Kind.BRIDGE, "hint") }
     }
+
+    @Test fun `decodes a five-puzzle day`() {
+        val d = PlayJson.day(fixture("day-five.json"))
+        assertEquals(
+            listOf(PuzzleView.SecretRule::class, PuzzleView.Glyph::class, PuzzleView.Bridge::class,
+                PuzzleView.FirstLine::class, PuzzleView.ShelfOrder::class),
+            d.puzzles.map { it::class },
+        )
+        val fl = d.puzzles[3] as PuzzleView.FirstLine
+        assertEquals(2, fl.public.choices.size)
+        assertEquals(BookChoice("Q2", "Jane Eyre", "Charlotte Bront\u00eb"), fl.public.choices[1])
+        assertEquals(listOf("Q2"), fl.attempt.guesses)
+        assertEquals(listOf("J. A."), fl.attempt.clues)
+        val sh = d.puzzles[4] as PuzzleView.ShelfOrder
+        assertEquals(ShelfCard("a", "A", "X"), sh.public.books[0])
+        assertEquals(listOf(ShelfTry(listOf("b", "a"), listOf(false, true))), sh.attempt.tries)
+    }
+
+    @Test fun `decodes a three-puzzle day`() {
+        val d = PlayJson.day(fixture("day-three.json"))
+        assertEquals(3, d.puzzles.size)
+        assertTrue(d.puzzles.none { it is PuzzleView.FirstLine || it is PuzzleView.ShelfOrder })
+    }
+
+    @Test fun `unknown or broken hint shapes throw SerializationException`() {
+        val head = """{"attempt":{"status":"playing","practice":false,"score":0,"hintUsed":true,"hint":"""
+        for (hint in listOf(
+            """{"x":1}""",
+            """{"book":"b"}""",
+            """{"book":"b","position":"two"}""",
+            """{"glyph":7}""",
+            """[]""",
+        )) {
+            assertFailsWith<kotlinx.serialization.SerializationException>(hint) {
+                PlayJson.action("$head$hint}}", Kind.SHELF_ORDER, "hint")
+            }
+        }
+        val unknown = assertFailsWith<kotlinx.serialization.SerializationException> {
+            PlayJson.json.decodeFromString(HintSerializer, """{"x":1}""")
+        }
+        assertEquals("unknown hint shape", unknown.message)
+    }
+
+    @Test fun `decodes lock hint`() {
+        val r = PlayJson.action(fixture("hint_lock.json"), Kind.SHELF_ORDER, "hint")
+        assertEquals(Hint.Lock("b", 2), r.attempt.hint)
+    }
+
+    @Test fun `decodes shelf verdict`() {
+        val r = PlayJson.action(fixture("shelf_wrong.json"), Kind.SHELF_ORDER, "shelf_submit")
+        assertEquals(Verdict.Shelf(false, listOf(false, true)), r.verdict)
+    }
+
+    @Test fun `decodes first line explanation`() {
+        val r = PlayJson.action(fixture("first_line_solved.json"), Kind.FIRST_LINE, "first_line_guess")
+        assertEquals(Verdict.Correct(true), r.verdict)
+        assertEquals(Explanation.FirstLine("Pride and Prejudice", "Jane Austen", 1813, "It is a truth universally acknowledged"),
+            r.attempt.explanation)
+    }
+
+    @Test fun `decodes shelf explanation`() {
+        val r = PlayJson.action(fixture("shelf_solved.json"), Kind.SHELF_ORDER, "shelf_submit")
+        assertEquals(Explanation.Shelf(listOf(ShelfYear("a", "A", "X", 1800), ShelfYear("b", "B", "Y", 1900))),
+            r.attempt.explanation)
+    }
 }

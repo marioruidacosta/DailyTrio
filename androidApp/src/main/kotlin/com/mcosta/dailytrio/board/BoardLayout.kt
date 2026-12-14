@@ -10,12 +10,8 @@ data class BoardSplit(val podium: List<BoardRow>, val rest: List<BoardRow>)
 fun splitPodium(rows: List<BoardRow>): BoardSplit =
     BoardSplit(rows.take(PODIUM_SIZE), rows.drop(PODIUM_SIZE))
 
-/** 2nd, 1st, 3rd from left to right; fewer rows simply leave out the missing places. */
-fun podiumVisualOrder(podium: List<BoardRow>): List<BoardRow> = when (podium.size) {
-    0, 1 -> podium
-    2 -> listOf(podium[1], podium[0])
-    else -> listOf(podium[1], podium[0], podium[2])
-}
+/** Left to right in the server's order (1st, 2nd, 3rd); fewer rows simply leave out the missing places. */
+fun podiumVisualOrder(podium: List<BoardRow>): List<BoardRow> = podium
 
 /**
  * True when the row at [index] follows a jump in ranks, i.e. the server appended the own row far below the top

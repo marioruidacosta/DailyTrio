@@ -1,5 +1,11 @@
 import { assertEquals } from "@std/assert";
-import { scoreGlyph, scoreSecretRule } from "./score.ts";
+import {
+  scoreFirstLine,
+  scoreGlyph,
+  scoreSecretRule,
+  scoreShelfOrder,
+} from "./score.ts";
+import { tierFor } from "./types.ts";
 
 Deno.test("scores", () => {
   assertEquals(
@@ -69,4 +75,48 @@ Deno.test("glyph scores", () => {
     scoreGlyph({ status: "playing", wrongTries: 0, hintUsed: false }),
     0,
   );
+});
+
+Deno.test("scoreFirstLine", () => {
+  const f = (
+    status: "solved" | "failed" | "gave_up" | "playing",
+    wrongGuesses: number,
+    hintUsed = false,
+  ) => scoreFirstLine({ status, wrongGuesses, hintUsed });
+  assertEquals(f("solved", 0), 100);
+  assertEquals(f("solved", 1), 85);
+  assertEquals(f("solved", 5), 25);
+  assertEquals(f("solved", 0, true), 70);
+  assertEquals(f("solved", 5, true), 18);
+  assertEquals(f("failed", 6), 0);
+  assertEquals(f("gave_up", 2), 0);
+  assertEquals(f("playing", 0), 0);
+  assertEquals(f("solved", -1), 0);
+  assertEquals(f("solved", NaN), 0);
+});
+
+Deno.test("scoreShelfOrder", () => {
+  const f = (
+    status: "solved" | "failed" | "gave_up" | "playing",
+    tries: number,
+    hintUsed = false,
+  ) => scoreShelfOrder({ status, tries, hintUsed });
+  assertEquals([1, 2, 3, 4].map((t) => f("solved", t)), [100, 80, 60, 40]);
+  assertEquals(f("solved", 1, true), 70);
+  assertEquals(f("failed", 4), 0);
+  assertEquals(f("gave_up", 2), 0);
+  assertEquals(f("solved", 0), 0);
+  assertEquals(f("solved", 5), 0);
+});
+
+Deno.test("tierFor", () => {
+  assertEquals(([1, 2, 3, 4, 5, 6, 7] as const).map(tierFor), [
+    1,
+    1,
+    2,
+    2,
+    2,
+    3,
+    3,
+  ]);
 });

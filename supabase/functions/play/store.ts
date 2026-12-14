@@ -8,7 +8,10 @@ import type { LinkSource } from "../_shared/engine/bridge/graph.ts";
 import type { Glyph } from "../_shared/engine/glyph/glyphs.ts";
 import type { Difficulty, Kind, Status } from "../_shared/engine/types.ts";
 
-export type Hint = string | { glyph: Glyph; meaning: string };
+export type Hint =
+  | string
+  | { glyph: Glyph; meaning: string }
+  | { book: string; position: number };
 
 /**
  * Per-attempt progress. Players can read their own attempt rows, so this never holds
@@ -19,6 +22,12 @@ export interface AttemptState {
   tests?: { item: string; fits: boolean }[];
   /** Glyph: distinct wrong submissions, normalised. */
   wrong?: string[][];
+  /** First Line: distinct wrong book ids, in order. */
+  guesses?: string[];
+  /** First Line: how many wrong guesses there were when the hint was taken. */
+  hintAt?: number;
+  /** Shelf Order: distinct wrong orders, in order. */
+  tries?: string[][];
   /** The one hint, stored the first time it is asked for. */
   hint?: Hint;
   /** Bridge: the chain that solved it. */

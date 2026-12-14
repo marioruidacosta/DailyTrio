@@ -87,6 +87,8 @@ private class RulePlay : PlayApi {
         return ActionResult(attempt(tests = tests).copy(hintUsed = true, hint = Hint.Text("It is about plants")), null)
     }
 
+    override suspend fun firstLineGuess(date: String, book: String): ActionResult = error("unused")
+    override suspend fun shelfSubmit(date: String, order: List<String>): ActionResult = error("unused")
     override suspend fun giveUp(date: String, kind: Kind): ActionResult {
         giveUps += kind
         return ActionResult(attempt(Status.GAVE_UP, tests), null)

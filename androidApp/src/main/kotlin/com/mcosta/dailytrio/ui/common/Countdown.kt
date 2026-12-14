@@ -17,7 +17,7 @@ import java.time.Instant
 import java.util.Locale
 import kotlinx.coroutines.delay
 
-/** "Next trio in" with the time left as a large number, ticking once a second until [target]. */
+/** "Next puzzles in" with the time left as a large number, ticking once a second until [target]. */
 @Composable
 fun Countdown(target: Instant, clock: () -> Instant, modifier: Modifier = Modifier) {
     var remaining by remember(target) { mutableLongStateOf(secondsUntil(target, clock())) }

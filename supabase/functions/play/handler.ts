@@ -29,9 +29,26 @@ import {
   MAX_GLYPH_TRIES,
 } from "../_shared/engine/glyph/judge.ts";
 import {
+  cluesShown,
+  firstLineHint,
+  type FirstLinePublic,
+  type FirstLineSecret,
+  MAX_FIRST_LINE_GUESSES,
+} from "../_shared/engine/first_line/judge.ts";
+import {
+  MAX_SHELF_TRIES,
+  positionsRight,
+  SHELF_SIZE,
+  shelfHint,
+  type ShelfPublic,
+  type ShelfSecret,
+} from "../_shared/engine/shelf_order/judge.ts";
+import {
   scoreBridge,
+  scoreFirstLine,
   scoreGlyph,
   scoreSecretRule,
+  scoreShelfOrder,
 } from "../_shared/engine/score.ts";
 import {
   classify,
@@ -41,7 +58,12 @@ import {
   testItem,
 } from "../_shared/engine/secret_rule/judge.ts";
 import { normalizeItem, RULES } from "../_shared/engine/secret_rule/rules.ts";
-import type { Difficulty, Kind, Status } from "../_shared/engine/types.ts";
+import {
+  type Difficulty,
+  type Kind,
+  KINDS,
+  type Status,
+} from "../_shared/engine/types.ts";
 import type { AttemptRow, Hint, Store, StoredPuzzle } from "./store.ts";
 
 export type Req =
@@ -52,6 +74,8 @@ export type Req =
   | { action: "glyph_submit"; date: string; tokens: string[] }
   | { action: "bridge_link"; date: string; from: string; to: string }
   | { action: "bridge_submit"; date: string; chain: string[] }
+  | { action: "first_line_guess"; date: string; book: string }
+  | { action: "shelf_submit"; date: string; order: string[] }
   | { action: "hint"; date: string; kind: Kind }
   | { action: "give_up"; date: string; kind: Kind };
 
@@ -63,7 +87,18 @@ export type Explanation =
     dictionary: Record<string, Glyph>;
     order: string;
   }
-  | { kind: "bridge"; examplePath: string[] };
+  | { kind: "bridge"; examplePath: string[] }
+  | {
+    kind: "first_line";
+    title: string;
+    author: string;
+    year: number;
+    text: string;
+  }
+  | {
+    kind: "shelf_order";
+    books: { id: string; title: string; author: string; year: number }[];
+  };
 
 export interface AttemptView {
   status: Status;
@@ -75,6 +110,11 @@ export interface AttemptView {
   tests?: { item: string; fits: boolean }[];
   /** Glyph only. */
   wrongTries?: number;
+  /** First Line only: wrong book ids, and the clues shown so far. */
+  guesses?: string[];
+  clues?: string[];
+  /** Shelf Order only: each wrong order with its per-position verdict. */
+  tries?: { order: string[]; positions: boolean[] }[];
   explanation?: Explanation;
 }
 
@@ -90,7 +130,6 @@ export interface Reply {
   body: unknown;
 }
 
-const KINDS: readonly Kind[] = ["secret_rule", "glyph", "bridge"];
 /** Longest accepted text field (item, token, word). */
 const MAX_TEXT = 64;
 /** Longest accepted list (answers, tokens, chain). The engines refuse long chains themselves. */
@@ -147,6 +186,14 @@ export function parseReq(raw: unknown): Req | null {
     case "bridge_submit":
       return isTextList(r.chain)
         ? { action: "bridge_submit", date, chain: r.chain }
+        : null;
+    case "first_line_guess":
+      return isText(r.book)
+        ? { action: "first_line_guess", date, book: r.book }
+        : null;
+    case "shelf_submit":
+      return isTextList(r.order) && r.order.length === SHELF_SIZE
+        ? { action: "shelf_submit", date, order: r.order }
         : null;
     case "hint":
     case "give_up":
@@ -219,6 +266,32 @@ function explain(kind: Kind, p: StoredPuzzle): Explanation {
     }
     case "bridge":
       return { kind, examplePath: (p.secret as BridgeSecret).examplePath };
+    case "first_line": {
+      const s = p.secret as FirstLineSecret;
+      return {
+        kind,
+        title: s.title,
+        author: s.author,
+        year: s.year,
+        text: s.text,
+      };
+    }
+    case "shelf_order": {
+      const s = p.secret as ShelfSecret;
+      const cards = (p.public as ShelfPublic).books;
+      return {
+        kind,
+        books: s.order.map((id) => {
+          const c = cards.find((b) => b.id === id);
+          if (!c) throw new Error("shelf order: unknown book id");
+          const year = s.years[id];
+          if (typeof year !== "number") {
+            throw new Error("shelf order: missing year");
+          }
+          return { id, title: c.title, author: c.author, year };
+        }),
+      };
+    }
   }
 }
 
@@ -238,6 +311,22 @@ function view(row: AttemptRow, p: StoredPuzzle, now: Date): AttemptView {
   if (row.hintUsed && row.state.hint !== undefined) v.hint = row.state.hint;
   if (row.kind === "secret_rule") v.tests = row.state.tests ?? [];
   if (row.kind === "glyph") v.wrongTries = (row.state.wrong ?? []).length;
+  if (row.kind === "first_line") {
+    const guesses = row.state.guesses ?? [];
+    const secret = p.secret as FirstLineSecret;
+    v.guesses = guesses;
+    v.clues = secret.clues.slice(
+      0,
+      cluesShown(guesses.length, row.state.hintAt),
+    );
+  }
+  if (row.kind === "shelf_order") {
+    const secret = p.secret as ShelfSecret;
+    v.tries = (row.state.tries ?? []).map((order) => ({
+      order,
+      positions: positionsRight(secret, order),
+    }));
+  }
   if (showsExplanation(row, now)) v.explanation = explain(row.kind, p);
   return v;
 }
@@ -321,7 +410,9 @@ function glyphSubmit(ctx: Ctx, raw: string[]): Promise<Reply> {
     const tokens = raw.map((t) => t.trim().toLowerCase());
     // Only tiles can be placed; anything else is a malformed guess and costs no try.
     const tiles = (ctx.puzzle.public as GlyphPublic).tiles;
-    if (tokens.some((t) => !tiles.includes(t))) return { error: "invalid_item" };
+    if (tokens.some((t) => !tiles.includes(t))) {
+      return { error: "invalid_item" };
+    }
     const wrong = row.state.wrong ?? [];
     if (judgeGlyph(ctx.puzzle.secret as GlyphSecret, tokens)) {
       const status: Status = "solved";
@@ -372,7 +463,80 @@ function bridgeSubmit(ctx: Ctx, chain: string[]): Promise<Reply> {
   });
 }
 
-function hintFor(kind: Kind, p: StoredPuzzle): Hint {
+function firstLineGuess(ctx: Ctx, book: string): Promise<Reply> {
+  return act(ctx, (row): Outcome => {
+    const pub = ctx.puzzle.public as FirstLinePublic;
+    if (!pub.choices.some((c) => c.id === book)) {
+      return { error: "invalid_item" };
+    }
+    const guesses = row.state.guesses ?? [];
+    if (book === (ctx.puzzle.secret as FirstLineSecret).bookId) {
+      const status: Status = "solved";
+      const score = scoreFirstLine({
+        status,
+        wrongGuesses: guesses.length,
+        hintUsed: row.hintUsed,
+      });
+      finish(row, status, score, ctx.now);
+      return { save: row, verdict: { correct: true } };
+    }
+    const verdict = { correct: false };
+    // A double tap or a network retry of the same guess must not cost a second guess.
+    if (guesses.includes(book)) return { verdict };
+    row.state.guesses = [...guesses, book];
+    if (row.state.guesses.length >= MAX_FIRST_LINE_GUESSES) {
+      finish(row, "failed", 0, ctx.now);
+    }
+    return { save: row, verdict };
+  });
+}
+
+function shelfSubmit(ctx: Ctx, order: string[]): Promise<Reply> {
+  return act(ctx, (row): Outcome => {
+    const ids = (ctx.puzzle.public as ShelfPublic).books.map((b) => b.id);
+    if (
+      order.length !== ids.length || new Set(order).size !== ids.length ||
+      !order.every((id) => ids.includes(id))
+    ) {
+      return { error: "invalid_item" };
+    }
+    const lock = row.state.hint;
+    if (
+      typeof lock === "object" && "book" in lock &&
+      order[lock.position] !== lock.book
+    ) {
+      return { error: "invalid_item" };
+    }
+    const secret = ctx.puzzle.secret as ShelfSecret;
+    const positions = positionsRight(secret, order);
+    const tries = row.state.tries ?? [];
+    if (positions.every(Boolean)) {
+      const status: Status = "solved";
+      const score = scoreShelfOrder({
+        status,
+        tries: tries.length + 1,
+        hintUsed: row.hintUsed,
+      });
+      finish(row, status, score, ctx.now);
+      return { save: row, verdict: { correct: true, positions } };
+    }
+    const verdict = { correct: false, positions };
+    // A double tap or a network retry of the same order must not cost a second try.
+    if (
+      tries.some((t) => t.every((x, i) => x === order[i]))
+    ) {
+      return { verdict };
+    }
+    row.state.tries = [...tries, order];
+    if (row.state.tries.length >= MAX_SHELF_TRIES) {
+      finish(row, "failed", 0, ctx.now);
+    }
+    return { save: row, verdict };
+  });
+}
+
+/** The hint for this attempt; never changes the row. */
+function hintFor(kind: Kind, p: StoredPuzzle, row: AttemptRow): Hint {
   switch (kind) {
     case "secret_rule": {
       const rule = RULES.find((r) =>
@@ -386,13 +550,29 @@ function hintFor(kind: Kind, p: StoredPuzzle): Hint {
       return glyphHint(p.public as GlyphPublic, p.secret as GlyphSecret, []);
     case "bridge":
       return bridgeHint(p.secret as BridgeSecret);
+    case "first_line":
+      return firstLineHint(
+        p.secret as FirstLineSecret,
+        (row.state.guesses ?? []).length,
+      );
+    case "shelf_order": {
+      const tries = row.state.tries ?? [];
+      const last = tries.length > 0
+        ? tries[tries.length - 1]
+        : (p.public as ShelfPublic).books.map((b) => b.id);
+      return shelfHint(p.secret as ShelfSecret, last);
+    }
   }
 }
 
 function hint(ctx: Ctx): Promise<Reply> {
   return act(ctx, (row): Outcome => {
     if (row.hintUsed && row.state.hint !== undefined) return {}; // already given: the view repeats it
-    row.state.hint = hintFor(ctx.kind, ctx.puzzle);
+    row.state.hint = hintFor(ctx.kind, ctx.puzzle, row);
+    // First Line: the hint is one extra clue, counted from the guesses made so far.
+    if (ctx.kind === "first_line") {
+      row.state.hintAt = (row.state.guesses ?? []).length;
+    }
     row.hintUsed = true;
     return { save: row };
   });
@@ -426,19 +606,25 @@ async function dayView(
   now: Date,
 ): Promise<Reply> {
   const puzzles = await Promise.all(KINDS.map((k) => store.puzzle(date, k)));
-  if (puzzles.some((p) => p === null)) return missing(date, today);
+  // Today needs all five; an older day shows whatever it stored (days before the book games hold three).
+  const found = puzzles.filter((p) => p !== null).length;
+  if (found === 0 || (date === today && found < KINDS.length)) {
+    return missing(date, today);
+  }
   const attempts = await Promise.all(
     KINDS.map((k) => store.attempt(userId, date, k)),
   );
-  const views: PuzzleView[] = KINDS.map((kind, i) => {
-    const p = puzzles[i]!;
+  const views: PuzzleView[] = [];
+  KINDS.forEach((kind, i) => {
+    const p = puzzles[i];
+    if (!p) return;
     const row = attempts[i] ?? fresh(userId, date, kind, now);
-    return {
+    views.push({
       kind,
       difficulty: p.difficulty,
       public: p.public,
       attempt: view(row, p, now),
-    };
+    });
   });
   return ok({ date, puzzles: views });
 }
@@ -455,6 +641,10 @@ function kindOf(
     case "bridge_link":
     case "bridge_submit":
       return "bridge";
+    case "first_line_guess":
+      return "first_line";
+    case "shelf_submit":
+      return "shelf_order";
     case "hint":
     case "give_up":
       return req.kind;
@@ -493,6 +683,10 @@ export async function handle(
       return bridgeLink(ctx, req.from, req.to);
     case "bridge_submit":
       return bridgeSubmit(ctx, req.chain);
+    case "first_line_guess":
+      return firstLineGuess(ctx, req.book);
+    case "shelf_submit":
+      return shelfSubmit(ctx, req.order);
     case "hint":
       return hint(ctx);
     case "give_up":

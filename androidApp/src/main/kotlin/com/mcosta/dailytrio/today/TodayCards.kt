@@ -54,14 +54,12 @@ import com.mcosta.dailytrio.ui.common.icon
 import com.mcosta.dailytrio.ui.common.kind
 import com.mcosta.dailytrio.ui.common.titleRes
 
-private const val PUZZLES_PER_DAY = 3
-
-/** What the header ring and footer show; every number is the server's, never computed here. */
+/** What the header ring and footer show; the total is the number of puzzles the server sent for the day. */
 data class TodaySummary(val done: Int, val total: Int, val score: Int, val statuses: Map<Kind, Status>)
 
 fun todaySummary(day: DayView): TodaySummary = TodaySummary(
     done = day.puzzles.count { it.attempt.status != Status.PLAYING },
-    total = PUZZLES_PER_DAY,
+    total = day.puzzles.size,
     score = day.puzzles.sumOf { it.attempt.score },
     statuses = day.puzzles.associate { it.kind to it.attempt.status },
 )
@@ -96,7 +94,7 @@ fun puzzleChip(puzzle: PuzzleView): PuzzleChip {
     }
 }
 
-/** Ring with "n/3" inside; the countdown beside it is the hero number of the screen. */
+/** Ring with "n/total" inside; the countdown beside it is the hero number of the screen. */
 @Composable
 fun ProgressRing(done: Int, total: Int, modifier: Modifier = Modifier) {
     val description = stringResource(R.string.today_progress_description, done, total)

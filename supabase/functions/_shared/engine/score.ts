@@ -29,3 +29,23 @@ export function scoreBridge(
   const base = Math.max(60, 100 - 20 * extra);
   return Math.round(r.hintUsed ? base * 0.7 : base);
 }
+
+/** First Line: solved 100 minus 15 per wrong guess (floor 25), x0.7 with hint; failed or gave up 0. */
+export function scoreFirstLine(
+  r: { status: Status; wrongGuesses: number; hintUsed: boolean },
+): number {
+  // A negative or non-numeric count is a bug upstream, never a free score.
+  if (r.status !== "solved" || !(r.wrongGuesses >= 0)) return 0;
+  const base = Math.max(25, 100 - 15 * r.wrongGuesses);
+  return Math.round(r.hintUsed ? base * 0.7 : base);
+}
+
+/** Shelf Order: solved on try 1/2/3/4 scores 100/80/60/40, x0.7 with hint; failed or gave up 0. */
+export function scoreShelfOrder(
+  r: { status: Status; tries: number; hintUsed: boolean },
+): number {
+  // `tries` counts the solving try; outside 1-4 is a bug upstream, never a free score.
+  if (r.status !== "solved" || !(r.tries >= 1 && r.tries <= 4)) return 0;
+  const base = 120 - 20 * r.tries;
+  return Math.round(r.hintUsed ? base * 0.7 : base);
+}

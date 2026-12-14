@@ -12,6 +12,8 @@ interface PlayApi {
     suspend fun glyphSubmit(date: String, tokens: List<String>): ActionResult
     suspend fun bridgeLink(date: String, from: String, to: String): ActionResult
     suspend fun bridgeSubmit(date: String, chain: List<String>): ActionResult
+    suspend fun firstLineGuess(date: String, book: String): ActionResult
+    suspend fun shelfSubmit(date: String, order: List<String>): ActionResult
     suspend fun hint(date: String, kind: Kind): ActionResult
     suspend fun giveUp(date: String, kind: Kind): ActionResult
 }

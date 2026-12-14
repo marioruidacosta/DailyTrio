@@ -47,6 +47,8 @@ import com.mcosta.dailytrio.core.account.AccountApi
 import com.mcosta.dailytrio.core.game.WordIndex
 import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.play.PlayApi
+import com.mcosta.dailytrio.firstline.FirstLineScreen
+import com.mcosta.dailytrio.firstline.FirstLineViewModel
 import com.mcosta.dailytrio.glyph.GlyphScreen
 import com.mcosta.dailytrio.glyph.GlyphViewModel
 import com.mcosta.dailytrio.photo.NudityCheck
@@ -59,6 +61,8 @@ import com.mcosta.dailytrio.profile.ProfileScreen
 import com.mcosta.dailytrio.profile.ProfileViewModel
 import com.mcosta.dailytrio.rule.RuleScreen
 import com.mcosta.dailytrio.rule.RuleViewModel
+import com.mcosta.dailytrio.shelf.ShelfScreen
+import com.mcosta.dailytrio.shelf.ShelfViewModel
 import com.mcosta.dailytrio.today.PracticeScreen
 import com.mcosta.dailytrio.today.TodayScreen
 import com.mcosta.dailytrio.today.TodayViewModel
@@ -206,6 +210,18 @@ fun DailyTrioApp(
                             factory = viewModelFactory { initializer { BridgeViewModel(play, words, date, createSavedStateHandle()) } },
                         )
                         BridgeScreen(viewModel)
+                    }
+                    Kind.FIRST_LINE -> {
+                        val viewModel: FirstLineViewModel = viewModel(
+                            factory = viewModelFactory { initializer { FirstLineViewModel(play, date, createSavedStateHandle()) } },
+                        )
+                        FirstLineScreen(viewModel)
+                    }
+                    Kind.SHELF_ORDER -> {
+                        val viewModel: ShelfViewModel = viewModel(
+                            factory = viewModelFactory { initializer { ShelfViewModel(play, date, createSavedStateHandle()) } },
+                        )
+                        ShelfScreen(viewModel)
                     }
                     null -> PuzzlePlaceholder(entry)
                 }

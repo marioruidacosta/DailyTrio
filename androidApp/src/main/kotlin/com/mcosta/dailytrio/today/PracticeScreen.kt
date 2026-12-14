@@ -35,7 +35,7 @@ import com.mcosta.dailytrio.ui.common.titleRes
 import com.mcosta.dailytrio.ui.common.weekdayName
 import java.time.Instant
 
-/** Every past day since the first trio, newest first; a past day's puzzles score nothing. */
+/** Every past day since the first day, newest first; a past day's puzzles score nothing. */
 @Composable
 fun PracticeScreen(
     clock: () -> Instant,

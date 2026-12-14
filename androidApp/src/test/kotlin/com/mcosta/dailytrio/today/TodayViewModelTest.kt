@@ -54,13 +54,13 @@ class TodayViewModelTest {
 
         assertEquals(listOf("ensureSession", "today"), events)
         assertEquals("2026-12-14", vm.state.value.date)
-        assertEquals(3, vm.state.value.puzzles.size)
+        assertEquals(5, vm.state.value.puzzles.size)
         assertTrue(!vm.state.value.loading)
         assertEquals(Instant.parse("2026-12-15T00:00:00Z"), vm.state.value.nextTrioAt)
     }
 
     @Test
-    fun `day score sums the three attempts`() = viewModelTest {
+    fun `day score sums the attempts`() = viewModelTest {
         play.day = { DayView("2026-12-14", trio(30, 45, 12)) }
         val vm = viewModel()
         runCurrent()
@@ -87,7 +87,7 @@ class TodayViewModelTest {
         val vm = viewModel()
         runCurrent()
 
-        assertEquals(3, vm.state.value.puzzles.size)
+        assertEquals(5, vm.state.value.puzzles.size)
         assertNull(vm.state.value.streak)
         assertNull(vm.state.value.error)
     }
@@ -125,7 +125,7 @@ class TodayViewModelTest {
         vm.refresh()
         runCurrent()
         assertNull(vm.state.value.error)
-        assertEquals(3, vm.state.value.puzzles.size)
+        assertEquals(5, vm.state.value.puzzles.size)
     }
 
     @Test
@@ -211,7 +211,7 @@ class TodayViewModelTest {
         now = Instant.parse("2026-12-14T23:59:59Z")
         val vm = viewModel()
         runCurrent()
-        assertEquals(3, vm.state.value.puzzles.size)
+        assertEquals(5, vm.state.value.puzzles.size)
 
         now = Instant.parse("2026-12-15T00:00:05Z")
         play.failure = GameError.Network
@@ -231,7 +231,7 @@ class TodayViewModelTest {
         vm.refresh()
         runCurrent()
 
-        assertEquals(3, vm.state.value.puzzles.size)
+        assertEquals(5, vm.state.value.puzzles.size)
         assertEquals(GameError.Network, vm.state.value.error)
     }
 }

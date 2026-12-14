@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Daily Trio</string>
+    <string name="app_name">Brainshelf</string>
 
     <string name="nav_today">Today</string>
     <string name="nav_board">Board</string>
@@ -11,14 +11,18 @@
     <string name="kind_secret_rule">Secret Rule</string>
     <string name="kind_glyph">Glyph</string>
     <string name="kind_bridge">Bridge</string>
+    <string name="kind_first_line">First Line</string>
+    <string name="kind_shelf_order">Shelf Order</string>
 
     <string name="kind_secret_rule_hint">Find the hidden rule</string>
     <string name="kind_glyph_hint">Decode the alien writing</string>
     <string name="kind_bridge_hint">Connect two words through related ones</string>
+    <string name="kind_first_line_hint">Name the book from its opening line</string>
+    <string name="kind_shelf_order_hint">Put five books in the order they were first published</string>
 
     <string name="today_progress">%1$d/%2$d</string>
     <string name="today_progress_description">%1$d of %2$d puzzles finished</string>
-    <string name="next_trio_label">Next trio in</string>
+    <string name="next_trio_label">Next puzzles in</string>
     <string name="today_points">Today %1$d pts</string>
     <string name="today_streak">\uD83D\uDD25 %1$d-day streak</string>
     <string-array name="weekdays">
@@ -41,7 +45,7 @@
     <string name="status_failed">Failed</string>
     <string name="status_gave_up">Gave up</string>
 
-    <string name="share_title">Daily Trio #%1$d</string>
+    <string name="share_title">Brainshelf #%1$d</string>
     <string name="share_points">%1$d pts</string>
     <string name="share_streak">\uD83D\uDD25%1$d</string>
     <string name="share_link">https://marioruidacosta.github.io/DailyTrio/</string>
@@ -53,7 +57,7 @@
 
     <string name="practice_open">Practice past days</string>
     <string name="practice_title">Practice</string>
-    <string name="practice_intro">Replay any earlier trio. Practice scores nothing.</string>
+    <string name="practice_intro">Replay any earlier day. Practice scores nothing.</string>
     <string name="practice_empty">No earlier days yet. Come back tomorrow.</string>
     <string name="practice_day">%1$s, %2$s</string>
     <string name="practice_banner">Practice — scores nothing</string>
@@ -73,6 +77,29 @@
     <string name="explain_rule">The rule was: %1$s</string>
     <string name="explain_glyph">The answer: %1$s</string>
     <string name="explain_bridge">One way across: %1$s</string>
+    <string name="explain_first_line">%1$s by %2$s (%3$d)</string>
+    <string name="explain_shelf_title">Publication order</string>
+    <string name="explain_shelf_item">%1$d. %2$s by %3$s (%4$d)</string>
+
+    <string name="first_line_guesses_left">%1$d of %2$d left</string>
+    <string name="first_line_search_label">Search by title or author</string>
+    <string name="first_line_wrong_label">Not these</string>
+    <string name="first_line_wrong_item">%1$s, wrong guess</string>
+    <string name="first_line_unknown_book">Unknown book</string>
+    <string name="first_line_confirm_title">Guess %1$s?</string>
+    <string name="first_line_confirm_yes">Guess</string>
+    <string name="first_line_no_match">No matching book</string>
+
+    <string name="shelf_tries_left">%1$d of %2$d left</string>
+    <string name="shelf_oldest">Oldest</string>
+    <string name="shelf_newest">Newest</string>
+    <string name="shelf_drag_hint">Press and hold a book, then drag it to move it</string>
+    <string name="shelf_submit">Check order</string>
+    <string name="shelf_move_up">Move up</string>
+    <string name="shelf_move_down">Move down</string>
+    <string name="shelf_book_description">%1$s by %2$s, position %3$d of %4$d</string>
+    <string name="shelf_right_place">in the right place</string>
+    <string name="shelf_locked">locked by the hint</string>
 
     <string name="rule_examples">Examples</string>
     <string name="rule_fits">Fits</string>
@@ -143,7 +170,7 @@
 
     <string name="retry">Try again</string>
     <string name="error_network">No connection. Check your network and try again.</string>
-    <string name="error_not_generated">Today\'s trio is not ready yet. Try again in a minute.</string>
+    <string name="error_not_generated">Today\'s puzzles are not ready yet. Try again in a minute.</string>
     <string name="error_auth_unavailable">Could not sign you in right now. Try again in a moment.</string>
     <string name="error_unauthorized">Your session expired. Try again.</string>
     <string name="error_future_day">That day has not started yet.</string>
@@ -175,7 +202,7 @@
     <string name="username_edit">Change username</string>
     <string name="blocked_loading">Loading…</string>
 
-    <string name="profile_about">About Daily Trio</string>
+    <string name="profile_about">About Brainshelf</string>
     <string name="profile_change_avatar">Change avatar</string>
     <string name="profile_blocked">Blocked players</string>
     <string name="profile_sign_out">Sign out</string>
@@ -215,12 +242,18 @@
     <string name="about_how_glyph">Invented symbols stand for words. Study the examples, work out the dictionary, then translate the target by tapping words.</string>
     <string name="about_how_bridge_title">Bridge</string>
     <string name="about_how_bridge">Connect the start word to the target word with a chain of related words, at most 4 links. Rejected links cost nothing.</string>
-    <string name="about_scoring">A new trio appears every day at 00:00 UTC. The server checks every answer and scores it.</string>
+    <string name="about_how_first_line_title">First Line</string>
+    <string name="about_how_first_line">Name the book from its opening line. Clues unlock as you miss: the initials, the decade, the country. You have 6 guesses.</string>
+    <string name="about_how_shelf_title">Shelf Order</string>
+    <string name="about_how_shelf">Put five books in the order they were first published. You have 4 tries, and each try shows which books sit in the right place.</string>
+    <string name="about_scoring">New puzzles appear every day at 00:00 UTC. The server checks every answer and scores it.</string>
     <string name="about_attribution_title">Credits</string>
     <string name="about_attr_conceptnet">ConceptNet 5.7, by Speer, Chin and Havasi, licensed CC BY-SA 4.0 (conceptnet.io).</string>
     <string name="about_attr_wordfreq">wordfreq, by Robyn Speer, data licensed CC BY-SA 4.0.</string>
     <string name="about_attr_ldnoobw">List of Dirty, Naughty, Obscene, and Otherwise Bad Words (LDNOOBW), licensed CC BY 4.0.</string>
     <string name="about_attr_nsfw">Photo check: nsfw_model by GantMan and contributors, MobileNetV2 224, MIT licence (github.com/GantMan/nsfw_model).</string>
+    <string name="about_attr_wikidata">Book titles, authors and publication years: Wikidata (CC0).</string>
+    <string name="about_attr_gutenberg">Opening lines of public-domain books, checked against Project Gutenberg texts.</string>
     <string name="about_privacy">Privacy policy</string>
     <string name="about_terms">Terms of use</string>
     <string name="about_delete_page">How to delete your account</string>

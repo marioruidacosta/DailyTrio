@@ -21,10 +21,6 @@ Deno.test("parse drops non-English, multi-word, low weight, other relations", ()
   assertEquals(parseAssertionLine("garbage"), null);
 });
 
-function star(center: string, leaves: string[]): string[] {
-  return leaves.map((l) => line("/r/Synonym", `/c/en/${center}`, `/c/en/${l}`));
-}
-
 Deno.test("buildGraph prunes degree-1 leaf, cascading, and orders pairs", () => {
   // clique of 9 (degree 8 each) plus a leaf "zzz" attached to one member
   const names = ["alpha", "bravo", "cobra", "delta", "eagle", "fjord", "grape", "hotel", "igloo"];

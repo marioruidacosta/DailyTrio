@@ -37,12 +37,16 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         Section(R.string.about_how_title, R.string.about_how_rule_title, R.string.about_how_rule)
         Section(null, R.string.about_how_glyph_title, R.string.about_how_glyph)
         Section(null, R.string.about_how_bridge_title, R.string.about_how_bridge)
+        Section(null, R.string.about_how_first_line_title, R.string.about_how_first_line)
+        Section(null, R.string.about_how_shelf_title, R.string.about_how_shelf)
         Text(stringResource(R.string.about_scoring))
         Text(stringResource(R.string.about_attribution_title), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.about_attr_conceptnet))
         Text(stringResource(R.string.about_attr_wordfreq))
         Text(stringResource(R.string.about_attr_ldnoobw))
         Text(stringResource(R.string.about_attr_nsfw))
+        Text(stringResource(R.string.about_attr_wikidata))
+        Text(stringResource(R.string.about_attr_gutenberg))
         TextButton(onClick = { uri.openUri(Links.PRIVACY) }) { Text(stringResource(R.string.about_privacy)) }
         TextButton(onClick = { uri.openUri(Links.TERMS) }) { Text(stringResource(R.string.about_terms)) }
         TextButton(onClick = { uri.openUri(Links.DELETE_ACCOUNT) }) { Text(stringResource(R.string.about_delete_page)) }

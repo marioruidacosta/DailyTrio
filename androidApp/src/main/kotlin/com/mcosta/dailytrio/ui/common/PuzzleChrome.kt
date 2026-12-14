@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -147,5 +148,18 @@ private fun ExplanationText(explanation: Explanation) {
             Text(explanation.order)
         }
         is Explanation.Bridge -> Text(stringResource(R.string.explain_bridge, explanation.examplePath.joinToString(" → ")))
+        is Explanation.FirstLine -> {
+            Text(
+                stringResource(R.string.explain_first_line, explanation.title, explanation.author, explanation.year),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(explanation.text, style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
+        }
+        is Explanation.Shelf -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.explain_shelf_title), style = MaterialTheme.typography.titleMedium)
+            explanation.books.forEachIndexed { i, book ->
+                Text(stringResource(R.string.explain_shelf_item, i + 1, book.title, book.author, book.year))
+            }
+        }
     }
 }

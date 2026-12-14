@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 
 class VersionTest {
     @Test
-    fun `app name is Daily Trio`() {
-        assertEquals("Daily Trio", APP_NAME)
+    fun `app name is Brainshelf`() {
+        assertEquals("Brainshelf", APP_NAME)
     }
 }

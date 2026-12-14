@@ -32,7 +32,15 @@ class TodaySummaryTest {
     private fun finished(status: Status, score: Int = 0) = AttemptView(status, practice = false, score = score, hintUsed = false)
 
     @Test
-    fun `summary counts finished puzzles`() {
+    fun `summary counts finished puzzles out of the day's puzzles`() {
+        val summary = todaySummary(DayView("2026-12-14", five().mapIndexed { i, p -> p.withAttempt(if (i < 2) finished(Status.SOLVED) else playing()) }))
+
+        assertEquals(2, summary.done)
+        assertEquals(5, summary.total)
+    }
+
+    @Test
+    fun `practice day with three puzzles counts out of three`() {
         val summary = todaySummary(day(finished(Status.SOLVED), playing(), finished(Status.GAVE_UP)))
 
         assertEquals(2, summary.done)
@@ -66,5 +74,13 @@ class TodaySummaryTest {
         assertEquals(PuzzleChip(ChipState.PLAY), puzzleChip(glyph(playing(wrongTries = 0))))
         assertEquals(PuzzleChip(ChipState.CONTINUE, triesLeft = 3), puzzleChip(glyph(playing(wrongTries = 2))))
         assertNull(puzzleChip(glyph(finished(Status.FAILED))).triesLeft)
+    }
+
+    private fun PuzzleView.withAttempt(a: AttemptView): PuzzleView = when (this) {
+        is PuzzleView.SecretRule -> copy(attempt = a)
+        is PuzzleView.Glyph -> copy(attempt = a)
+        is PuzzleView.Bridge -> copy(attempt = a)
+        is PuzzleView.FirstLine -> copy(attempt = a)
+        is PuzzleView.ShelfOrder -> copy(attempt = a)
     }
 }
