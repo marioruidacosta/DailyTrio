@@ -72,29 +72,35 @@ export function readSeedKey(get: (name: string) => string | undefined): string {
 const asFirstLine = (s: unknown) => s as Partial<FirstLineSecret> | null;
 const asShelf = (s: unknown) => s as Partial<ShelfSecret> | null;
 
-/** First Line book ids of the secrets whose date lies in [from, to]. */
+/** First Line book ids of the secrets within `window` days of `date`, `date` itself excluded. */
 function firstLineIds(
   secrets: Map<string, unknown>,
-  from: string,
-  to: string,
+  date: string,
+  window: number,
 ): Set<string> {
+  const from = addDays(date, -window);
+  const to = addDays(date, window);
   const ids = new Set<string>();
   for (const [d, s] of secrets) {
     const id = asFirstLine(s)?.bookId;
-    if (d >= from && d <= to && typeof id === "string") ids.add(id);
+    if (d >= from && d <= to && d !== date && typeof id === "string") {
+      ids.add(id);
+    }
   }
   return ids;
 }
 
-/** Shelf ids and Wikidata ids of the secrets whose date lies in [from, to]. */
+/** Shelf ids and Wikidata ids of the secrets within `window` days of `date`, `date` itself excluded. */
 function shelfIds(
   secrets: Map<string, unknown>,
-  from: string,
-  to: string,
+  date: string,
+  window: number,
 ): Set<string> {
+  const from = addDays(date, -window);
+  const to = addDays(date, window);
   const ids = new Set<string>();
   for (const [d, s] of secrets) {
-    if (d < from || d > to) continue;
+    if (d < from || d > to || d === date) continue;
     const secret = asShelf(s);
     for (const id of [...(secret?.order ?? []), ...(secret?.wikidata ?? [])]) {
       ids.add(id);
@@ -103,12 +109,26 @@ function shelfIds(
   return ids;
 }
 
+/** Logs one line with the number of stored secrets that cannot be used as history. */
+function warnMalformed(
+  kind: Kind,
+  secrets: Map<string, unknown>,
+  usable: (s: unknown) => boolean,
+) {
+  const n = [...secrets.values()].filter((s) => !usable(s)).length;
+  if (n > 0) {
+    console.log(
+      `skipped ${n} stored ${kind} secret(s) that could not be read as history`,
+    );
+  }
+}
+
 /**
  * Generates every missing puzzle from `today` to `today + days` inclusive.
  * Secret Rule items come from the common words of the graph. `key` is the
  * secret seed key. Dates are handled in order, First Line before Shelf Order:
- * First Line avoids books of the previous 180 days, Shelf Order avoids books of
- * the previous 60 days and the day's First Line book. Stored and just-generated
+ * First Line avoids books within 180 days either side, Shelf Order books within
+ * 60 days either side (the date itself excluded), and the day's First Line book. Stored and just-generated
  * puzzles both count. Any generator error propagates before anything is
  * inserted, so a bad day fails the run.
  */
@@ -124,12 +144,27 @@ export async function generateRange(
   const last = addDays(today, days);
   const have = await sink.existing(today, last);
   const firstFrom = addDays(today, -FIRST_LINE_WINDOW_DAYS);
+  const firstTo = addDays(last, FIRST_LINE_WINDOW_DAYS);
   const shelfFrom = addDays(today, -SHELF_WINDOW_DAYS);
+  const shelfTo = addDays(last, SHELF_WINDOW_DAYS);
   const toMap = (rows: { date: string; secret: unknown }[]) =>
     new Map(rows.map((r) => [r.date, r.secret]));
-  const firstSecrets = toMap(await sink.secrets("first_line", firstFrom, last));
+  const firstSecrets = toMap(
+    await sink.secrets("first_line", firstFrom, firstTo),
+  );
   const shelfSecrets = toMap(
-    await sink.secrets("shelf_order", shelfFrom, last),
+    await sink.secrets("shelf_order", shelfFrom, shelfTo),
+  );
+  warnMalformed(
+    "first_line",
+    firstSecrets,
+    (s) => typeof asFirstLine(s)?.bookId === "string",
+  );
+  warnMalformed(
+    "shelf_order",
+    shelfSecrets,
+    (s) =>
+      Array.isArray(asShelf(s)?.order) && Array.isArray(asShelf(s)?.wikidata),
   );
   const rows: GeneratedPuzzle<unknown, unknown>[] = [];
   for (let i = 0; i <= days; i++) {
@@ -144,21 +179,13 @@ export async function generateRange(
       rows.push(make());
     }
     if (!have.has(`${date}|first_line`)) {
-      const avoid = firstLineIds(
-        firstSecrets,
-        addDays(date, -FIRST_LINE_WINDOW_DAYS),
-        addDays(date, -1),
-      );
+      const avoid = firstLineIds(firstSecrets, date, FIRST_LINE_WINDOW_DAYS);
       const p = generateFirstLine(date, firstLines, key, avoid);
       firstSecrets.set(date, p.secret);
       rows.push(p);
     }
     if (!have.has(`${date}|shelf_order`)) {
-      const avoid = shelfIds(
-        shelfSecrets,
-        addDays(date, -SHELF_WINDOW_DAYS),
-        addDays(date, -1),
-      );
+      const avoid = shelfIds(shelfSecrets, date, SHELF_WINDOW_DAYS);
       const sameDay = new Set<string>();
       const wikidata = asFirstLine(firstSecrets.get(date))?.wikidata;
       if (typeof wikidata === "string") sameDay.add(wikidata);
