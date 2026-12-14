@@ -106,23 +106,26 @@ function startOrder(rng: () => number, sorted: ShelfBook[]): ShelfBook[] {
 }
 
 /**
- * Five books from the day's fame tier, none in `avoid` (a book id or a Wikidata
- * id), whose years keep the weekday's gap. When that fails, the window is
- * dropped, then the tier. Throws only if the whole catalogue cannot meet the rule.
+ * Five books from the day's fame tier, none in `avoid` (ids or Wikidata ids used
+ * in the window), whose years keep the weekday's gap. `sameDay` (Wikidata ids of
+ * the same day's other book game) is excluded in every pool. When the search
+ * fails, the window is dropped, then the tier. Throws only if the whole catalogue cannot meet the rule.
  */
 export function generateShelfOrder(
   date: string,
   books: ShelfBook[],
   key: string,
   avoid: Set<string>,
+  sameDay: Set<string>,
 ): GeneratedPuzzle<ShelfPublic, ShelfSecret> {
   const difficulty = difficultyFor(date);
   const tier = tierFor(difficulty);
   const rng = mulberry32(seedFor(key, date, "shelf_order"));
   const sortedBooks = [...books].sort(byId);
-  const inTier = sortedBooks.filter((b) => b.fame <= tier);
+  const allowed = sortedBooks.filter((b) => !sameDay.has(b.id) && !sameDay.has(b.wikidata));
+  const inTier = allowed.filter((b) => b.fame <= tier);
   const fresh = (b: ShelfBook) => !avoid.has(b.id) && !avoid.has(b.wikidata);
-  const pools = [inTier.filter(fresh), inTier, sortedBooks];
+  const pools = [inTier.filter(fresh), inTier, allowed];
   let chosen: ShelfBook[] | null = null;
   for (const pool of pools) {
     chosen = search(rng, pool, difficulty);

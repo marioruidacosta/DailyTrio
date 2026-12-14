@@ -1,4 +1,4 @@
-import { assert, assertEquals, assertFalse } from "@std/assert";
+import { assert, assertEquals, assertFalse, assertThrows } from "@std/assert";
 import { difficultyFor } from "../day.ts";
 import { TEST_SEED_KEY as K } from "../testing.ts";
 import { tierFor } from "../types.ts";
@@ -19,8 +19,9 @@ function dates(n: number): string[] {
 }
 
 Deno.test("deterministic per date and key", () => {
-  const a = generateShelfOrder(MON, books, K, none);
-  assertEquals(a, generateShelfOrder(MON, books, K, none));
+  const a = generateShelfOrder(MON, books, K, none, none);
+  assertEquals(a, generateShelfOrder(MON, books, K, none, none));
+  assertEquals(a, generateShelfOrder(MON, [...books].reverse(), K, none, none));
   assertEquals(a.kind, "shelf_order");
   assertEquals(a.public.books.length, SHELF_SIZE);
   assertEquals(Object.keys(a.public.books[0]).sort(), ["author", "id", "title"]);
@@ -29,7 +30,7 @@ Deno.test("deterministic per date and key", () => {
 Deno.test("five distinct years and the gap rule hold for every day of a year", () => {
   const fameOf = new Map(books.map((b) => [b.id, b.fame]));
   for (const date of dates(365)) {
-    const p = generateShelfOrder(date, books, K, none);
+    const p = generateShelfOrder(date, books, K, none, none);
     const d = difficultyFor(date);
     const years = p.secret.order.map((id) => p.secret.years[id]);
     assertEquals(years.length, SHELF_SIZE);
@@ -47,7 +48,7 @@ Deno.test("five distinct years and the gap rule hold for every day of a year", (
 
 Deno.test("start order is never correct", () => {
   for (const date of dates(365)) {
-    const p = generateShelfOrder(date, books, K, none);
+    const p = generateShelfOrder(date, books, K, none, none);
     assertEquals(
       [...p.public.books.map((b) => b.id)].sort(),
       [...p.secret.order].sort(),
@@ -60,26 +61,57 @@ Deno.test("start order is never correct", () => {
 });
 
 Deno.test("avoids recent and same-day books", () => {
-  const first = generateShelfOrder(MON, books, K, none);
+  const first = generateShelfOrder(MON, books, K, none, none);
   const byId = new Map(books.map((b) => [b.id, b]));
   const avoid = new Set<string>([
     first.secret.order[0],
-    first.secret.order[1],
     byId.get(first.secret.order[2])!.wikidata,
   ]);
-  const p = generateShelfOrder(MON, books, K, avoid);
+  const sameDay = new Set<string>([
+    byId.get(first.secret.order[1])!.wikidata,
+    first.secret.order[3],
+  ]);
+  const p = generateShelfOrder(MON, books, K, avoid, sameDay);
   for (const id of p.secret.order) {
-    assertFalse(avoid.has(id));
-    assertFalse(avoid.has(byId.get(id)!.wikidata));
+    for (const set of [avoid, sameDay]) {
+      assertFalse(set.has(id));
+      assertFalse(set.has(byId.get(id)!.wikidata));
+    }
   }
 });
 
 Deno.test("falls back when the window empties the pool", () => {
   const all = new Set(books.map((b) => b.id));
-  for (const date of dates(7)) {
-    const p = generateShelfOrder(date, books, K, all);
-    assertEquals(p.secret.order.length, SHELF_SIZE);
+  const fameOf = new Map(books.map((b) => [b.id, b.fame]));
+  for (const date of dates(14)) {
+    const p = generateShelfOrder(date, books, K, all, none);
+    const d = difficultyFor(date);
+    const years = p.secret.order.map((id) => p.secret.years[id]);
+    assertEquals(new Set(years).size, SHELF_SIZE);
+    for (let i = 1; i < years.length; i++) {
+      assert(years[i] - years[i - 1] >= MIN_GAP[d], `${date} gap`);
+    }
+    for (const id of p.secret.order) assert(fameOf.get(id)! <= tierFor(d), date);
   }
+});
+
+Deno.test("keeps the same-day exclusion when falling back", () => {
+  const all = new Set(books.map((b) => b.id));
+  const byId = new Map(books.map((b) => [b.id, b]));
+  for (const date of dates(14)) {
+    const first = generateShelfOrder(date, books, K, all, none);
+    const sameDay = new Set(first.secret.wikidata);
+    const p = generateShelfOrder(date, books, K, all, sameDay);
+    for (const id of p.secret.order) {
+      assertFalse(sameDay.has(byId.get(id)!.wikidata), date);
+    }
+  }
+});
+
+Deno.test("throws when the catalogue cannot meet the gap rule", () => {
+  assertThrows(() => generateShelfOrder(MON, books.slice(0, 4), K, none, none));
+  const close = books.slice(0, 40).map((b, i) => ({ ...b, year: 1900 + i, fame: 1 as const }));
+  assertThrows(() => generateShelfOrder(MON, close, K, none, none));
 });
 
 function secret(): ShelfSecret {
@@ -103,7 +135,7 @@ Deno.test("shelfHint", () => {
   const s = secret();
   assertEquals(shelfHint(s, ["b", "a", "c", "d", "e"]), { book: "a", position: 0 });
   assertEquals(shelfHint(s, ["a", "b", "e", "c", "d"]), { book: "c", position: 2 });
-  const p = generateShelfOrder(MON, books, K, none);
+  const p = generateShelfOrder(MON, books, K, none, none);
   const h = shelfHint(p.secret, p.public.books.map((b) => b.id));
   assertEquals(h.book, p.secret.order[h.position]);
   assertEquals(
