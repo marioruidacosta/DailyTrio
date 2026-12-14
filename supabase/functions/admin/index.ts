@@ -5,7 +5,16 @@
 // deno-lint-ignore no-import-prefix
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { userIdOf } from "../_shared/auth.ts";
-import { type FlaggedPlayer, parseAdminIds, serveHttp } from "./handler.ts";
+import {
+  aggregateReports,
+  chunk,
+  fetchAllPages,
+  type FlaggedPlayer,
+  parseAdminIds,
+  photoPath,
+  type ReportRow,
+  serveHttp,
+} from "./handler.ts";
 
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided to every Edge Function.
 const url = Deno.env.get("SUPABASE_URL");
@@ -36,44 +45,37 @@ function fail(what: string): never {
 }
 
 async function flagged(): Promise<FlaggedPlayer[]> {
-  const rep = await sb.from("reports").select("target, what, created_at");
-  if (rep.error) fail("reports query");
-  const stats = new Map<
-    string,
-    { photo: number; username: number; last: string | null }
-  >();
-  for (const r of rep.data ?? []) {
-    const s = stats.get(r.target) ?? { photo: 0, username: 0, last: null };
-    if (r.what === "photo") s.photo++;
-    else s.username++;
-    if (r.created_at && (!s.last || r.created_at > s.last)) {
-      s.last = r.created_at;
-    }
-    stats.set(r.target, s);
+  // The hidden set first (the spec's definition), then reports for those targets only.
+  const profiles = await fetchAllPages<ProfileRow>(async (from, to) => {
+    const r = await sb.from("profiles").select(PROFILE_COLS).or(
+      "photo_hidden.eq.true,username_hidden.eq.true",
+    ).order("user_id").range(from, to);
+    if (r.error) fail("profiles query");
+    return r.data as ProfileRow[];
+  });
+  const reports: ReportRow[] = [];
+  // Small id groups keep the GET query string short.
+  for (const ids of chunk(profiles.map((p) => p.user_id), 50)) {
+    reports.push(
+      ...await fetchAllPages<ReportRow>(async (from, to) => {
+        const r = await sb.from("reports").select("target, what, created_at")
+          .in("target", ids).order("created_at").order("reporter").range(
+            from,
+            to,
+          );
+        if (r.error) fail("reports query");
+        return r.data as ReportRow[];
+      }),
+    );
   }
-  const rows = new Map<string, ProfileRow>();
-  const reported = await sb.from("profiles").select(PROFILE_COLS).in(
-    "user_id",
-    [...stats.keys()],
-  );
-  const hidden = await sb.from("profiles").select(PROFILE_COLS).or(
-    "photo_hidden.eq.true,username_hidden.eq.true",
-  );
-  if (reported.error || hidden.error) fail("profiles query");
-  for (const p of [...reported.data, ...hidden.data] as ProfileRow[]) {
-    rows.set(p.user_id, p);
-  }
-  return [...rows.values()].map((p) => {
+  const stats = aggregateReports(reports);
+  return profiles.map((p) => {
     const s = stats.get(p.user_id);
     return {
       user: p.user_id,
       username: p.username,
-      // The avatars bucket is public, so the public object URL works even for a hidden photo.
-      photoUrl: p.photo_path
-        ? `${url}/storage/v1/object/public/avatars/${p.photo_path}?v=${
-          p.photo_set_at ? Math.floor(Date.parse(p.photo_set_at) / 1000) : 0
-        }`
-        : null,
+      // Relative, like the board; the avatars bucket is public so it works for a hidden photo too.
+      photoUrl: photoPath(p.photo_path, p.photo_set_at),
       photoHidden: p.photo_hidden,
       usernameHidden: p.username_hidden,
       reports: { photo: s?.photo ?? 0, username: s?.username ?? 0 },

@@ -1,8 +1,12 @@
 import { assertEquals } from "@std/assert";
 import {
   type AdminDeps,
+  aggregateReports,
+  chunk,
+  fetchAllPages,
   type FlaggedPlayer,
   parseAdminIds,
+  photoPath,
   serveHttp,
 } from "./handler.ts";
 
@@ -194,4 +198,59 @@ Deno.test("answers OPTIONS with CORS", async () => {
   );
   assertEquals(res.status, 204);
   assertEquals(res.headers.get("Access-Control-Allow-Origin"), "*");
+});
+
+Deno.test("photoPath is relative and versioned like the board", () => {
+  assertEquals(
+    photoPath("u/avatar.jpg", "2026-01-01T00:00:00Z"),
+    "/storage/v1/object/public/avatars/u/avatar.jpg?v=1767225600",
+  );
+  // rounds like SQL extract(epoch)::bigint
+  assertEquals(
+    photoPath("u/avatar.jpg", "2026-01-01T00:00:00.600Z"),
+    "/storage/v1/object/public/avatars/u/avatar.jpg?v=1767225601",
+  );
+  assertEquals(
+    photoPath("u/avatar.jpg", null),
+    "/storage/v1/object/public/avatars/u/avatar.jpg?v=0",
+  );
+  assertEquals(photoPath(null, "2026-01-01T00:00:00Z"), null);
+});
+
+Deno.test("aggregateReports counts per kind and keeps the newest time", () => {
+  const m = aggregateReports([
+    { target: "a", what: "photo", created_at: "2026-03-01T00:00:00Z" },
+    { target: "a", what: "photo", created_at: "2026-05-01T00:00:00Z" },
+    { target: "a", what: "username", created_at: "2026-04-01T00:00:00Z" },
+    { target: "b", what: "username", created_at: null },
+  ]);
+  assertEquals(m.get("a"), {
+    photo: 2,
+    username: 1,
+    last: "2026-05-01T00:00:00Z",
+  });
+  assertEquals(m.get("b"), { photo: 0, username: 1, last: null });
+  assertEquals(m.get("c"), undefined);
+});
+
+Deno.test("fetchAllPages pages until a short page", async () => {
+  const calls: number[][] = [];
+  const all = Array.from({ length: 25 }, (_, i) => i);
+  const rows = await fetchAllPages((from, to) => {
+    calls.push([from, to]);
+    return Promise.resolve(all.slice(from, to + 1));
+  }, 10);
+  assertEquals(rows, all);
+  assertEquals(calls, [[0, 9], [10, 19], [20, 29]]);
+  // an exactly full last page needs one more (empty) call
+  const exact = await fetchAllPages(
+    (from, to) => Promise.resolve(all.slice(0, 20).slice(from, to + 1)),
+    10,
+  );
+  assertEquals(exact.length, 20);
+});
+
+Deno.test("chunk splits ids into bounded groups", () => {
+  assertEquals(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
+  assertEquals(chunk([], 2), []);
 });

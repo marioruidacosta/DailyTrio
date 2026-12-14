@@ -125,3 +125,60 @@ export async function serveHttp(
     return json({ error: "server_error" }, 500);
   }
 }
+
+/** Relative public photo path with the cache version, the shape of board_rows and the web avatarPublicPath. */
+export function photoPath(
+  path: string | null,
+  setAt: string | null,
+): string | null {
+  if (!path) return null;
+  const v = setAt ? Math.round(Date.parse(setAt) / 1000) : 0;
+  return `/storage/v1/object/public/avatars/${path}?v=${v}`;
+}
+
+export interface ReportRow {
+  target: string;
+  what: string;
+  created_at: string | null;
+}
+export interface ReportStats {
+  photo: number;
+  username: number;
+  last: string | null;
+}
+
+/** Counts reports per target and kind and keeps each target's newest report time. */
+export function aggregateReports(rows: ReportRow[]): Map<string, ReportStats> {
+  const stats = new Map<string, ReportStats>();
+  for (const r of rows) {
+    const s = stats.get(r.target) ?? { photo: 0, username: 0, last: null };
+    if (r.what === "photo") s.photo++;
+    else s.username++;
+    if (r.created_at && (!s.last || r.created_at > s.last)) {
+      s.last = r.created_at;
+    }
+    stats.set(r.target, s);
+  }
+  return stats;
+}
+
+/** Reads every page (inclusive from/to, as PostgREST .range) until one comes back short. */
+export async function fetchAllPages<T>(
+  page: (from: number, to: number) => Promise<T[]>,
+  size = 1000,
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0;; from += size) {
+    const rows = await page(from, from + size - 1);
+    out.push(...rows);
+    if (rows.length < size) return out;
+  }
+}
+
+export function chunk<T>(items: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(items.slice(i, i + size));
+  }
+  return out;
+}
