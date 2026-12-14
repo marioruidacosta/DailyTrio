@@ -1,0 +1,24 @@
+.tabs { display: flex; border-bottom: 1px solid color-mix(in srgb, var(--ink-soft) 30%, transparent); }
+.tab { flex: 1; font: inherit; min-height: 48px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--ink-soft); cursor: pointer; }
+.tab[aria-selected='true'] { color: var(--ink); font-weight: 700; border-bottom-color: var(--ink); }
+.board-list { list-style: none; margin: 0; padding: 0; }
+.podium { display: flex; align-items: flex-end; gap: 4px; padding: 16px 8px; }
+.podium-place { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 12px; }
+.podium-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 6px; }
+.podium-spacer { height: 44px; }
+.me { background: var(--card); }
+.me .name { font-weight: 700; }
+.rank-ring { display: inline-flex; border-radius: 50%; border: 3px solid var(--ring, var(--ink-soft)); padding: 3px; flex: none; }
+.rank-ring-1 { --ring: #c9a227; }
+.rank-ring-2 { --ring: #9aa0a6; }
+.rank-ring-3 { --ring: #b06a3b; }
+.board-row { display: flex; align-items: center; gap: 12px; padding: 4px 4px 4px 16px; min-height: 56px; }
+.board-row.me { position: sticky; bottom: calc(56px + env(safe-area-inset-bottom)); box-shadow: 0 -2px 6px rgb(0 0 0 / 0.12); }
+.board-rank { width: 28px; font-weight: 600; }
+.board-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.board-gap { text-align: center; color: var(--ink-soft); padding: 4px 0; list-style: none; }
+.menu-wrap { position: relative; }
+.menu-button { font: inherit; width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; color: var(--ink); cursor: pointer; font-size: 1.25rem; }
+.menu { position: absolute; right: 0; top: 100%; z-index: 5; background: var(--card); border-radius: 12px; box-shadow: 0 4px 16px rgb(0 0 0 / 0.25); padding: 4px 0; min-width: 180px; display: flex; flex-direction: column; }
+.menu-item { font: inherit; text-align: left; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.toast { background: var(--ink); color: var(--paper); border-radius: 12px; padding: 12px 16px; position: fixed; left: 16px; right: 16px; bottom: calc(72px + env(safe-area-inset-bottom)); text-align: center; z-index: 10; }

@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import type { AccountApi } from '../api/account'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { fakeAccount, fakePlay, fullDay } from '../test-fakes'
 import { App } from './App'
@@ -33,5 +34,22 @@ describe('App', () => {
     window.location.hash = '#/play/2026-12-14/first_line'
     render(<App services={services()} />)
     expect(await screen.findByRole('heading', { name: 'First Line' })).toBeInTheDocument()
+  })
+
+  it('opens the Board and the Profile', async () => {
+    const account = {
+      onSession: (l: (s: { userId: string | null; isAnonymous: boolean; email: string | null }) => void) => {
+        l({ userId: null, isAnonymous: false, email: null })
+        return () => {}
+      },
+      boardToday: () => Promise.resolve([]),
+    } as unknown as AccountApi
+    window.location.hash = '#/board'
+    const { unmount } = render(<App services={{ ...services(), account }} />)
+    expect(await screen.findByRole('tab', { name: 'All time' })).toBeInTheDocument()
+    unmount()
+    window.location.hash = '#/profile'
+    render(<App services={{ ...services(), account }} />)
+    expect(await screen.findByRole('heading', { name: 'Sign in to join the leaderboard' })).toBeInTheDocument()
   })
 })
