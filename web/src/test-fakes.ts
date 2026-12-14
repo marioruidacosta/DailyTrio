@@ -1,4 +1,5 @@
 import type { AccountApi } from './api/account'
+import type { AdminApi } from './api/admin'
 import type { PlayApi } from './api/play'
 import type { AttemptView, DayView, PuzzleView, Status } from './api/types'
 import { KINDS } from './core/kinds'
@@ -69,4 +70,15 @@ export function fakeAccount(streak: number | null = null): AccountApi {
 /** A play fake that serves [day] for its own date; [actions] adds or replaces the action calls a test cares about. */
 export function playWith(day: DayView, actions: Partial<PlayApi> = {}): PlayApi {
   return { ...fakePlay([day], { [day.date]: day }), ...actions } as PlayApi
+}
+
+/** An AdminApi for a player who is not the owner; tests override the calls they care about. */
+export function fakeAdmin(over: Partial<AdminApi> = {}): AdminApi {
+  return {
+    whoami: () => Promise.resolve(false),
+    flagged: () => Promise.resolve([]),
+    restore: () => Promise.resolve(),
+    remove: () => Promise.resolve(),
+    ...over,
+  }
 }

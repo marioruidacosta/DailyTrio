@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { MyStats } from '../../api/types'
 import { BUILTIN_AVATARS, avatarPublicPath, photoUrl } from '../../core/avatars'
+import { useServices } from '../../app/servicesContext'
 import { Avatar } from '../../ui/Avatar'
 import { DeleteAccount } from './DeleteAccount'
 import { SignIn } from './SignIn'
@@ -23,7 +25,22 @@ function Stats({ stats }: { stats: MyStats }) {
   )
 }
 
+/** Once per visit: is this the owner? A failure just means no link. */
+function useIsAdmin(): boolean {
+  const { admin } = useServices()
+  const [isAdmin, setIsAdmin] = useState(false)
+  useEffect(() => {
+    let live = true
+    admin.whoami().then((yes) => live && setIsAdmin(yes), () => undefined)
+    return () => {
+      live = false
+    }
+  }, [admin])
+  return isAdmin
+}
+
 function ProfileContent({ model }: { model: ProfileModel }) {
+  const isAdmin = useIsAdmin()
   const profile = model.profile!
   const photo = profile.photoPath
     ? photoUrl((import.meta.env.VITE_SUPABASE_URL ?? '').trim(), avatarPublicPath(profile.photoPath, profile.photoSetAt))
@@ -49,6 +66,7 @@ function ProfileContent({ model }: { model: ProfileModel }) {
       {model.message && <p role="alert" className="error-text">{model.message}</p>}
       <Link to="/profile/avatar" className="btn btn-outline btn-block">Change avatar</Link>
       <Link to="/profile/blocked" className="btn btn-outline btn-block">Blocked players</Link>
+      {isAdmin && <Link to="/admin" className="btn btn-outline btn-block">Admin</Link>}
       <button type="button" className="btn btn-outline btn-block" disabled={model.busy} onClick={() => void model.signOut()}>
         Sign out
       </button>

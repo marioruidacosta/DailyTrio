@@ -1,12 +1,13 @@
 import { render, screen } from '@testing-library/react'
 import type { AccountApi } from '../api/account'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { fakeAccount, fakePlay, fullDay } from '../test-fakes'
+import { fakeAccount, fakeAdmin, fakePlay, fullDay } from '../test-fakes'
 import { App } from './App'
 
 const services = () => ({
   play: fakePlay([fullDay('2026-12-14')], { '2026-12-14': fullDay('2026-12-14') }),
   account: fakeAccount(),
+  admin: fakeAdmin(),
   now: () => new Date('2026-12-14T20:00:00Z'),
 })
 
