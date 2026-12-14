@@ -53,24 +53,52 @@ function problem(e: Record<string, unknown>): string | null {
   if (typeof e.id !== "string" || !SLUG.test(e.id) || e.id.length > 40) {
     return "id must be a slug of at most 40 characters";
   }
-  if (typeof e.wikidata !== "string" || !QID.test(e.wikidata)) return "bad wikidata id";
-  for (const k of STRINGS) if (!isText(e[k])) return `${k} must be a non-empty string`;
+  if (typeof e.wikidata !== "string" || !QID.test(e.wikidata)) {
+    return "bad wikidata id";
+  }
+  for (const k of STRINGS) {
+    if (!isText(e[k])) return `${k} must be a non-empty string`;
+  }
   for (const k of YEARS) if (!isInt(e[k])) return `${k} must be a whole year`;
-  if (!isInt(e.gutenberg) || e.gutenberg <= 0) return "gutenberg must be an ebook number";
-  if (e.fame !== 1 && e.fame !== 2 && e.fame !== 3) return "fame must be 1, 2 or 3";
-  if (e.translator !== undefined && !isText(e.translator)) return "bad translator";
-  if (e.translatorDied !== undefined && !isInt(e.translatorDied)) return "bad translatorDied";
-  if (e.translationYear !== undefined && !isInt(e.translationYear)) return "bad translationYear";
-  const known = new Set<string>(["id", "wikidata", "gutenberg", "fame", ...STRINGS, ...YEARS, ...OPTIONAL]);
-  for (const k of Object.keys(e)) if (!known.has(k)) return `unknown field ${k}`;
-  if (!isPublicDomain(e as unknown as FirstLineBook)) return "not public domain";
+  if (!isInt(e.gutenberg) || e.gutenberg <= 0) {
+    return "gutenberg must be an ebook number";
+  }
+  if (e.fame !== 1 && e.fame !== 2 && e.fame !== 3) {
+    return "fame must be 1, 2 or 3";
+  }
+  if (e.translator !== undefined && !isText(e.translator)) {
+    return "bad translator";
+  }
+  if (e.translatorDied !== undefined && !isInt(e.translatorDied)) {
+    return "bad translatorDied";
+  }
+  if (e.translationYear !== undefined && !isInt(e.translationYear)) {
+    return "bad translationYear";
+  }
+  const known = new Set<string>([
+    "id",
+    "wikidata",
+    "gutenberg",
+    "fame",
+    ...STRINGS,
+    ...YEARS,
+    ...OPTIONAL,
+  ]);
+  for (const k of Object.keys(e)) {
+    if (!known.has(k)) return `unknown field ${k}`;
+  }
+  if (!isPublicDomain(e as unknown as FirstLineBook)) {
+    return "not public domain";
+  }
   return null;
 }
 
 /** The catalogue JSON (an array of books) to books; throws on any invalid or duplicate entry. */
 export function parseFirstLines(json: string): FirstLineBook[] {
   const raw: unknown = JSON.parse(json);
-  if (!Array.isArray(raw)) throw new Error("first-lines.json: expected an array");
+  if (!Array.isArray(raw)) {
+    throw new Error("first-lines.json: expected an array");
+  }
   const ids = new Set<string>();
   const qids = new Set<string>();
   return raw.map((e, i) => {
@@ -79,10 +107,20 @@ export function parseFirstLines(json: string): FirstLineBook[] {
     }
     const entry = e as Record<string, unknown>;
     const why = problem(entry);
-    if (why) throw new Error(`first-lines.json entry ${i} (${String(entry.id)}): ${why}`);
+    if (why) {
+      throw new Error(
+        `first-lines.json entry ${i} (${String(entry.id)}): ${why}`,
+      );
+    }
     const b = entry as unknown as FirstLineBook;
-    if (ids.has(b.id)) throw new Error(`first-lines.json: duplicate id ${b.id}`);
-    if (qids.has(b.wikidata)) throw new Error(`first-lines.json: duplicate wikidata ${b.wikidata} (${b.id})`);
+    if (ids.has(b.id)) {
+      throw new Error(`first-lines.json: duplicate id ${b.id}`);
+    }
+    if (qids.has(b.wikidata)) {
+      throw new Error(
+        `first-lines.json: duplicate wikidata ${b.wikidata} (${b.id})`,
+      );
+    }
     ids.add(b.id);
     qids.add(b.wikidata);
     return b;
@@ -90,6 +128,10 @@ export function parseFirstLines(json: string): FirstLineBook[] {
 }
 
 /** Reads `${dataDir}/books/first-lines.json`; throws on any invalid entry. */
-export async function loadFirstLines(dataDir: string): Promise<FirstLineBook[]> {
-  return parseFirstLines(await Deno.readTextFile(`${dataDir}/books/first-lines.json`));
+export async function loadFirstLines(
+  dataDir: string,
+): Promise<FirstLineBook[]> {
+  return parseFirstLines(
+    await Deno.readTextFile(`${dataDir}/books/first-lines.json`),
+  );
 }

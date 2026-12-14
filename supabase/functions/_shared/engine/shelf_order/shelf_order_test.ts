@@ -24,7 +24,11 @@ Deno.test("deterministic per date and key", () => {
   assertEquals(a, generateShelfOrder(MON, [...books].reverse(), K, none, none));
   assertEquals(a.kind, "shelf_order");
   assertEquals(a.public.books.length, SHELF_SIZE);
-  assertEquals(Object.keys(a.public.books[0]).sort(), ["author", "id", "title"]);
+  assertEquals(Object.keys(a.public.books[0]).sort(), [
+    "author",
+    "id",
+    "title",
+  ]);
 });
 
 Deno.test("five distinct years and the gap rule hold for every day of a year", () => {
@@ -38,7 +42,9 @@ Deno.test("five distinct years and the gap rule hold for every day of a year", (
     assertEquals(years, [...years].sort((a, b) => a - b), date);
     const gaps = years.slice(1).map((y, i) => y - years[i]);
     for (const g of gaps) assert(g >= MIN_GAP[d], `${date} gap ${g}`);
-    if (d === 7) assert(gaps.filter((g) => g <= 5).length >= 2, `${date} sunday`);
+    if (d === 7) {
+      assert(gaps.filter((g) => g <= 5).length >= 2, `${date} sunday`);
+    }
     for (const id of p.secret.order) {
       assert(fameOf.get(id)! <= tierFor(d), `${date} fame`);
     }
@@ -91,7 +97,9 @@ Deno.test("falls back when the window empties the pool", () => {
     for (let i = 1; i < years.length; i++) {
       assert(years[i] - years[i - 1] >= MIN_GAP[d], `${date} gap`);
     }
-    for (const id of p.secret.order) assert(fameOf.get(id)! <= tierFor(d), date);
+    for (const id of p.secret.order) {
+      assert(fameOf.get(id)! <= tierFor(d), date);
+    }
   }
 });
 
@@ -110,7 +118,11 @@ Deno.test("keeps the same-day exclusion when falling back", () => {
 
 Deno.test("throws when the catalogue cannot meet the gap rule", () => {
   assertThrows(() => generateShelfOrder(MON, books.slice(0, 4), K, none, none));
-  const close = books.slice(0, 40).map((b, i) => ({ ...b, year: 1900 + i, fame: 1 as const }));
+  const close = books.slice(0, 40).map((b, i) => ({
+    ...b,
+    year: 1900 + i,
+    fame: 1 as const,
+  }));
   assertThrows(() => generateShelfOrder(MON, close, K, none, none));
 });
 
@@ -133,8 +145,14 @@ Deno.test("positionsRight", () => {
 
 Deno.test("shelfHint", () => {
   const s = secret();
-  assertEquals(shelfHint(s, ["b", "a", "c", "d", "e"]), { book: "a", position: 0 });
-  assertEquals(shelfHint(s, ["a", "b", "e", "c", "d"]), { book: "c", position: 2 });
+  assertEquals(shelfHint(s, ["b", "a", "c", "d", "e"]), {
+    book: "a",
+    position: 0,
+  });
+  assertEquals(shelfHint(s, ["a", "b", "e", "c", "d"]), {
+    book: "c",
+    position: 2,
+  });
   const p = generateShelfOrder(MON, books, K, none, none);
   const h = shelfHint(p.secret, p.public.books.map((b) => b.id));
   assertEquals(h.book, p.secret.order[h.position]);

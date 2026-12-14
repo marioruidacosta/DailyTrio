@@ -79,7 +79,9 @@ export async function gutenbergText(id: number): Promise<string> {
     throw new Error(`ebook ${id}: HTTP ${res.status}`);
   }
   const text = await res.text();
-  if (!text.includes("*** START OF")) throw new Error(`ebook ${id}: no Gutenberg start marker`);
+  if (!text.includes("*** START OF")) {
+    throw new Error(`ebook ${id}: no Gutenberg start marker`);
+  }
   await Deno.mkdir(CACHE, { recursive: true });
   await Deno.writeTextFile(path, text);
   return text;
@@ -94,12 +96,16 @@ async function main(): Promise<number> {
       body = stripGutenbergHeader(await gutenbergText(b.gutenberg));
     } catch (e) {
       mismatches++;
-      console.log(`MISSING ${b.id} (ebook ${b.gutenberg}): ${(e as Error).message}`);
+      console.log(
+        `MISSING ${b.id} (ebook ${b.gutenberg}): ${(e as Error).message}`,
+      );
       continue;
     }
     if (!openingFound(body, b.text)) {
       mismatches++;
-      console.log(`MISMATCH ${b.id} (ebook ${b.gutenberg}): ${b.text.slice(0, 80)}`);
+      console.log(
+        `MISMATCH ${b.id} (ebook ${b.gutenberg}): ${b.text.slice(0, 80)}`,
+      );
     }
   }
   console.log(`${books.length} checked, ${mismatches} mismatches`);

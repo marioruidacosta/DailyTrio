@@ -1,6 +1,11 @@
 import { assert, assertEquals, assertThrows } from "@std/assert";
 import { normalizeSearch } from "../books.ts";
-import { type FirstLineBook, isPublicDomain, loadFirstLines, parseFirstLines } from "./catalogue.ts";
+import {
+  type FirstLineBook,
+  isPublicDomain,
+  loadFirstLines,
+  parseFirstLines,
+} from "./catalogue.ts";
 
 const books = await loadFirstLines("data");
 
@@ -53,26 +58,38 @@ Deno.test("ids and wikidata ids are unique", () => {
 
 Deno.test("text is 20 to 600 characters", () => {
   for (const b of books) {
-    assert(b.text.length >= 20 && b.text.length <= 600, `${b.id}: ${b.text.length}`);
+    assert(
+      b.text.length >= 20 && b.text.length <= 600,
+      `${b.id}: ${b.text.length}`,
+    );
   }
 });
 
 /** First letters of the author's capitalised name words, in order ("de", "van", "von" skipped). */
 function nameInitials(author: string): string {
-  return author.split(/[\s-]+/).filter((w) => /^\p{Lu}/u.test(w)).map((w) => normalizeSearch(w)[0]).join("");
+  return author.split(/[\s-]+/).filter((w) => /^\p{Lu}/u.test(w)).map((w) =>
+    normalizeSearch(w)[0]
+  ).join("");
 }
 
 Deno.test("nameInitials keeps order and skips particles", () => {
   assertEquals(nameInitials("Jane Austen"), "ja");
   assertEquals(nameInitials("Bernardin de Saint-Pierre"), "bsp");
   assertEquals(nameInitials("Émile Zola"), "ez");
-  assert(nameInitials("Jane Austen") !== normalizeSearch("A. J.").replaceAll(" ", ""));
+  assert(
+    nameInitials("Jane Austen") !==
+      normalizeSearch("A. J.").replaceAll(" ", ""),
+  );
 });
 
 Deno.test("initials match author", () => {
   for (const b of books) {
     const letters = normalizeSearch(b.initials).replaceAll(" ", "");
-    assertEquals(letters, nameInitials(b.author), `${b.id}: ${b.initials} vs ${b.author}`);
+    assertEquals(
+      letters,
+      nameInitials(b.author),
+      `${b.id}: ${b.initials} vs ${b.author}`,
+    );
   }
 });
 
@@ -81,14 +98,27 @@ Deno.test("id is at most 40 characters", () => {
 });
 
 Deno.test("parseFirstLines rejects an invalid entry", () => {
-  const bad = (b: unknown) => assertThrows(() => parseFirstLines(JSON.stringify([b])), Error, "test-book");
+  const bad = (b: unknown) =>
+    assertThrows(
+      () => parseFirstLines(JSON.stringify([b])),
+      Error,
+      "test-book",
+    );
   assertEquals(parseFirstLines(JSON.stringify([base])), [base]);
   bad({ ...base, year: 1931 });
-  assertThrows(() => parseFirstLines(JSON.stringify([{ ...base, id: "Test Book" }])), Error, "Test Book");
+  assertThrows(
+    () => parseFirstLines(JSON.stringify([{ ...base, id: "Test Book" }])),
+    Error,
+    "Test Book",
+  );
   bad({ ...base, wikidata: "1" });
   bad({ ...base, fame: 4 });
   bad({ ...base, text: "" });
   bad({ ...translated, translatorDied: undefined });
-  assertThrows(() => parseFirstLines(JSON.stringify([base, base])), Error, "duplicate");
+  assertThrows(
+    () => parseFirstLines(JSON.stringify([base, base])),
+    Error,
+    "duplicate",
+  );
   assertThrows(() => parseFirstLines("{}"), Error);
 });

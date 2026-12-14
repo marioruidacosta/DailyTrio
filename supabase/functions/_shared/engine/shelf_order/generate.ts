@@ -27,7 +27,10 @@ const CLOSE_PAIRS = 2;
 const CLOSE_YEARS = 5;
 export const MAX_SHELF_ATTEMPTS = 300;
 
-const byId = (a: ShelfBook, b: ShelfBook) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+const byId = (
+  a: ShelfBook,
+  b: ShelfBook,
+) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 function farEnough(picked: ShelfBook[], b: ShelfBook, gap: number): boolean {
   return picked.every((p) => Math.abs(p.year - b.year) >= gap);
@@ -122,7 +125,9 @@ export function generateShelfOrder(
   const tier = tierFor(difficulty);
   const rng = mulberry32(seedFor(key, date, "shelf_order"));
   const sortedBooks = [...books].sort(byId);
-  const allowed = sortedBooks.filter((b) => !sameDay.has(b.id) && !sameDay.has(b.wikidata));
+  const allowed = sortedBooks.filter((b) =>
+    !sameDay.has(b.id) && !sameDay.has(b.wikidata)
+  );
   const inTier = allowed.filter((b) => b.fame <= tier);
   const fresh = (b: ShelfBook) => !avoid.has(b.id) && !avoid.has(b.wikidata);
   const pools = [inTier.filter(fresh), inTier, allowed];

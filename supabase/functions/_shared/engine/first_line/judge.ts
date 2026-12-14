@@ -27,7 +27,9 @@ export interface FirstLineSecret {
 export function cutOpening(text: string): string {
   if (text.length <= FIRST_LINE_MAX_CHARS) return text;
   const head = text.slice(0, FIRST_LINE_MAX_CHARS);
-  const end = /\s/.test(text[FIRST_LINE_MAX_CHARS]) ? head.length : lastWhitespace(head);
+  const end = /\s/.test(text[FIRST_LINE_MAX_CHARS])
+    ? head.length
+    : lastWhitespace(head);
   return `${(end > 0 ? head.slice(0, end) : head).trimEnd()}…`;
 }
 

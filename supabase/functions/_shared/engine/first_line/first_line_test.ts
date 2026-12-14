@@ -24,7 +24,9 @@ Deno.test("same date and key give the same book", () => {
 
 Deno.test("picks from the day's tier", () => {
   const fame = (d: string) =>
-    books.find((b) => b.id === generateFirstLine(d, books, K, none).secret.bookId)!
+    books.find((b) =>
+      b.id === generateFirstLine(d, books, K, none).secret.bookId
+    )!
       .fame;
   assertEquals(fame(MON), 1);
   assertEquals(fame(WED), 2);
@@ -115,8 +117,13 @@ Deno.test("cluesShown", () => {
 
 Deno.test("firstLineHint", () => {
   const s: FirstLineSecret = {
-    bookId: "x", wikidata: "Q1", title: "T", author: "Jane Austen", year: 1813,
-    text: "t", clues: ["J. A.", "1810s", "England"],
+    bookId: "x",
+    wikidata: "Q1",
+    title: "T",
+    author: "Jane Austen",
+    year: 1813,
+    text: "t",
+    clues: ["J. A.", "1810s", "England"],
   };
   assertEquals(firstLineHint(s, 0), "J. A.");
   assertEquals(firstLineHint(s, 2), "England");

@@ -23,15 +23,24 @@ function problem(e: Record<string, unknown>): string | null {
   if (typeof e.id !== "string" || !SLUG.test(e.id) || e.id.length > 40) {
     return "id must be a slug of at most 40 characters";
   }
-  if (typeof e.wikidata !== "string" || !QID.test(e.wikidata)) return "bad wikidata id";
+  if (typeof e.wikidata !== "string" || !QID.test(e.wikidata)) {
+    return "bad wikidata id";
+  }
   if (!isText(e.title)) return "title must be a non-empty string";
   if (!isText(e.author)) return "author must be a non-empty string";
   const now = new Date().getUTCFullYear();
-  if (typeof e.year !== "number" || !Number.isInteger(e.year) || e.year < FIRST_YEAR || e.year > now) {
+  if (
+    typeof e.year !== "number" || !Number.isInteger(e.year) ||
+    e.year < FIRST_YEAR || e.year > now
+  ) {
     return `year must be a whole year from ${FIRST_YEAR} to ${now}`;
   }
-  if (e.fame !== 1 && e.fame !== 2 && e.fame !== 3) return "fame must be 1, 2 or 3";
-  for (const k of Object.keys(e)) if (!KNOWN.has(k)) return `unknown field ${k}`;
+  if (e.fame !== 1 && e.fame !== 2 && e.fame !== 3) {
+    return "fame must be 1, 2 or 3";
+  }
+  for (const k of Object.keys(e)) {
+    if (!KNOWN.has(k)) return `unknown field ${k}`;
+  }
   return null;
 }
 
@@ -48,12 +57,18 @@ export function parseShelf(json: string): ShelfBook[] {
     }
     const entry = e as Record<string, unknown>;
     const why = problem(entry);
-    if (why) throw new Error(`shelf.json entry ${i} (${String(entry.id)}): ${why}`);
+    if (why) {
+      throw new Error(`shelf.json entry ${i} (${String(entry.id)}): ${why}`);
+    }
     const b = entry as unknown as ShelfBook;
     const work = `${b.title.toLowerCase()}|${b.author.toLowerCase()}`;
     if (ids.has(b.id)) throw new Error(`shelf.json: duplicate id ${b.id}`);
-    if (qids.has(b.wikidata)) throw new Error(`shelf.json: duplicate wikidata ${b.wikidata} (${b.id})`);
-    if (works.has(work)) throw new Error(`shelf.json: duplicate title and author (${b.id})`);
+    if (qids.has(b.wikidata)) {
+      throw new Error(`shelf.json: duplicate wikidata ${b.wikidata} (${b.id})`);
+    }
+    if (works.has(work)) {
+      throw new Error(`shelf.json: duplicate title and author (${b.id})`);
+    }
     ids.add(b.id);
     qids.add(b.wikidata);
     works.add(work);
