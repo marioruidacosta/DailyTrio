@@ -117,6 +117,25 @@ class PlayJsonTest {
         assertTrue(d.puzzles.none { it is PuzzleView.FirstLine || it is PuzzleView.ShelfOrder })
     }
 
+    @Test fun `unknown or broken hint shapes throw SerializationException`() {
+        val head = """{"attempt":{"status":"playing","practice":false,"score":0,"hintUsed":true,"hint":"""
+        for (hint in listOf(
+            """{"x":1}""",
+            """{"book":"b"}""",
+            """{"book":"b","position":"two"}""",
+            """{"glyph":7}""",
+            """[]""",
+        )) {
+            assertFailsWith<kotlinx.serialization.SerializationException>(hint) {
+                PlayJson.action("$head$hint}}", Kind.SHELF_ORDER, "hint")
+            }
+        }
+        val unknown = assertFailsWith<kotlinx.serialization.SerializationException> {
+            PlayJson.json.decodeFromString(HintSerializer, """{"x":1}""")
+        }
+        assertEquals("unknown hint shape", unknown.message)
+    }
+
     @Test fun `decodes lock hint`() {
         val r = PlayJson.action(fixture("hint_lock.json"), Kind.SHELF_ORDER, "hint")
         assertEquals(Hint.Lock("b", 2), r.attempt.hint)

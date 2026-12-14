@@ -9,8 +9,8 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -172,10 +172,21 @@ object HintSerializer : KSerializer<Hint> {
     override fun deserialize(decoder: Decoder): Hint {
         val el = (decoder as JsonDecoder).decodeJsonElement()
         if (el is JsonPrimitive) return Hint.Text(el.content)
-        val o = el.jsonObject
-        if ("book" in o) return Hint.Lock(o.getValue("book").jsonPrimitive.content, o.getValue("position").jsonPrimitive.int)
-        return Hint.GlyphHint(o.getValue("glyph").jsonPrimitive.int, o.getValue("meaning").jsonPrimitive.content)
+        val o = el as? JsonObject ?: throw SerializationException("hint is not text or an object")
+        return when {
+            "book" in o -> Hint.Lock(o.text("book"), o.number("position"))
+            "glyph" in o -> Hint.GlyphHint(o.number("glyph"), o.text("meaning"))
+            else -> throw SerializationException("unknown hint shape")
+        }
     }
+
+    private fun JsonObject.text(key: String): String =
+        (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            ?: throw SerializationException("hint: $key must be text")
+
+    private fun JsonObject.number(key: String): Int =
+        (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
+            ?: throw SerializationException("hint: $key must be a whole number")
 
     override fun serialize(encoder: Encoder, value: Hint) = throw SerializationException("Hint is decode-only")
 }

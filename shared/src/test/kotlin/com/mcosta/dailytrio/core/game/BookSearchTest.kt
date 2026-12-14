@@ -24,6 +24,17 @@ class BookSearchTest {
         assertEquals(all, BookSearch.filter(all, "jane"))
     }
 
+    @Test fun `apostrophes are ignored in titles and queries`() {
+        val alice = BookChoice("Q3", "Alice's Adventures in Wonderland", "Lewis Carroll")
+        val curly = BookChoice("Q4", "The Pilgrim’s Progress", "John Bunyan")
+        val books = listOf(pride, alice, curly)
+        assertEquals(listOf(alice), BookSearch.filter(books, "alices"))
+        assertEquals(listOf(alice), BookSearch.filter(books, "alice's"))
+        assertEquals(listOf(alice), BookSearch.filter(books, "alice’s adv"))
+        assertEquals(listOf(curly), BookSearch.filter(books, "pilgrims"))
+        assertEquals(listOf(curly), BookSearch.filter(books, "pilgrim's"))
+    }
+
     @Test fun `blank query finds nothing`() {
         assertTrue(BookSearch.filter(all, "").isEmpty())
         assertTrue(BookSearch.filter(all, "   ").isEmpty())

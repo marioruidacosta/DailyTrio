@@ -21,6 +21,7 @@ object BookSearch {
             .replace(Regex("\\p{Mn}+"), "")
             .lowercase()
 
+    /** Apostrophes are dropped first, so "Alice's" and "alices" are the same word. */
     private fun words(text: String): List<String> =
-        normalize(text).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+        normalize(text).replace(Regex("['\u2019]"), "").split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
 }
