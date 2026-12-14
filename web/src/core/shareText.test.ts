@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dayNumber, shareText, DEFAULT_SHARE_LABELS, GAME_URL } from './shareText'
-import type { AttemptView, DayView, ShareLabels, Status } from './shareText'
+import type { ShareLabels } from './shareText'
+import type { AttemptView, DayView, PuzzleView, Status } from '../api/types'
 import { KINDS } from './kinds'
 
 const labels: ShareLabels = {
@@ -25,7 +26,7 @@ function day(
   shelf = attempt('solved'),
 ): DayView {
   const attempts = [rule, glyph, bridge, firstLine, shelf]
-  return { date, puzzles: KINDS.map((kind, i) => ({ kind, attempt: attempts[i] })) }
+  return { date, puzzles: KINDS.map((kind, i) => ({ kind, attempt: attempts[i] }) as unknown as PuzzleView) }
 }
 
 describe('shareText', () => {

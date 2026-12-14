@@ -1,28 +1,8 @@
 import { FIRST_DAY } from './days'
 import { KINDS } from './kinds'
-import type { Kind } from './kinds'
+import type { DayView, PuzzleView, Status } from '../api/types'
 
 export const GAME_URL = 'https://marioruidacosta.github.io/DailyTrio/app/'
-
-export type Status = 'playing' | 'solved' | 'failed' | 'gave_up'
-
-// Minimal shapes shareText needs, as the `play` function sends them. Task 4 moves these to api/types.ts.
-export interface AttemptView {
-  status: Status
-  practice: boolean
-  score: number
-  hintUsed: boolean
-}
-
-export interface PuzzleView {
-  kind: Kind
-  attempt: AttemptView
-}
-
-export interface DayView {
-  date: string
-  puzzles: PuzzleView[]
-}
 
 /** The fixed pieces of the share text; same values as the Android strings.xml. */
 export interface ShareLabels {
