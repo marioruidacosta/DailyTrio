@@ -207,3 +207,16 @@ Deno.test("parseShelfEdits reads drop, title, author and tier maps", () => {
   assertThrows(() => parseShelfEdits('{"drop":{},"title":{}}'), Error, "author");
   assertThrows(() => parseShelfEdits('{"drop":{},"title":{},"author":{},"year":{}}'), Error, "year");
 });
+
+Deno.test("every committed title, author and tier fix names a live shelf book", async () => {
+  const edits = parseShelfEdits(await Deno.readTextFile("data/books/shelf-edits.json"));
+  const shelf: { wikidata: string }[] = JSON.parse(await Deno.readTextFile("data/books/shelf.json"));
+  const live = new Set(shelf.map((b) => b.wikidata));
+  const stale: string[] = [];
+  for (const part of ["title", "author", "tier"] as const) {
+    for (const q of Object.keys(edits[part])) {
+      if (!live.has(q) || q in edits.drop) stale.push(`${part} ${q}`);
+    }
+  }
+  assertEquals(stale, []);
+});
