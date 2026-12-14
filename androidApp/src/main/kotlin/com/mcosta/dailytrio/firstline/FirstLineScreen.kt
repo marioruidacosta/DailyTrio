@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
@@ -64,7 +65,8 @@ fun FirstLineScreen(viewModel: FirstLineViewModel, modifier: Modifier = Modifier
         onReload = viewModel::load,
     ) {
         state.error?.let { ErrorBanner(it, onRetry = viewModel::retry) }
-        QuoteCard(puzzle.public.text)
+        // Once the answer shows, its full opening replaces the cut quote.
+        if (puzzle.attempt.explanation == null) QuoteCard(puzzle.public.text)
         Clues(puzzle.attempt.clues.orEmpty())
         WrongGuesses(state.wrongGuesses, puzzle.public.choices)
         if (state.playing) Search(state, viewModel)
@@ -97,7 +99,7 @@ private fun WrongGuesses(ids: List<String>, choices: List<BookChoice>) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.first_line_wrong_label), style = MaterialTheme.typography.labelMedium)
         ids.forEach { id ->
-            val title = choices.firstOrNull { it.id == id }?.title ?: id
+            val title = choices.firstOrNull { it.id == id }?.title ?: stringResource(R.string.first_line_unknown_book)
             val description = stringResource(R.string.first_line_wrong_item, title)
             Text(
                 title,
@@ -130,7 +132,9 @@ private fun ColumnScope.Search(state: FirstLineUiState, viewModel: FirstLineView
     }
     state.results.forEach { book ->
         Column(
-            Modifier.fillMaxWidth().clickable(enabled = state.canGuess) { pending = book.id }.padding(vertical = 8.dp),
+            Modifier.fillMaxWidth()
+                .clickable(enabled = state.canGuess, role = Role.Button) { pending = book.id }
+                .padding(vertical = 8.dp),
         ) {
             Text(book.title, style = MaterialTheme.typography.titleMedium)
             Text(book.author, style = MaterialTheme.typography.bodyMedium)

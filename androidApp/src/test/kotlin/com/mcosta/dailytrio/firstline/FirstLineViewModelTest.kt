@@ -149,8 +149,10 @@ class FirstLineViewModelTest {
 
     @Test
     fun `a right guess solves`() = runTest {
-        val vm = viewModel()
+        val saved = SavedStateHandle()
+        val vm = viewModel(saved)
         runCurrent()
+        vm.query("moby")
         vm.guess(moby)
         runCurrent()
 
@@ -159,6 +161,8 @@ class FirstLineViewModelTest {
         assertEquals(100, state.puzzle!!.attempt.score)
         assertEquals(1, state.solvedPulse)
         assertEquals(0, state.wrongPulse)
+        assertEquals("", state.query)
+        assertEquals("", saved.get<String>("query"))
     }
 
     @Test

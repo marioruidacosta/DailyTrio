@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -49,7 +50,6 @@ import com.mcosta.dailytrio.core.model.ShelfCard
 import com.mcosta.dailytrio.ui.common.ErrorBanner
 import com.mcosta.dailytrio.ui.common.PuzzleChrome
 import com.mcosta.dailytrio.ui.common.politeLive
-import kotlin.math.roundToInt
 
 private val CARD_GAP = 8.dp
 
@@ -79,7 +79,7 @@ fun ShelfScreen(viewModel: ShelfViewModel, modifier: Modifier = Modifier) {
         state.error?.let { ErrorBanner(it, onRetry = viewModel::retry) }
         if (state.playing) {
             Text(
-                stringResource(R.string.shelf_tries_left, state.triesLeft, SHELF_TRIES),
+                stringResource(R.string.shelf_tries_left, state.triesLeft, MAX_SHELF_TRIES),
                 Modifier.politeLive(),
                 style = MaterialTheme.typography.titleMedium,
             )
@@ -99,8 +99,10 @@ private fun Shelf(state: ShelfUiState, books: List<ShelfCard>, onMove: (Int, Int
     val byId = books.associateBy { it.id }
     var dragging by remember { mutableIntStateOf(-1) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
-    var step by remember { mutableFloatStateOf(0f) }
+    // Each card's own height in px, by book id: wrapped titles make cards differ.
+    val heights = remember { mutableStateMapOf<String, Int>() }
     val move by rememberUpdatedState(onMove)
+    val draft by rememberUpdatedState(state.draft)
     val count = state.draft.order.size
     val gapPx = with(LocalDensity.current) { CARD_GAP.toPx() }
     Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
@@ -120,7 +122,7 @@ private fun Shelf(state: ShelfUiState, books: List<ShelfCard>, onMove: (Int, Int
                 Card(
                     Modifier
                         .fillMaxWidth()
-                        .onSizeChanged { step = it.height + gapPx }
+                        .onSizeChanged { heights[id] = it.height }
                         .zIndex(if (lifted) 1f else 0f)
                         .graphicsLayer { translationY = if (lifted) dragOffset else 0f }
                         .alpha(if (lifted) 0.85f else 1f)
@@ -136,10 +138,11 @@ private fun Shelf(state: ShelfUiState, books: List<ShelfCard>, onMove: (Int, Int
                                     dragOffset += amount.y
                                 },
                                 onDragEnd = {
-                                    val target = (index + (dragOffset / step.coerceAtLeast(1f)).roundToInt()).coerceIn(0, count - 1)
+                                    val sizes = draft.order.map { heights[it]?.toFloat() ?: 0f }
+                                    val target = draft.dropTarget(index, dragOffset, sizes, gapPx)
                                     dragging = -1
                                     dragOffset = 0f
-                                    move(index, target)
+                                    if (target != index) move(index, target)
                                 },
                                 onDragCancel = {
                                     dragging = -1
@@ -147,7 +150,7 @@ private fun Shelf(state: ShelfUiState, books: List<ShelfCard>, onMove: (Int, Int
                                 },
                             )
                         }
-                        .semantics {
+                        .semantics(mergeDescendants = true) {
                             contentDescription = description
                             if (movable) {
                                 customActions = buildList {

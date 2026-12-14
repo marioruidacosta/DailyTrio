@@ -1,6 +1,7 @@
 package com.mcosta.dailytrio.today
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -88,6 +89,14 @@ class TodayScreenTest {
         show { DayView("2026-12-14", five().reversed()) }
 
         assertEquals(Kind.entries.map(::titleOf), titlesTopToBottom())
+    }
+
+    @Test
+    fun `on a normal screen the list scrolls down to the Shelf Order card`() {
+        show { DayView("2026-12-14", five()) }
+
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Shelf Order"))
+        compose.onNodeWithText("Shelf Order").assertIsDisplayed()
     }
 
     @Test

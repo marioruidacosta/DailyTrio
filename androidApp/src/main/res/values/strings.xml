@@ -78,15 +78,18 @@
     <string name="explain_glyph">The answer: %1$s</string>
     <string name="explain_bridge">One way across: %1$s</string>
     <string name="explain_first_line">%1$s by %2$s (%3$d)</string>
+    <string name="explain_shelf_title">Publication order</string>
+    <string name="explain_shelf_item">%1$d. %2$s by %3$s (%4$d)</string>
+
     <string name="first_line_guesses_left">%1$d of %2$d left</string>
     <string name="first_line_search_label">Search by title or author</string>
     <string name="first_line_wrong_label">Not these</string>
     <string name="first_line_wrong_item">%1$s, wrong guess</string>
+    <string name="first_line_unknown_book">Unknown book</string>
     <string name="first_line_confirm_title">Guess %1$s?</string>
     <string name="first_line_confirm_yes">Guess</string>
     <string name="first_line_no_match">No matching book</string>
-    <string name="explain_shelf_title">Publication order</string>
-    <string name="explain_shelf_item">%1$d. %2$s by %3$s (%4$d)</string>
+
     <string name="shelf_tries_left">%1$d of %2$d left</string>
     <string name="shelf_oldest">Oldest</string>
     <string name="shelf_newest">Newest</string>

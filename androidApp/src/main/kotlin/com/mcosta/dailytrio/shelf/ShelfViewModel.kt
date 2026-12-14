@@ -19,15 +19,40 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
-/** Tries in total; "3 of 4 left" is this minus the tries already made. */
-const val SHELF_TRIES = 4
+/**
+ * Tries in total; "3 of 4 left" is this minus the tries already made. Mirrors the server's MAX_SHELF_TRIES
+ * (supabase/functions/_shared/engine/shelf_order/judge.ts).
+ */
+const val MAX_SHELF_TRIES = 4
 
 /** The nearest unlocked slot above [index], or null when there is none; "Move up" goes there. */
 fun ShelfDraft.moveUpTarget(index: Int): Int? = (index - 1 downTo 0).firstOrNull { it !in locked }
 
 /** The nearest unlocked slot below [index], or null when there is none; "Move down" goes there. */
 fun ShelfDraft.moveDownTarget(index: Int): Int? = (index + 1 until order.size).firstOrNull { it !in locked }
+
+/**
+ * Where a book dragged from [from] by [offset] pixels lands. It passes a neighbour once it is past that card's
+ * middle, using each card's own height from [heights] plus [gap]. A locked target steps back toward [from], so the
+ * result is [from] (no move) when every slot on the way is locked.
+ */
+fun ShelfDraft.dropTarget(from: Int, offset: Float, heights: List<Float>, gap: Float): Int {
+    val dir = if (offset >= 0f) 1 else -1
+    var target = from
+    var passed = 0f
+    var next = from + dir
+    while (next in order.indices) {
+        val span = heights.getOrElse(next) { 0f } + gap
+        if (abs(offset) < passed + span / 2) break
+        passed += span
+        target = next
+        next += dir
+    }
+    while (target != from && target in locked) target -= dir
+    return target
+}
 
 data class ShelfUiState(
     val puzzle: PuzzleView.ShelfOrder? = null,
@@ -43,9 +68,11 @@ data class ShelfUiState(
     val solvedPulse: Int = 0,
 ) {
     val playing: Boolean get() = puzzle?.attempt?.status == Status.PLAYING
-    val triesLeft: Int get() = (SHELF_TRIES - puzzle?.attempt?.tries.orEmpty().size).coerceAtLeast(0)
+    val triesLeft: Int get() = (MAX_SHELF_TRIES - puzzle?.attempt?.tries.orEmpty().size).coerceAtLeast(0)
     val canMove: Boolean get() = playing && !busy
-    val canSubmit: Boolean get() = playing && !busy
+
+    /** Off while the draft is the order just tried: sending it again would cost nothing and teach nothing. */
+    val canSubmit: Boolean get() = playing && !busy && draft.order != puzzle?.attempt?.tries?.lastOrNull()?.order
 }
 
 /** Only the draft order is kept in [savedState]; the tries, hint and book details come back from the server. */
@@ -159,10 +186,11 @@ class ShelfViewModel(
     /**
      * Puts [draft] into [s], first applying the attempt's hint lock: the locked book goes to its place by swapping
      * with whoever sits there. If that moves a book the marks no longer describe the draft, so they are dropped.
+     * A finished puzzle keeps no lock, so no lock icon shows.
      */
     private fun withLock(s: ShelfUiState, draft: ShelfDraft, marks: List<Boolean>?): ShelfUiState {
         val lock = (s.puzzle?.attempt?.hint as? Hint.Lock)?.takeIf { s.playing }
-        var next = draft
+        var next = if (s.playing) draft else ShelfDraft(draft.order)
         if (lock != null && lock.position in draft.order.indices && lock.book in draft.order) {
             val order = draft.order.toMutableList()
             val at = order.indexOf(lock.book)

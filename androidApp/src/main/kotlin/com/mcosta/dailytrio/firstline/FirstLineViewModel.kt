@@ -20,7 +20,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Guesses in total; "4 of 6 left" is this minus the wrong guesses. */
+/**
+ * Guesses in total; "4 of 6 left" is this minus the wrong guesses. Mirrors the server's MAX_FIRST_LINE_GUESSES
+ * (supabase/functions/_shared/engine/first_line/judge.ts).
+ */
 const val FIRST_LINE_GUESSES = 6
 
 data class FirstLineUiState(

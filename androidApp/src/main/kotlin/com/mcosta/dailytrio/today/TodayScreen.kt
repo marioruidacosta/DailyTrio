@@ -70,6 +70,7 @@ internal fun TodayContent(
     val shareMessage = remember(state.date, state.puzzles, state.streak, shareLabels) {
         state.date?.let { shareText(DayView(it, state.puzzles), state.streak, shareLabels) }
     }
+    val ordered = remember(state.puzzles) { state.puzzles.sortedBy { it.kind } }
     LazyColumn(
         modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -84,7 +85,7 @@ internal fun TodayContent(
         }
         val date = state.date
         if (date != null) {
-            items(state.puzzles.sortedBy { it.kind }, key = { it.kind }) { puzzle ->
+            items(ordered, key = { it.kind }) { puzzle ->
                 PuzzleCard(puzzle, onClick = { onOpenPuzzle(date, puzzle.kind) })
             }
             if (state.puzzles.isNotEmpty()) item { TodayFooter(state.dayScore, state.streak) }

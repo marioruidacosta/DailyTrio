@@ -1,6 +1,7 @@
 package com.mcosta.dailytrio.shelf
 
 import androidx.lifecycle.SavedStateHandle
+import com.mcosta.dailytrio.core.game.ShelfDraft
 import com.mcosta.dailytrio.core.model.ActionResult
 import com.mcosta.dailytrio.core.model.AttemptView
 import com.mcosta.dailytrio.core.model.DayView
@@ -64,7 +65,8 @@ private class ShelfPlay : PlayApi {
         failure?.let { throw it }
         val positions = positionsOf(order)
         if (order == right) {
-            return ActionResult(attempt(Status.SOLVED, tries + ShelfTry(order, positions)).copy(score = 100), Verdict.Shelf(true, positions))
+            // The server keeps only the wrong tries; the solving order is not stored.
+            return ActionResult(attempt(Status.SOLVED, tries.toList(), hint).copy(score = 100), Verdict.Shelf(true, positions))
         }
         tries += ShelfTry(order, positions)
         return ActionResult(attempt(tries = tries.toList(), hint = hint), Verdict.Shelf(false, positions))
@@ -76,7 +78,7 @@ private class ShelfPlay : PlayApi {
         return ActionResult(attempt(tries = tries.toList(), hint = hint), null)
     }
 
-    override suspend fun giveUp(date: String, kind: Kind): ActionResult = ActionResult(attempt(Status.GAVE_UP, tries.toList()), null)
+    override suspend fun giveUp(date: String, kind: Kind): ActionResult = ActionResult(attempt(Status.GAVE_UP, tries.toList(), hint), null)
 
     override suspend fun today(): DayView = error("unused")
     override suspend fun ruleTest(date: String, item: String): ActionResult = error("unused")
@@ -162,7 +164,7 @@ class ShelfViewModelTest {
 
     @Test
     fun `move up and down skip a locked book`() = runTest {
-        val draft = com.mcosta.dailytrio.core.game.ShelfDraft(listOf("a", "b", "c", "d", "e"), mapOf(2 to "c"))
+        val draft = ShelfDraft(listOf("a", "b", "c", "d", "e"), mapOf(2 to "c"))
         assertEquals(1, draft.moveUpTarget(3))
         assertEquals(3, draft.moveDownTarget(1))
         assertNull(draft.moveUpTarget(0))
@@ -171,8 +173,128 @@ class ShelfViewModelTest {
         assertEquals(listOf("a", "d", "c", "b", "e"), draft.move(1, draft.moveDownTarget(1)!!).order)
         assertEquals(listOf("a", "d", "c", "b", "e"), draft.move(3, draft.moveUpTarget(3)!!).order)
         // Nothing to move to when everything on one side is locked.
-        val edge = com.mcosta.dailytrio.core.game.ShelfDraft(listOf("a", "b", "c"), mapOf(0 to "a"))
+        val edge = ShelfDraft(listOf("a", "b", "c"), mapOf(0 to "a"))
         assertNull(edge.moveUpTarget(1))
+    }
+
+    @Test
+    fun `drop target walks each neighbour's own height`() {
+        val draft = ShelfDraft(listOf("a", "b", "c", "d", "e"))
+        // Card heights in px; the gap between cards is 10.
+        val heights = listOf(100f, 300f, 100f, 100f, 100f)
+        // Down from 0: past b's middle needs (300 + 10) / 2 = 155.
+        assertEquals(0, draft.dropTarget(0, 150f, heights, 10f))
+        assertEquals(1, draft.dropTarget(0, 160f, heights, 10f))
+        // Past c needs 310 + 55 = 365.
+        assertEquals(1, draft.dropTarget(0, 360f, heights, 10f))
+        assertEquals(2, draft.dropTarget(0, 370f, heights, 10f))
+        // Up from 2 over the tall b: 155 to pass it, then 310 + 55 to pass a.
+        assertEquals(2, draft.dropTarget(2, -150f, heights, 10f))
+        assertEquals(1, draft.dropTarget(2, -160f, heights, 10f))
+        assertEquals(0, draft.dropTarget(2, -370f, heights, 10f))
+        // Far past either end stops at the end.
+        assertEquals(4, draft.dropTarget(0, 5000f, heights, 10f))
+        assertEquals(0, draft.dropTarget(4, -5000f, heights, 10f))
+    }
+
+    @Test
+    fun `a drop on a locked slot steps back toward the start`() {
+        val draft = ShelfDraft(listOf("a", "b", "c", "d", "e"), mapOf(3 to "d", 4 to "e"))
+        val heights = List(5) { 100f }
+        // From 1 down to 3 or 4 (both locked): back to 2.
+        assertEquals(2, draft.dropTarget(1, 220f, heights, 10f))
+        assertEquals(2, draft.dropTarget(1, 5000f, heights, 10f))
+        // From 2 with only locked slots below: no move.
+        assertEquals(2, draft.dropTarget(2, 5000f, heights, 10f))
+        val top = ShelfDraft(listOf("a", "b", "c"), mapOf(0 to "a"))
+        assertEquals(1, top.dropTarget(1, -5000f, List(3) { 100f }, 10f))
+    }
+
+    @Test
+    fun `submit is off while the draft is the last tried order`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        assertTrue(vm.state.value.canSubmit)
+        vm.submit()
+        runCurrent()
+        assertEquals(start, vm.state.value.draft.order)
+        assertFalse(vm.state.value.canSubmit)
+        vm.submit()
+        runCurrent()
+        assertEquals(1, play.submitted.size)
+        assertEquals(1, vm.state.value.wrongPulse)
+
+        vm.move(0, 1)
+        assertTrue(vm.state.value.canSubmit)
+    }
+
+    @Test
+    fun `submit is off on load when the draft is the last try`() = runTest {
+        val tried = listOf("a", "c", "b", "d", "e")
+        play.tries += ShelfTry(tried, positionsOf(tried))
+        val vm = viewModel()
+        runCurrent()
+        assertFalse(vm.state.value.canSubmit)
+    }
+
+    @Test
+    fun `a lock that conflicts with the last try on load is swapped in (marks dropped)`() = runTest {
+        val tried = listOf("c", "a", "b", "d", "e")
+        play.tries += ShelfTry(tried, positionsOf(tried))
+        play.hint = Hint.Lock("a", 0)
+        val vm = viewModel()
+        runCurrent()
+
+        val state = vm.state.value
+        assertEquals(listOf("a", "c", "b", "d", "e"), state.draft.order)
+        assertEquals(mapOf(0 to "a"), state.draft.locked)
+        assertNull(state.lastPositions)
+    }
+
+    @Test
+    fun `a hint reply while marks show drops the marks when the swap moves a book`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        vm.submit()
+        runCurrent()
+        assertEquals(positionsOf(start), vm.state.value.lastPositions)
+
+        vm.hint()
+        runCurrent()
+        val state = vm.state.value
+        assertEquals(listOf("a", "c", "e", "b", "d"), state.draft.order)
+        assertNull(state.lastPositions)
+    }
+
+    @Test
+    fun `a hint reply that moves nothing keeps the marks`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        vm.move(1, 0)
+        vm.submit()
+        runCurrent()
+        val marks = positionsOf(listOf("a", "c", "e", "b", "d"))
+        assertEquals(marks, vm.state.value.lastPositions)
+
+        vm.hint()
+        runCurrent()
+        assertEquals(marks, vm.state.value.lastPositions)
+        assertEquals(mapOf(0 to "a"), vm.state.value.draft.locked)
+    }
+
+    @Test
+    fun `a finished puzzle shows no lock`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+        vm.hint()
+        runCurrent()
+        assertEquals(mapOf(0 to "a"), vm.state.value.draft.locked)
+
+        vm.giveUp()
+        runCurrent()
+        assertEquals(Status.GAVE_UP, vm.state.value.puzzle!!.attempt.status)
+        assertTrue(vm.state.value.draft.locked.isEmpty())
+        assertEquals("a", vm.state.value.draft.order[0])
     }
 
     @Test
@@ -219,6 +341,7 @@ class ShelfViewModelTest {
         val state = vm.state.value
         assertEquals(Status.SOLVED, state.puzzle!!.attempt.status)
         assertEquals(100, state.puzzle.attempt.score)
+        assertTrue(state.puzzle.attempt.tries!!.isEmpty())
         assertEquals(1, state.solvedPulse)
         assertEquals(0, state.wrongPulse)
         // A finished puzzle cannot be rearranged.
