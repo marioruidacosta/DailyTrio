@@ -84,7 +84,7 @@ internal fun TodayContent(
         }
         val date = state.date
         if (date != null) {
-            items(state.puzzles, key = { it.kind }) { puzzle ->
+            items(state.puzzles.sortedBy { it.kind }, key = { it.kind }) { puzzle ->
                 PuzzleCard(puzzle, onClick = { onOpenPuzzle(date, puzzle.kind) })
             }
             if (state.puzzles.isNotEmpty()) item { TodayFooter(state.dayScore, state.streak) }
@@ -98,7 +98,7 @@ internal fun TodayContent(
     }
 }
 
-/** Shown only once all three puzzles are finished; sends the plain-text result through the system chooser. */
+/** Shown only once every puzzle of the day is finished; sends the plain-text result through the system chooser. */
 @Composable
 private fun ShareButton(text: String) {
     val context = LocalContext.current

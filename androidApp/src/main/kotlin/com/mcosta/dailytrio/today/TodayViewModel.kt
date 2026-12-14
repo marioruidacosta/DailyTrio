@@ -110,7 +110,7 @@ class TodayViewModel(
             throw e
         } catch (e: Throwable) {
             streakJob?.cancel()
-            // Yesterday's trio must not stay on screen after midnight; a blip on the same day keeps it.
+            // Yesterday's puzzles must not stay on screen after midnight; a blip on the same day keeps it.
             val sameDay = _state.value.date == Days.todayUtc(clock())
             _state.update {
                 (if (sameDay) it else TodayUiState()).copy(loading = false, error = e.toGameError())

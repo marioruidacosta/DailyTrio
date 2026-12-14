@@ -9,6 +9,7 @@ import com.mcosta.dailytrio.core.model.BlockedPlayer
 import com.mcosta.dailytrio.core.model.BoardRow
 import com.mcosta.dailytrio.core.model.BridgePublic
 import com.mcosta.dailytrio.core.model.DayView
+import com.mcosta.dailytrio.core.model.FirstLinePublic
 import com.mcosta.dailytrio.core.model.GlyphPublic
 import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.model.MyStats
@@ -16,6 +17,7 @@ import com.mcosta.dailytrio.core.model.Profile
 import com.mcosta.dailytrio.core.model.PuzzleView
 import com.mcosta.dailytrio.core.model.ReportWhat
 import com.mcosta.dailytrio.core.model.SecretRulePublic
+import com.mcosta.dailytrio.core.model.ShelfPublic
 import com.mcosta.dailytrio.core.model.Status
 import com.mcosta.dailytrio.core.play.PlayApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,16 +26,22 @@ import kotlinx.coroutines.flow.StateFlow
 fun attempt(status: Status = Status.PLAYING, score: Int = 0) =
     AttemptView(status = status, practice = false, score = score, hintUsed = false)
 
-/** The three puzzles of a day, in the backend's order, with the given scores. */
+/** The three puzzles of a day from before the book games (practice days), with the given scores. */
 fun trio(vararg scores: Int): List<PuzzleView> = listOf(
     PuzzleView.SecretRule(3, SecretRulePublic("word", emptyList(), emptyList()), attempt(score = scores.getOrElse(0) { 0 })),
     PuzzleView.Glyph(6, GlyphPublic(emptyList(), emptyList(), emptyList()), attempt(score = scores.getOrElse(1) { 0 })),
     PuzzleView.Bridge(2, BridgePublic("cat", "moon", 4), attempt(score = scores.getOrElse(2) { 0 })),
 )
 
+/** The five puzzles of a day, in the backend's order, with the given scores. */
+fun five(vararg scores: Int): List<PuzzleView> = trio(*scores) + listOf(
+    PuzzleView.FirstLine(2, FirstLinePublic("It was the best of times", emptyList()), attempt(score = scores.getOrElse(3) { 0 })),
+    PuzzleView.ShelfOrder(3, ShelfPublic(emptyList()), attempt(score = scores.getOrElse(4) { 0 })),
+)
+
 class FakePlay(
     private val events: MutableList<String> = mutableListOf(),
-    var day: () -> DayView = { DayView("2026-12-14", trio()) },
+    var day: () -> DayView = { DayView("2026-12-14", five()) },
     var failure: Throwable? = null,
 ) : PlayApi {
     var todayCalls = 0

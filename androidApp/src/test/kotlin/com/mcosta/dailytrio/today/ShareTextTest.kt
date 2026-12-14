@@ -3,9 +3,11 @@ package com.mcosta.dailytrio.today
 import com.mcosta.dailytrio.core.model.AttemptView
 import com.mcosta.dailytrio.core.model.BridgePublic
 import com.mcosta.dailytrio.core.model.DayView
+import com.mcosta.dailytrio.core.model.FirstLinePublic
 import com.mcosta.dailytrio.core.model.GlyphPublic
 import com.mcosta.dailytrio.core.model.PuzzleView
 import com.mcosta.dailytrio.core.model.SecretRulePublic
+import com.mcosta.dailytrio.core.model.ShelfPublic
 import com.mcosta.dailytrio.core.model.Status
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,17 +31,22 @@ class ShareTextTest {
     private fun attempt(status: Status, score: Int = 0, practice: Boolean = false) =
         AttemptView(status, practice = practice, score = score, hintUsed = true)
 
+    /** Five puzzles in the backend's order; [rule] is the Secret Rule attempt, the others default to solved. */
     private fun day(
         date: String,
         rule: AttemptView,
         glyph: AttemptView = attempt(Status.SOLVED),
         bridge: AttemptView = attempt(Status.SOLVED),
+        firstLine: AttemptView = attempt(Status.SOLVED),
+        shelf: AttemptView = attempt(Status.SOLVED),
     ) = DayView(
         date,
         listOf(
             PuzzleView.SecretRule(3, SecretRulePublic("word", emptyList(), emptyList()), rule),
             PuzzleView.Glyph(6, GlyphPublic(emptyList(), emptyList(), emptyList()), glyph),
             PuzzleView.Bridge(2, BridgePublic("cat", "moon", 4), bridge),
+            PuzzleView.FirstLine(2, FirstLinePublic("Call me Ishmael.", emptyList()), firstLine),
+            PuzzleView.ShelfOrder(3, ShelfPublic(emptyList()), shelf),
         ),
     )
 
@@ -52,14 +59,21 @@ class ShareTextTest {
     }
 
     @Test
-    fun `marks follow the fixed order`() {
+    fun `share has five marks in order`() {
         val text = shareText(
-            day("2026-12-13", attempt(Status.SOLVED, 10), attempt(Status.FAILED, 2), attempt(Status.GAVE_UP)),
+            day(
+                "2026-12-13",
+                attempt(Status.SOLVED, 10),
+                attempt(Status.FAILED, 2),
+                attempt(Status.GAVE_UP),
+                attempt(Status.SOLVED, 85),
+                attempt(Status.FAILED),
+            ),
             5,
             labels,
         )
 
-        assertEquals("Brainshelf #2 VX- 12 pts F5\nhttps://example.test/", text)
+        assertEquals("Brainshelf #2 VX-VX 97 pts F5\nhttps://example.test/", text)
     }
 
     @Test
@@ -67,22 +81,24 @@ class ShareTextTest {
         val shuffled = day("2026-12-13", attempt(Status.SOLVED, 10), attempt(Status.FAILED, 2), attempt(Status.GAVE_UP))
             .let { DayView(it.date, it.puzzles.reversed()) }
 
-        assertEquals("Brainshelf #2 VX- 12 pts\nhttps://example.test/", shareText(shuffled, null, labels))
+        assertEquals("Brainshelf #2 VX-VV 12 pts\nhttps://example.test/", shareText(shuffled, null, labels))
     }
 
     @Test
-    fun `empty or short days are not shareable`() {
+    fun `share needs all five`() {
         val full = day("2026-12-13", attempt(Status.SOLVED))
 
         assertNull(shareText(DayView("2026-12-13", emptyList()), null, labels))
-        assertNull(shareText(DayView(full.date, full.puzzles.take(2)), null, labels))
+        assertNull(shareText(DayView(full.date, full.puzzles.take(4)), null, labels))
+        // An old three-puzzle day is practice, never shared.
+        assertNull(shareText(DayView(full.date, full.puzzles.take(3)), null, labels))
     }
 
     @Test
     fun `no streak when anonymous`() {
         val text = shareText(day("2026-12-13", attempt(Status.SOLVED, 10)), null, labels)
 
-        assertEquals("Brainshelf #2 VVV 10 pts\nhttps://example.test/", text)
+        assertEquals("Brainshelf #2 VVVVV 10 pts\nhttps://example.test/", text)
     }
 
     @Test

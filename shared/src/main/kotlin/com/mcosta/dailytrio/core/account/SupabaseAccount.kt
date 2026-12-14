@@ -68,7 +68,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 /**
- * The Supabase client for the Daily Trio project: Auth (auto refresh), Postgrest and Storage.
+ * The Supabase client for the game's project: Auth (auto refresh), Postgrest and Storage.
  * [configureAuth] lets the app choose where the session is kept (tests keep it in memory).
  */
 fun createSupabase(
