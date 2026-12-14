@@ -1,20 +1,41 @@
 import { assertEquals, assertThrows } from "@std/assert";
-import { booksFromSparql, parseShelfEdits, parseYearOverrides, type ShelfSources, type SparqlReply } from "./build-shelf.ts";
+import {
+  booksFromSparql,
+  parseShelfEdits,
+  parseYearOverrides,
+  type ShelfSources,
+  type SparqlReply,
+  undatedWorks,
+} from "./build-shelf.ts";
 
-/** One binding as the details query returns it (`?item ?links ?title ?authorName ?date ?precision`). */
-function row(q: string, links: number, title: string, author: string, date: string, precision: number) {
-  return {
-    item: { type: "uri", value: `http://www.wikidata.org/entity/${q}` },
+interface RowOptions {
+  titleLang?: string;
+  authorLang?: string;
+  authorId?: string; // the author's Qid; defaults to one per name
+}
+
+/**
+ * One binding as the details query returns it (`?item ?links ?title ?author
+ * ?authorName ?date ?precision`); an empty `date` is a work without P577.
+ */
+function row(q: string, links: number, title: string, author: string, date: string, precision: number, o: RowOptions = {}) {
+  const entity = (id: string) => ({ type: "uri", value: `http://www.wikidata.org/entity/${id}` });
+  const r: Record<string, { type: string; value: string; datatype?: string; "xml:lang"?: string }> = {
+    item: entity(q),
     links: { type: "literal", datatype: "http://www.w3.org/2001/XMLSchema#integer", value: String(links) },
-    title: { type: "literal", "xml:lang": "en", value: title },
-    authorName: { type: "literal", "xml:lang": "en", value: author },
-    date: { type: "literal", datatype: "http://www.w3.org/2001/XMLSchema#dateTime", value: date },
-    precision: { type: "literal", datatype: "http://www.w3.org/2001/XMLSchema#integer", value: String(precision) },
+    title: { type: "literal", "xml:lang": o.titleLang ?? "en", value: title },
+    author: entity(o.authorId ?? `A-${author}`),
+    authorName: { type: "literal", "xml:lang": o.authorLang ?? "en", value: author },
   };
+  if (date !== "") {
+    r.date = { type: "literal", datatype: "http://www.w3.org/2001/XMLSchema#dateTime", value: date };
+    r.precision = { type: "literal", datatype: "http://www.w3.org/2001/XMLSchema#integer", value: String(precision) };
+  }
+  return r;
 }
 
 const reply: SparqlReply = {
-  head: { vars: ["item", "links", "title", "authorName", "date", "precision"] },
+  head: { vars: ["item", "links", "title", "author", "authorName", "date", "precision"] },
   results: {
     bindings: [
       // two publication dates: the earliest year wins (day precision 11 and year precision 9 both count)
@@ -53,6 +74,7 @@ const sources: ShelfSources = {
     drop: { Q5: "offensive" },
     title: { Q7: "The Book" },
     author: { Q7: "Brothers Grimm" },
+    tier: {},
   },
   limit: 6,
 };
@@ -95,6 +117,73 @@ Deno.test("ids stay within 40 characters", () => {
   assertEquals(books[0].id, "a-very-long-title-that-goes-on-and-on-be");
 });
 
+Deno.test("a hand tier move replaces the rank tier", () => {
+  const books = booksFromSparql(reply, { ...sources, edits: { ...sources.edits, tier: { Q1: 3, Q9: 1 } } });
+  assertEquals(books.find((b) => b.wikidata === "Q1")?.fame, 3);
+  assertEquals(books.find((b) => b.wikidata === "Q9")?.fame, 1);
+  assertEquals(books.find((b) => b.wikidata === "Q2")?.fame, 1);
+});
+
+Deno.test("labels in mul count when English is missing; English wins when both exist", () => {
+  const d = "1951-01-01T00:00:00Z";
+  const mixed: SparqlReply = {
+    head: reply.head,
+    results: {
+      bindings: [
+        // English and mul title, English and mul author name: English wins for both
+        row("Q20", 50, "Mul Title", "Ann Mul", d, 9, { titleLang: "mul", authorLang: "mul", authorId: "A1" }),
+        row("Q20", 50, "English Title", "Ann Mul", d, 9, { authorLang: "mul", authorId: "A1" }),
+        row("Q20", 50, "Mul Title", "Ann English", d, 9, { titleLang: "mul", authorId: "A1" }),
+        row("Q20", 50, "English Title", "Ann English", d, 9, { authorId: "A1" }),
+        // only mul labels, as for many authors now (Kipling, Rushdie, Lem)
+        row("Q21", 40, "Solaris", "Stanisław Lem", "1961-01-01T00:00:00Z", 9, {
+          titleLang: "mul",
+          authorLang: "mul",
+          authorId: "Q312762",
+        }),
+      ],
+    },
+  };
+  assertEquals(booksFromSparql(mixed, { ...sources, limit: 10 }), [
+    { id: "english-title", wikidata: "Q20", title: "English Title", author: "Ann English", year: 1951, fame: 1 },
+    { id: "solaris", wikidata: "Q21", title: "Solaris", author: "Stanisław Lem", year: 1961, fame: 2 },
+  ]);
+});
+
+Deno.test("undatedWorks lists works without a year, most linked first", () => {
+  const undated: SparqlReply = {
+    head: reply.head,
+    results: {
+      bindings: [
+        ...reply.results.bindings,
+        row("Q30", 95, "No Date Book", "Ann Author", "", 0),
+        row("Q31", 20, "Dropped No Date", "Ann Author", "", 0),
+      ],
+    },
+  };
+  const edits = { ...sources.edits, drop: { ...sources.edits.drop, Q31: "why" } };
+  // Q4 has only a century; Q30 has no date at all; Q31 is dropped by the edits; Q3 has an override
+  assertEquals(undatedWorks(undated, { ...sources, edits }), [
+    { wikidata: "Q30", title: "No Date Book", links: 95 },
+    { wikidata: "Q4", title: "Vague Book", links: 75 },
+  ]);
+  // a rescued work is dated
+  const rescued = { ...sources, edits, yearOverrides: { ...sources.yearOverrides, Q30: { year: 2007, note: "x" } } };
+  assertEquals(booksFromSparql(undated, { ...rescued, limit: 100 }).find((b) => b.wikidata === "Q30")?.year, 2007);
+});
+
+Deno.test("an author surname without letters falls back to a numbered id", () => {
+  const d = "1900-01-01T00:00:00Z";
+  const books = booksFromSparql(
+    {
+      head: reply.head,
+      results: { bindings: [row("Q1", 9, "Poems", "Ann Author", d, 9), row("Q2", 8, "Poems", "李白", d, 9)] },
+    },
+    { ...sources, limit: 10 },
+  );
+  assertEquals(books.map((b) => b.id), ["poems", "poems-2"]);
+});
+
 Deno.test("parseYearOverrides reads the committed shape and refuses others", () => {
   assertEquals(parseYearOverrides('{"Q3":{"year":1701,"note":"why"}}'), { Q3: { year: 1701, note: "why" } });
   assertThrows(() => parseYearOverrides('{"Q3":{"year":1701}}'), Error, "Q3");
@@ -104,12 +193,16 @@ Deno.test("parseYearOverrides reads the committed shape and refuses others", () 
   assertThrows(() => parseYearOverrides("[]"), Error);
 });
 
-Deno.test("parseShelfEdits reads drop, title and author maps", () => {
+Deno.test("parseShelfEdits reads drop, title, author and tier maps", () => {
   assertEquals(parseShelfEdits('{"drop":{"Q5":"why"},"title":{},"author":{"Q7":"B"}}'), {
     drop: { Q5: "why" },
     title: {},
     author: { Q7: "B" },
+    tier: {},
   });
+  assertEquals(parseShelfEdits('{"drop":{},"title":{},"author":{},"tier":{"Q7":3}}').tier, { Q7: 3 });
+  assertThrows(() => parseShelfEdits('{"drop":{},"title":{},"author":{},"tier":{"Q7":4}}'), Error, "Q7");
+  assertThrows(() => parseShelfEdits('{"drop":{},"title":{},"author":{},"tier":{"Q7":"1"}}'), Error, "Q7");
   assertThrows(() => parseShelfEdits('{"drop":{"Q5":""},"title":{},"author":{}}'), Error, "Q5");
   assertThrows(() => parseShelfEdits('{"drop":{},"title":{}}'), Error, "author");
   assertThrows(() => parseShelfEdits('{"drop":{},"title":{},"author":{},"year":{}}'), Error, "year");

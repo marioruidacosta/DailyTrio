@@ -1,15 +1,11 @@
 {
-  "Q8265": {
-    "year": 1791,
-    "note": "Dream of the Red Chamber: first printed edition (Cheng Weiyuan and Gao E) 1791; earlier copies were manuscripts"
-  },
   "Q41567": {
     "year": 1603,
     "note": "Hamlet: first quarto printed 1603 (entered 1602); Wikidata gives the registration year"
   },
-  "Q53590": {
-    "year": 1634,
-    "note": "The Two Noble Kinsmen: first printed in quarto, 1634; Wikidata's 1613 is the first performance"
+  "Q46758": {
+    "year": 2007,
+    "note": "Harry Potter and the Deathly Hallows: published July 2007; Wikidata has no P577"
   },
   "Q188538": {
     "year": 1966,
@@ -35,10 +31,6 @@
     "year": 1689,
     "note": "Two Treatises of Government: published December 1689, title page dated 1690"
   },
-  "Q265546": {
-    "year": 1891,
-    "note": "A Scandal in Bohemia: The Strand Magazine, July 1891; Wikidata's 1892 is the collection"
-  },
   "Q268545": {
     "year": 1867,
     "note": "Therese Raquin: serialised in L'Artiste and published as a book in 1867"
@@ -50,6 +42,10 @@
   "Q392937": {
     "year": 1904,
     "note": "The Protestant Ethic: first part printed in the Archiv fur Sozialwissenschaft, 1904 (second part 1905)"
+  },
+  "Q404158": {
+    "year": 1516,
+    "note": "Utopia: first printed at Leuven, December 1516; Wikidata has no P577"
   },
   "Q466333": {
     "year": 1781,
@@ -63,9 +59,9 @@
     "year": 1953,
     "note": "The Caves of Steel: serialised in Galaxy from October 1953 (book 1954)"
   },
-  "Q506505": {
-    "year": 1623,
-    "note": "The Comedy of Errors: first printed in the First Folio, 1623; Wikidata's 1734 is a later edition"
+  "Q482438": {
+    "year": 1689,
+    "note": "An Essay Concerning Human Understanding: published December 1689, title page dated 1690"
   },
   "Q538396": {
     "year": 1895,
@@ -75,9 +71,21 @@
     "year": 1818,
     "note": "The World as Will and Representation: published December 1818, title page dated 1819"
   },
+  "Q574219": {
+    "year": 1998,
+    "note": "The 48 Laws of Power: published September 1998; Wikidata's 2000 is wrong"
+  },
+  "Q624852": {
+    "year": 1580,
+    "note": "Essays (Montaigne): first edition, books I-II, 1580; Wikidata has no P577"
+  },
   "Q631855": {
     "year": 1598,
     "note": "Henry IV, Part 1: first quarto printed 1598"
+  },
+  "Q636870": {
+    "year": 1930,
+    "note": "Tintin in the Congo: serialised in Le Petit Vingtieme from June 1930 (album 1931)"
   },
   "Q649562": {
     "year": 1597,
@@ -91,6 +99,10 @@
     "year": 1899,
     "note": "The Interpretation of Dreams: published November 1899, title page dated 1900"
   },
+  "Q784882": {
+    "year": 1835,
+    "note": "Democracy in America: first volume 1835; Wikidata has no P577"
+  },
   "Q836036": {
     "year": 1947,
     "note": "If This Is a Man: first published by De Silva, 1947"
@@ -103,14 +115,6 @@
     "year": 1787,
     "note": "The Federalist Papers: No. 1 printed in New York newspapers, October 1787 (book 1788)"
   },
-  "Q861527": {
-    "year": 1908,
-    "note": "Ecce Homo: written 1888, first published 1908"
-  },
-  "Q878580": {
-    "year": 1843,
-    "note": "The Gold-Bug: first printed in the Dollar Newspaper, June 1843"
-  },
   "Q919067": {
     "year": 1860,
     "note": "Max Havelaar: first published 1860; Wikidata's 1940 is a later edition"
@@ -118,14 +122,6 @@
   "Q969098": {
     "year": 1677,
     "note": "Phedre: first performed and printed 1677; Wikidata's 1667 is wrong"
-  },
-  "Q1060471": {
-    "year": 1892,
-    "note": "The Speckled Band: The Strand Magazine, February 1892"
-  },
-  "Q1115266": {
-    "year": 1892,
-    "note": "The Noble Bachelor: The Strand Magazine, April 1892; Wikidata's 1990 is a typing error"
   },
   "Q1132408": {
     "year": 1958,
@@ -143,14 +139,6 @@
     "year": 1965,
     "note": "In Cold Blood: serialised in The New Yorker from September 1965 (book 1966)"
   },
-  "Q1192541": {
-    "year": 1891,
-    "note": "The Boscombe Valley Mystery: The Strand Magazine, October 1891"
-  },
-  "Q1194558": {
-    "year": 1917,
-    "note": "Imperialism, the Highest Stage of Capitalism: written 1916, published 1917"
-  },
   "Q1195668": {
     "year": 1930,
     "note": "The Man Without Qualities: first volume published 1930"
@@ -163,6 +151,10 @@
     "year": 1600,
     "note": "Henry IV, Part 2: first quarto printed 1600"
   },
+  "Q1245187": {
+    "year": 1819,
+    "note": "Don Juan (Byron): cantos I-II published July 1819; Wikidata has no P577"
+  },
   "Q1304649": {
     "year": 1839,
     "note": "A Hero of Our Time: the first part, Bela, printed in Otechestvennye Zapiski, 1839 (book 1840)"
@@ -170,10 +162,6 @@
   "Q1327411": {
     "year": 1869,
     "note": "Around the Moon: serialised in Journal des Debats, November-December 1869 (book 1870)"
-  },
-  "Q1345004": {
-    "year": 1968,
-    "note": "Heart of a Dog: first printed abroad in 1968 (Grani; Student); Wikidata's 1987 is the Soviet publication"
   },
   "Q1410482": {
     "year": 1965,
@@ -187,9 +175,9 @@
     "year": 1988,
     "note": "Matilda: published 1988; Wikidata's 1986 is wrong"
   },
-  "Q2042919": {
-    "year": 1903,
-    "note": "The Dancing Men: The Strand Magazine, December 1903; Wikidata's 1905 is the collection"
+  "Q1783411": {
+    "year": 2002,
+    "note": "The Lovely Bones: published 2002; Wikidata's 2003 is wrong"
   },
   "Q2434476": {
     "year": 1958,

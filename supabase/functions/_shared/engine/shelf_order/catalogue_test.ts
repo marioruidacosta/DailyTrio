@@ -1,5 +1,7 @@
 import { assert, assertEquals, assertThrows } from "@std/assert";
 import { loadShelf, parseShelf, type ShelfBook } from "./catalogue.ts";
+import { loadFirstLines } from "../first_line/catalogue.ts";
+import { parseShelfEdits, parseYearOverrides } from "../../../../../tools/books/build-shelf.ts";
 
 const books = await loadShelf("data");
 
@@ -36,6 +38,19 @@ Deno.test("every tier has at least 120 books", () => {
 Deno.test("no two entries share title and author", () => {
   const keys = books.map((b) => `${b.title.toLowerCase()}|${b.author.toLowerCase()}`);
   assertEquals(new Set(keys).size, books.length);
+});
+
+Deno.test("a book in both games has the same year in both", async () => {
+  const firstLine = new Map((await loadFirstLines("data")).map((b) => [b.wikidata, b.year]));
+  for (const b of books) {
+    const fl = firstLine.get(b.wikidata);
+    if (fl !== undefined) assertEquals(b.year, fl, b.id);
+  }
+});
+
+Deno.test("committed year overrides and shelf edits parse", async () => {
+  parseYearOverrides(await Deno.readTextFile("data/books/year-overrides.json"));
+  parseShelfEdits(await Deno.readTextFile("data/books/shelf-edits.json"));
 });
 
 Deno.test("parseShelf rejects an invalid entry", () => {

@@ -6,8 +6,9 @@
 // with First Line: the first appearance in print of the complete work or of
 // its first instalment. A work in data/books/first-lines.json takes its
 // reviewed year from there; data/books/year-overrides.json corrects Wikidata
-// for the rest; data/books/shelf-edits.json drops entries and fixes titles
-// and authors found in the eye review.
+// for the rest; data/books/shelf-edits.json drops entries and fixes titles,
+// authors and tiers found in the eye review. The run prints the most linked
+// works left out for having no year, so famous ones can get an override.
 import type { FameTier } from "../../supabase/functions/_shared/engine/types.ts";
 import type { ShelfBook } from "../../supabase/functions/_shared/engine/shelf_order/catalogue.ts";
 import { loadFirstLines } from "../../supabase/functions/_shared/engine/first_line/catalogue.ts";
@@ -15,7 +16,7 @@ import { loadFirstLines } from "../../supabase/functions/_shared/engine/first_li
 const ENDPOINT = "https://query.wikidata.org/sparql";
 const USER_AGENT = "brainshelf-tools/1.0 (no contact)";
 /** How many of the most linked works get a details query; the catalogue keeps the top `SIZE` of what survives. */
-const CANDIDATES = 1200;
+const CANDIDATES = 1700;
 const BATCH = 400;
 const SIZE = 600;
 
@@ -27,15 +28,19 @@ const ITEMS_QUERY = `SELECT DISTINCT ?item ?links WHERE {
   FILTER(?links >= 25)
 }`;
 
-/** English title, each author's English name, each publication date (P577) with its precision. */
+/**
+ * Title and each author's name in English or `mul` (Wikidata keeps many names
+ * only under `mul`; English is preferred later), each publication date (P577)
+ * with its precision. The date is optional so that undated works can be listed.
+ */
 function detailsQuery(items: { qid: string; links: number }[]): string {
   const values = items.map((i) => `(wd:${i.qid} ${i.links})`).join(" ");
-  return `SELECT ?item ?links ?title ?authorName ?date ?precision WHERE {
+  return `SELECT ?item ?links ?title ?author ?authorName ?date ?precision WHERE {
   VALUES (?item ?links) { ${values} }
-  ?item rdfs:label ?title . FILTER(LANG(?title) = "en")
+  ?item rdfs:label ?title . FILTER(LANG(?title) = "en" || LANG(?title) = "mul")
   ?item wdt:P50 ?author .
-  ?author rdfs:label ?authorName . FILTER(LANG(?authorName) = "en")
-  ?item p:P577/psv:P577 [ wikibase:timeValue ?date ; wikibase:timePrecision ?precision ] .
+  ?author rdfs:label ?authorName . FILTER(LANG(?authorName) = "en" || LANG(?authorName) = "mul")
+  OPTIONAL { ?item p:P577/psv:P577 [ wikibase:timeValue ?date ; wikibase:timePrecision ?precision ] . }
 }`;
 }
 
@@ -57,6 +62,7 @@ export interface ShelfEdits {
   drop: Record<string, string>; // Qid -> why it is left out
   title: Record<string, string>; // Qid -> common English title
   author: Record<string, string>; // Qid -> author as players know them
+  tier: Record<string, FameTier>; // Qid -> fame tier set by hand, replacing the rank tier
 }
 export interface ShelfSources {
   firstLineYears: ReadonlyMap<string, number>;
@@ -85,13 +91,21 @@ export function parseYearOverrides(json: string): Record<string, YearOverride> {
   return raw as unknown as Record<string, YearOverride>;
 }
 
-/** `{ "drop": {Qid: why}, "title": {Qid: title}, "author": {Qid: author} }`; throws on anything else. */
+/**
+ * `{ "drop": {Qid: why}, "title": {Qid: title}, "author": {Qid: author}, "tier"?: {Qid: 1|2|3} }`;
+ * throws on anything else.
+ */
 export function parseShelfEdits(json: string): ShelfEdits {
   const raw: unknown = JSON.parse(json);
   if (!isObject(raw)) throw new Error("shelf-edits.json: expected an object");
   const parts = ["drop", "title", "author"] as const;
   for (const k of Object.keys(raw)) {
-    if (!(parts as readonly string[]).includes(k)) throw new Error(`shelf-edits.json: unknown part ${k}`);
+    if (!(parts as readonly string[]).includes(k) && k !== "tier") throw new Error(`shelf-edits.json: unknown part ${k}`);
+  }
+  const tier = raw.tier ?? {};
+  if (!isObject(tier)) throw new Error("shelf-edits.json: tier must be an object");
+  for (const [q, v] of Object.entries(tier)) {
+    if (!QID.test(q) || (v !== 1 && v !== 2 && v !== 3)) throw new Error(`shelf-edits.json: bad tier entry ${q}`);
   }
   for (const part of parts) {
     const map = raw[part];
@@ -102,7 +116,7 @@ export function parseShelfEdits(json: string): ShelfEdits {
       }
     }
   }
-  return raw as unknown as ShelfEdits;
+  return { ...(raw as unknown as ShelfEdits), tier: tier as Record<string, FameTier> };
 }
 
 /** Year of a Wikidata time value such as "1849-01-01T00:00:00Z" or "-0380-01-01T00:00:00Z". */
@@ -127,12 +141,63 @@ function cut(slug: string): string {
   return slug.slice(0, 40).replace(/-+$/, "");
 }
 
+/** A label in English, else in `mul`. */
+interface Label {
+  en?: string;
+  mul?: string;
+}
+
+function setLabel(l: Label, term: Term): void {
+  if (term["xml:lang"] === "mul") l.mul = term.value;
+  else l.en = term.value;
+}
+
 interface Work {
   qid: string;
   links: number;
-  title: string;
-  authors: Set<string>;
+  title: Label;
+  authors: Map<string, Label>; // author Qid -> name
   years: number[]; // from dates with at least year precision
+}
+
+function qidOf(uri: string): string {
+  return uri.slice(uri.lastIndexOf("/") + 1);
+}
+
+/** The details rows grouped by work, most linked first. */
+function worksOf(reply: SparqlReply): Work[] {
+  const works = new Map<string, Work>();
+  for (const b of reply.results.bindings) {
+    const qid = qidOf(b.item.value);
+    let w = works.get(qid);
+    if (!w) {
+      w = { qid, links: Number(b.links.value), title: {}, authors: new Map(), years: [] };
+      works.set(qid, w);
+    }
+    setLabel(w.title, b.title);
+    const author = w.authors.get(b.author.value) ?? {};
+    setLabel(author, b.authorName);
+    w.authors.set(b.author.value, author);
+    if (b.date && Number(b.precision.value) >= YEAR_PRECISION) w.years.push(yearOf(b.date.value));
+  }
+  return [...works.values()].sort((a, b) => b.links - a.links || a.qid.localeCompare(b.qid));
+}
+
+function labelOf(l: Label): string {
+  return (l.en ?? l.mul)!;
+}
+
+/** The year by policy: First Line, then an override, then the earliest Wikidata year; undefined when none. */
+function yearFor(w: Work, src: ShelfSources): number | undefined {
+  return src.firstLineYears.get(w.qid) ?? src.yearOverrides[w.qid]?.year ??
+    (w.years.length ? Math.min(...w.years) : undefined);
+}
+
+/** Works not dropped by the edits that have no year, most linked first: candidates for an override. */
+export function undatedWorks(reply: SparqlReply, src: ShelfSources): { wikidata: string; title: string; links: number }[] {
+  return worksOf(reply)
+    .filter((w) => !(w.qid in src.edits.drop) && yearFor(w, src) === undefined)
+    .map((w) => ({ wikidata: w.qid, title: src.edits.title[w.qid] ?? labelOf(w.title), links: w.links }));
 }
 
 /**
@@ -146,28 +211,15 @@ export function booksFromSparql(reply: SparqlReply, src: ShelfSources): ShelfBoo
   for (const q of Object.keys(src.yearOverrides)) {
     if (src.firstLineYears.has(q)) throw new Error(`year override for ${q}: its year comes from first-lines.json`);
   }
-  const works = new Map<string, Work>();
-  for (const b of reply.results.bindings) {
-    const qid = b.item.value.slice(b.item.value.lastIndexOf("/") + 1);
-    let w = works.get(qid);
-    if (!w) {
-      w = { qid, links: Number(b.links.value), title: b.title.value, authors: new Set(), years: [] };
-      works.set(qid, w);
-    }
-    w.authors.add(b.authorName.value);
-    if (Number(b.precision.value) >= YEAR_PRECISION) w.years.push(yearOf(b.date.value));
-  }
-  const ranked = [...works.values()].sort((a, b) => b.links - a.links || a.qid.localeCompare(b.qid));
   const kept: Omit<ShelfBook, "id" | "fame">[] = [];
   const seen = new Set<string>();
-  for (const w of ranked) {
+  for (const w of worksOf(reply)) {
     if (kept.length === src.limit) break;
     if (w.qid in src.edits.drop) continue;
-    const year = src.firstLineYears.get(w.qid) ?? src.yearOverrides[w.qid]?.year ??
-      (w.years.length ? Math.min(...w.years) : undefined);
+    const year = yearFor(w, src);
     if (year === undefined) continue;
-    const title = src.edits.title[w.qid] ?? w.title;
-    const author = src.edits.author[w.qid] ?? joinAuthors([...w.authors].sort());
+    const title = src.edits.title[w.qid] ?? labelOf(w.title);
+    const author = src.edits.author[w.qid] ?? joinAuthors([...w.authors.values()].map(labelOf).sort());
     const work = `${title.toLowerCase()}|${author.toLowerCase()}`;
     if (seen.has(work)) continue;
     seen.add(work);
@@ -177,7 +229,7 @@ export function booksFromSparql(reply: SparqlReply, src: ShelfSources): ShelfBoo
   const books = kept.map((k, i): ShelfBook => {
     const id = uniqueId(k.title, k.author, ids);
     ids.add(id);
-    const fame = (Math.floor((i * 3) / kept.length) + 1) as FameTier;
+    const fame = src.edits.tier[k.wikidata] ?? (Math.floor((i * 3) / kept.length) + 1) as FameTier;
     return { id, wikidata: k.wikidata, title: k.title, author: k.author, year: k.year, fame };
   });
   return books.sort((a, b) => a.id.localeCompare(b.id));
@@ -192,15 +244,33 @@ function uniqueId(title: string, author: string, taken: Set<string>): string {
   const plain = cut(slugWords(title));
   if (!taken.has(plain)) return plain;
   const surname = slugWords(author.split(/ and |, /)[0].split(" ").at(-1) ?? "");
-  const withAuthor = `${cut(slugWords(title)).slice(0, 39 - surname.length).replace(/-+$/, "")}-${surname}`;
-  if (!taken.has(withAuthor)) return withAuthor;
+  if (surname !== "") {
+    const withAuthor = `${plain.slice(0, 39 - surname.length).replace(/-+$/, "")}-${surname}`;
+    if (!taken.has(withAuthor)) return withAuthor;
+  }
   for (let n = 2;; n++) {
     const numbered = `${plain.slice(0, 39 - String(n).length).replace(/-+$/, "")}-${n}`;
     if (!taken.has(numbered)) return numbered;
   }
 }
 
+const TRIES = 3;
+const RETRY_WAIT_MS = 15_000;
+
+/** One SPARQL query; the public endpoint sometimes answers 5xx or breaks off, so up to `TRIES` attempts. */
 async function sparql(query: string, client: Deno.HttpClient): Promise<SparqlReply> {
+  for (let attempt = 1;; attempt++) {
+    try {
+      return await sparqlOnce(query, client);
+    } catch (e) {
+      if (attempt === TRIES) throw e;
+      console.error(`SPARQL attempt ${attempt} failed (${e instanceof Error ? e.message : e}); retrying`);
+      await new Promise((r) => setTimeout(r, RETRY_WAIT_MS));
+    }
+  }
+}
+
+async function sparqlOnce(query: string, client: Deno.HttpClient): Promise<SparqlReply> {
   const res = await fetch(ENDPOINT, {
     method: "POST",
     headers: {
@@ -227,9 +297,7 @@ if (import.meta.main) {
   const edits = parseShelfEdits(await Deno.readTextFile("data/books/shelf-edits.json"));
 
   const top = new Map<string, number>();
-  for (const b of (await sparql(ITEMS_QUERY, client)).results.bindings) {
-    top.set(b.item.value.slice(b.item.value.lastIndexOf("/") + 1), Number(b.links.value));
-  }
+  for (const b of (await sparql(ITEMS_QUERY, client)).results.bindings) top.set(qidOf(b.item.value), Number(b.links.value));
   const candidates = [...top].map(([qid, links]) => ({ qid, links }))
     .sort((a, b) => b.links - a.links || a.qid.localeCompare(b.qid))
     .slice(0, CANDIDATES);
@@ -240,10 +308,11 @@ if (import.meta.main) {
   }
   client.close();
 
-  const books = booksFromSparql(
-    { head: { vars: [] }, results: { bindings } },
-    { firstLineYears, yearOverrides, edits, limit: SIZE },
-  );
+  const reply: SparqlReply = { head: { vars: [] }, results: { bindings } };
+  const sources = { firstLineYears, yearOverrides, edits, limit: SIZE };
+  const books = booksFromSparql(reply, sources);
+  console.log("Most linked works left out for having no year (add to year-overrides.json or drop in shelf-edits.json):");
+  for (const u of undatedWorks(reply, sources).slice(0, 40)) console.log(`  ${u.wikidata}  ${u.links}  ${u.title}`);
   await Deno.writeTextFile("data/books/shelf.json", JSON.stringify(books, null, 2) + "\n");
   console.log(`${candidates.length} candidates, ${books.length} books written to data/books/shelf.json`);
 }
