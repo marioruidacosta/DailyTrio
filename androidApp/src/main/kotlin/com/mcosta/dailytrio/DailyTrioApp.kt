@@ -47,6 +47,8 @@ import com.mcosta.dailytrio.core.account.AccountApi
 import com.mcosta.dailytrio.core.game.WordIndex
 import com.mcosta.dailytrio.core.model.Kind
 import com.mcosta.dailytrio.core.play.PlayApi
+import com.mcosta.dailytrio.firstline.FirstLineScreen
+import com.mcosta.dailytrio.firstline.FirstLineViewModel
 import com.mcosta.dailytrio.glyph.GlyphScreen
 import com.mcosta.dailytrio.glyph.GlyphViewModel
 import com.mcosta.dailytrio.photo.NudityCheck
@@ -207,7 +209,13 @@ fun DailyTrioApp(
                         )
                         BridgeScreen(viewModel)
                     }
-                    Kind.FIRST_LINE, Kind.SHELF_ORDER, null -> PuzzlePlaceholder(entry)
+                    Kind.FIRST_LINE -> {
+                        val viewModel: FirstLineViewModel = viewModel(
+                            factory = viewModelFactory { initializer { FirstLineViewModel(play, date, createSavedStateHandle()) } },
+                        )
+                        FirstLineScreen(viewModel)
+                    }
+                    Kind.SHELF_ORDER, null -> PuzzlePlaceholder(entry)
                 }
             }
         }
