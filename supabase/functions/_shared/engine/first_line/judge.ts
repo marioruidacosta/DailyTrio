@@ -27,8 +27,13 @@ export interface FirstLineSecret {
 export function cutOpening(text: string): string {
   if (text.length <= FIRST_LINE_MAX_CHARS) return text;
   const head = text.slice(0, FIRST_LINE_MAX_CHARS);
-  const end = text[FIRST_LINE_MAX_CHARS] === " " ? head.length : head.lastIndexOf(" ");
+  const end = /\s/.test(text[FIRST_LINE_MAX_CHARS]) ? head.length : lastWhitespace(head);
   return `${(end > 0 ? head.slice(0, end) : head).trimEnd()}…`;
+}
+
+function lastWhitespace(s: string): number {
+  for (let i = s.length - 1; i >= 0; i--) if (/\s/.test(s[i])) return i;
+  return -1;
 }
 
 /** Clues visible: one per wrong guess, plus one if the hint came before the third clue; at most 3. */

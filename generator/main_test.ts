@@ -1,6 +1,7 @@
 import {
   assert,
   assertEquals,
+  assertFalse,
   assertNotEquals,
   assertRejects,
   assertThrows,
@@ -39,6 +40,10 @@ const FORBIDDEN = [
   "dictionary",
   "shortest",
   "examplePath",
+  "bookId",
+  "wikidata",
+  "clues",
+  "years",
 ];
 
 class MemorySink implements PuzzleSink {
@@ -286,11 +291,8 @@ Deno.test("Shelf avoids a stored shelf 30 days back or ahead, 60 inclusive, not 
     shelfOf(10),
   );
   const p = await freeShelf(d, MONDAY);
-  const q = (n: number) => `Q${Number(n)}`;
-  const secret = {
-    order: p,
-    wikidata: p.map((id) => q(Number(id.split("-")[1]))),
-  };
+  const wikidataOf = (id: string) => d.shelf.find((b) => b.id === id)!.wikidata;
+  const secret = { order: p, wikidata: p.map(wikidataOf) };
   for (
     const [off, avoided] of [
       [-30, true],
@@ -305,12 +307,46 @@ Deno.test("Shelf avoids a stored shelf 30 days back or ahead, 60 inclusive, not 
     await sink.insert([stored("shelf_order", addDays(MONDAY, off), secret)]);
     await generateRange(MONDAY, 0, sink, d, K);
     const got = shelfOrder(sink.rows.get(`${MONDAY}|shelf_order`));
-    assertEquals(
-      got.some((id) => p.includes(id)),
-      !avoided ? true : false,
-      `offset ${off}`,
-    );
+    assertEquals(got.some((id) => p.includes(id)), !avoided, `offset ${off}`);
     if (!avoided) assertEquals(got, p);
+  }
+});
+
+Deno.test("Shelf avoids books it generated earlier in the same run", async () => {
+  // First Line Wikidata ids that no shelf book has, so only the window matters.
+  const d = fxData(
+    smallFirst.map((b) => ({ ...b, wikidata: `Q9${b.id.slice(-1)}` })),
+    shelfOf(10),
+  );
+  const tuesday = addDays(MONDAY, 1);
+  const monday = await freeShelf(d, MONDAY);
+  // Without the window, Tuesday's shelf would share books with Monday's.
+  assert((await freeShelf(d, tuesday)).some((id) => monday.includes(id)));
+  const sink = new MemorySink();
+  await generateRange(MONDAY, 1, sink, d, K);
+  assertEquals(shelfOrder(sink.rows.get(`${MONDAY}|shelf_order`)), monday);
+  const got = shelfOrder(sink.rows.get(`${tuesday}|shelf_order`));
+  assertFalse(got.some((id) => monday.includes(id)), got.join());
+});
+
+Deno.test("each day's shelf leaves out that day's stored First Line book, not the first day's", async () => {
+  // Monday's First Line is generated (no shelf book shares its Wikidata id);
+  // Tuesday's is stored and names one of the six shelf books.
+  const d = fxData(
+    smallFirst.map((b) => ({ ...b, wikidata: `Q9${b.id.slice(-1)}` })),
+    shelfOf(6),
+  );
+  const tuesday = addDays(MONDAY, 1);
+  for (const b of d.shelf) {
+    const sink = new MemorySink();
+    await sink.insert([
+      stored("first_line", tuesday, { bookId: "stored", wikidata: b.wikidata }),
+    ]);
+    await generateRange(MONDAY, 1, sink, d, K);
+    const sh = sink.rows.get(`${tuesday}|shelf_order`)!.secret as {
+      wikidata: string[];
+    };
+    assert(!sh.wikidata.includes(b.wikidata), b.wikidata);
   }
 });
 

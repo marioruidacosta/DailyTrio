@@ -284,7 +284,11 @@ function explain(kind: Kind, p: StoredPuzzle): Explanation {
         books: s.order.map((id) => {
           const c = cards.find((b) => b.id === id);
           if (!c) throw new Error("shelf order: unknown book id");
-          return { id, title: c.title, author: c.author, year: s.years[id] };
+          const year = s.years[id];
+          if (typeof year !== "number") {
+            throw new Error("shelf order: missing year");
+          }
+          return { id, title: c.title, author: c.author, year };
         }),
       };
     }
@@ -531,6 +535,7 @@ function shelfSubmit(ctx: Ctx, order: string[]): Promise<Reply> {
   });
 }
 
+/** The hint for this attempt; never changes the row. */
 function hintFor(kind: Kind, p: StoredPuzzle, row: AttemptRow): Hint {
   switch (kind) {
     case "secret_rule": {
@@ -545,11 +550,11 @@ function hintFor(kind: Kind, p: StoredPuzzle, row: AttemptRow): Hint {
       return glyphHint(p.public as GlyphPublic, p.secret as GlyphSecret, []);
     case "bridge":
       return bridgeHint(p.secret as BridgeSecret);
-    case "first_line": {
-      const wrong = (row.state.guesses ?? []).length;
-      row.state.hintAt = wrong;
-      return firstLineHint(p.secret as FirstLineSecret, wrong);
-    }
+    case "first_line":
+      return firstLineHint(
+        p.secret as FirstLineSecret,
+        (row.state.guesses ?? []).length,
+      );
     case "shelf_order": {
       const tries = row.state.tries ?? [];
       const last = tries.length > 0
@@ -564,6 +569,10 @@ function hint(ctx: Ctx): Promise<Reply> {
   return act(ctx, (row): Outcome => {
     if (row.hintUsed && row.state.hint !== undefined) return {}; // already given: the view repeats it
     row.state.hint = hintFor(ctx.kind, ctx.puzzle, row);
+    // First Line: the hint is one extra clue, counted from the guesses made so far.
+    if (ctx.kind === "first_line") {
+      row.state.hintAt = (row.state.guesses ?? []).length;
+    }
     row.hintUsed = true;
     return { save: row };
   });

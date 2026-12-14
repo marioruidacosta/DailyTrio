@@ -1,4 +1,9 @@
-import { assert, assertEquals, assertFalse } from "@std/assert";
+import {
+  assert,
+  assertEquals,
+  assertFalse,
+  assertRejects,
+} from "@std/assert";
 import { MemoryGraph } from "../_shared/engine/bridge/graph.ts";
 import { difficultyFor } from "../_shared/engine/day.ts";
 import { RULES } from "../_shared/engine/secret_rule/rules.ts";
@@ -136,9 +141,19 @@ const viewOf = (r: { body: Json }, kind: Kind) =>
 Deno.test("today never exposes secrets", async () => {
   const r = await call({ action: "today" });
   assertEquals(r.status, 200);
-  assertFalse(
-    JSON.stringify(r).match(/ruleId|dictionary|examplePath|"answers?"/),
-  );
+  const json = JSON.stringify(r);
+  assertFalse(json.match(/ruleId|dictionary|examplePath|"answers?"/));
+  for (const p of r.body.puzzles) assertEquals(p.attempt.explanation, undefined);
+  assertEquals(viewOf(r, "first_line").attempt.clues, []);
+  const secretValues = [
+    "bookId",
+    "wikidata",
+    '"years"',
+    ...FIRST_LINE.secret.clues,
+    String(FIRST_LINE.secret.year),
+    ...Object.values(SHELF.secret.years).map(String),
+  ];
+  for (const s of secretValues) assertFalse(json.includes(s), s);
 });
 
 Deno.test("today lists the five puzzles as untouched and creates nothing", async () => {
@@ -879,6 +894,16 @@ Deno.test("first line: hint reveals the next clue and scores x0.7", async () => 
   assertEquals(r.body.attempt.score, 70);
 });
 
+Deno.test("first line: hint then a wrong guess shows two clues", async () => {
+  const play = game();
+  const h = await play({ action: "hint", ...FL_KIND });
+  assertEquals(h.body.attempt.clues, ["T. b."]);
+  const one = await play({ ...FL, book: "b1" });
+  assertEquals(one.body.attempt.clues, ["T. b.", "1830s"]);
+  const two = await play({ ...FL, book: "b2" });
+  assertEquals(two.body.attempt.clues, ["T. b.", "1830s", "England"]);
+});
+
 Deno.test("first line: hint after three clues gives the author", async () => {
   const play = game();
   for (const b of ["b1", "b2", "b3"]) await play({ ...FL, book: b });
@@ -916,6 +941,21 @@ Deno.test("shelf: correct order solves with 100", async () => {
     author: "Writer a",
     year: 1800,
   });
+});
+
+Deno.test("shelf: a missing year in the secret is a server error, not a blank year", async () => {
+  const store = new MemoryStore(new MemoryGraph(GRAPH_LINKS));
+  const { a: _, ...years } = SHELF.secret.years;
+  store.addPuzzle(DAY, "shelf_order", {
+    difficulty: difficultyFor(DAY),
+    public: SHELF.public,
+    secret: { ...SHELF.secret, years },
+  });
+  await assertRejects(
+    () => game(store)({ ...SH, order: SHELF_ORDER }),
+    Error,
+    "shelf order: missing year",
+  );
 });
 
 Deno.test("shelf: wrong order marks positions", async () => {

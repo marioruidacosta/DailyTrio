@@ -34,7 +34,8 @@ export function scoreBridge(
 export function scoreFirstLine(
   r: { status: Status; wrongGuesses: number; hintUsed: boolean },
 ): number {
-  if (r.status !== "solved") return 0;
+  // A negative or non-numeric count is a bug upstream, never a free score.
+  if (r.status !== "solved" || !(r.wrongGuesses >= 0)) return 0;
   const base = Math.max(25, 100 - 15 * r.wrongGuesses);
   return Math.round(r.hintUsed ? base * 0.7 : base);
 }

@@ -91,6 +91,8 @@ Deno.test("scoreFirstLine", () => {
   assertEquals(f("failed", 6), 0);
   assertEquals(f("gave_up", 2), 0);
   assertEquals(f("playing", 0), 0);
+  assertEquals(f("solved", -1), 0);
+  assertEquals(f("solved", NaN), 0);
 });
 
 Deno.test("scoreShelfOrder", () => {

@@ -30,7 +30,7 @@ export function generateFirstLine(
   const difficulty = difficultyFor(date);
   const order = TIER_ORDER[tierFor(difficulty)];
   const rng = mulberry32(seedFor(key, date, "first_line"));
-  const byId = (a: FirstLineBook, b: FirstLineBook) => a.id.localeCompare(b.id);
+  const byId = (a: FirstLineBook, b: FirstLineBook) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   let pool: FirstLineBook[] = [];
   for (const t of order) {
     pool = books.filter((b) => b.fame === t && !avoid.has(b.id)).sort(byId);
@@ -43,16 +43,17 @@ export function generateFirstLine(
     }
   }
   const book = pick(rng, pool);
-  const text = cutOpening(book.text);
   return {
     kind: "first_line",
     date,
     difficulty,
     public: {
-      text,
+      text: cutOpening(book.text),
       choices: books
         .map(({ id, title, author }) => ({ id, title, author }))
-        .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id)),
+        .sort((a, b) =>
+          a.title.localeCompare(b.title, "en") || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+        ),
     },
     secret: {
       bookId: book.id,
@@ -60,7 +61,7 @@ export function generateFirstLine(
       title: book.title,
       author: book.author,
       year: book.year,
-      text,
+      text: book.text, // the reveal shows the opening in full
       clues: [book.initials, decadeLabel(book.year), book.country],
     },
   };

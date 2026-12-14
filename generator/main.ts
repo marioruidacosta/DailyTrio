@@ -127,10 +127,10 @@ function warnMalformed(
  * Generates every missing puzzle from `today` to `today + days` inclusive.
  * Secret Rule items come from the common words of the graph. `key` is the
  * secret seed key. Dates are handled in order, First Line before Shelf Order:
- * First Line avoids books within 180 days either side, Shelf Order books within
- * 60 days either side (the date itself excluded), and the day's First Line book. Stored and just-generated
- * puzzles both count. Any generator error propagates before anything is
- * inserted, so a bad day fails the run.
+ * First Line avoids books within 180 days either side, Shelf Order books
+ * within 60 days either side (the date itself excluded), and the day's First
+ * Line book. Stored and just-generated puzzles both count. Any generator error
+ * propagates before anything is inserted, so a bad day fails the run.
  */
 export async function generateRange(
   today: string,

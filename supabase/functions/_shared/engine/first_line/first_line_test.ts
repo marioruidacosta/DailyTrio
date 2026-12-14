@@ -72,6 +72,38 @@ Deno.test("cutOpening", () => {
   assert(long[cut.length - 1] === " ");
 });
 
+Deno.test("cutOpening keeps exactly 300 characters and cuts 301", () => {
+  const exact = "word ".repeat(59) + "words";
+  assertEquals(exact.length, 300);
+  assertEquals(cutOpening(exact), exact);
+  const over = exact + "s";
+  assertEquals(over.length, 301);
+  const cut = cutOpening(over);
+  assert(cut.endsWith("…"));
+  assert(cut.length <= 301);
+  assertEquals(cut, "word ".repeat(59).trimEnd() + "…");
+});
+
+Deno.test("cutOpening treats any whitespace as a word boundary", () => {
+  // A line break right after the 300th character: the whole head is kept.
+  const atEdge = "x".repeat(100) + " " + "y".repeat(199) + "\nzz";
+  assertEquals(cutOpening(atEdge), atEdge.slice(0, 300) + "…");
+  // The last break inside the head is a line break, not a space.
+  const inHead = "a".repeat(150) + "\n" + "b".repeat(160);
+  assertEquals(cutOpening(inHead), "a".repeat(150) + "…");
+});
+
+Deno.test("secret keeps the full opening, public the cut one", () => {
+  const book = books.find((b) => b.id === "a-tale-of-two-cities")!;
+  assert(book.text.length > 300);
+  const avoid = new Set(books.filter((b) => b !== book).map((b) => b.id));
+  const p = generateFirstLine(MON, books, K, avoid);
+  assertEquals(p.secret.bookId, book.id);
+  assertEquals(p.secret.text, book.text);
+  assertEquals(p.public.text, cutOpening(book.text));
+  assert(p.public.text.length < book.text.length);
+});
+
 Deno.test("cluesShown", () => {
   assertEquals(cluesShown(0, undefined), 0);
   assertEquals(cluesShown(2, undefined), 2);
