@@ -5,6 +5,7 @@ import { ErrorBanner } from '../../app/ErrorBanner'
 import { shortDate } from '../../app/format'
 import { useServices } from '../../app/servicesContext'
 import { DEFAULT_SHARE_LABELS, shareText } from '../../core/shareText'
+import { InstallHint } from '../../pwa/InstallHint'
 import { DayCards, ProgressRing } from './DayCards'
 import { useToday } from './useToday'
 
@@ -21,6 +22,7 @@ export function TodayScreen() {
         <h1>Brainshelf</h1>
         {date && <span className="soft">{shortDate(date)}</span>}
       </header>
+      <InstallHint />
       {date && puzzles.length > 0 && (
         <div className="today-hero">
           <ProgressRing done={done} total={puzzles.length} />

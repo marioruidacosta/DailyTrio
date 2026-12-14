@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AboutScreen } from '../screens/about/AboutScreen'
 import { BoardScreen } from '../screens/board/BoardScreen'
 import { ProfileRoutes } from '../screens/profile/ProfileRoutes'
 import { PuzzleRoute } from '../screens/puzzle/PuzzleRoute'
@@ -33,7 +34,7 @@ export function App({ services }: { services?: Services }) {
           <Route path="/play/:date/:kind" element={<PuzzleRoute />} />
           <Route path="/board" element={<BoardScreen />} />
           <Route path="/profile/*" element={<ProfileRoutes />} />
-          <Route path="/about" element={<Soon title="About" />} />
+          <Route path="/about" element={<AboutScreen />} />
           <Route path="/admin" element={<Soon title="Admin" />} />
           <Route path="*" element={<Navigate to="/today" replace />} />
         </Routes>
