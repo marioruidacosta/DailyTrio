@@ -153,15 +153,6 @@ sealed interface PuzzleView {
     ) : PuzzleView
 }
 
-val PuzzleView.kind: Kind
-    get() = when (this) {
-        is PuzzleView.SecretRule -> Kind.SECRET_RULE
-        is PuzzleView.Glyph -> Kind.GLYPH
-        is PuzzleView.Bridge -> Kind.BRIDGE
-        is PuzzleView.FirstLine -> Kind.FIRST_LINE
-        is PuzzleView.ShelfOrder -> Kind.SHELF_ORDER
-    }
-
 @Serializable
 data class DayView(val date: String, val puzzles: List<PuzzleView>)
 

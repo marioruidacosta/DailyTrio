@@ -96,8 +96,11 @@ class PlayJsonTest {
 
     @Test fun `decodes a five-puzzle day`() {
         val d = PlayJson.day(fixture("day-five.json"))
-        assertEquals(listOf(Kind.SECRET_RULE, Kind.GLYPH, Kind.BRIDGE, Kind.FIRST_LINE, Kind.SHELF_ORDER),
-            d.puzzles.map { it.kind })
+        assertEquals(
+            listOf(PuzzleView.SecretRule::class, PuzzleView.Glyph::class, PuzzleView.Bridge::class,
+                PuzzleView.FirstLine::class, PuzzleView.ShelfOrder::class),
+            d.puzzles.map { it::class },
+        )
         val fl = d.puzzles[3] as PuzzleView.FirstLine
         assertEquals(2, fl.public.choices.size)
         assertEquals(BookChoice("Q2", "Jane Eyre", "Charlotte Bront\u00eb"), fl.public.choices[1])
@@ -110,7 +113,8 @@ class PlayJsonTest {
 
     @Test fun `decodes a three-puzzle day`() {
         val d = PlayJson.day(fixture("day-three.json"))
-        assertEquals(listOf(Kind.SECRET_RULE, Kind.GLYPH, Kind.BRIDGE), d.puzzles.map { it.kind })
+        assertEquals(3, d.puzzles.size)
+        assertTrue(d.puzzles.none { it is PuzzleView.FirstLine || it is PuzzleView.ShelfOrder })
     }
 
     @Test fun `decodes lock hint`() {

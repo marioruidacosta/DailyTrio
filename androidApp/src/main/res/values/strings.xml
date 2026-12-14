@@ -11,10 +11,14 @@
     <string name="kind_secret_rule">Secret Rule</string>
     <string name="kind_glyph">Glyph</string>
     <string name="kind_bridge">Bridge</string>
+    <string name="kind_first_line">First Line</string>
+    <string name="kind_shelf_order">Shelf Order</string>
 
     <string name="kind_secret_rule_hint">Find the hidden rule</string>
     <string name="kind_glyph_hint">Decode the alien writing</string>
     <string name="kind_bridge_hint">Connect two words through related ones</string>
+    <string name="kind_first_line_hint">Name the book from its opening line</string>
+    <string name="kind_shelf_order_hint">Put five books in the order they were first published</string>
 
     <string name="today_progress">%1$d/%2$d</string>
     <string name="today_progress_description">%1$d of %2$d puzzles finished</string>
@@ -73,6 +77,8 @@
     <string name="explain_rule">The rule was: %1$s</string>
     <string name="explain_glyph">The answer: %1$s</string>
     <string name="explain_bridge">One way across: %1$s</string>
+    <string name="explain_first_line">%1$s by %2$s (%3$d)</string>
+    <string name="explain_shelf">Publication order: %1$s</string>
 
     <string name="rule_examples">Examples</string>
     <string name="rule_fits">Fits</string>

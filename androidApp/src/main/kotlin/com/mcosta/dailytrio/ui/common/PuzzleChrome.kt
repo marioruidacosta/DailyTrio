@@ -147,5 +147,9 @@ private fun ExplanationText(explanation: Explanation) {
             Text(explanation.order)
         }
         is Explanation.Bridge -> Text(stringResource(R.string.explain_bridge, explanation.examplePath.joinToString(" → ")))
+        is Explanation.FirstLine -> Text(stringResource(R.string.explain_first_line, explanation.title, explanation.author, explanation.year))
+        is Explanation.Shelf -> Text(
+            stringResource(R.string.explain_shelf, explanation.books.joinToString("; ") { "${it.title} (${it.year})" }),
+        )
     }
 }

@@ -53,6 +53,8 @@ class FakePlay(
     override suspend fun bridgeLink(date: String, from: String, to: String): ActionResult = error("unused")
     override suspend fun bridgeSubmit(date: String, chain: List<String>): ActionResult = error("unused")
     override suspend fun hint(date: String, kind: Kind): ActionResult = error("unused")
+    override suspend fun firstLineGuess(date: String, book: String): ActionResult = error("unused")
+    override suspend fun shelfSubmit(date: String, order: List<String>): ActionResult = error("unused")
     override suspend fun giveUp(date: String, kind: Kind): ActionResult = error("unused")
 }
 

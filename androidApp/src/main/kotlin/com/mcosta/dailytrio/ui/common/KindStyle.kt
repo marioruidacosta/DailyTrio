@@ -30,6 +30,8 @@ val PuzzleView.kind: Kind
         is PuzzleView.SecretRule -> Kind.SECRET_RULE
         is PuzzleView.Glyph -> Kind.GLYPH
         is PuzzleView.Bridge -> Kind.BRIDGE
+        is PuzzleView.FirstLine -> Kind.FIRST_LINE
+        is PuzzleView.ShelfOrder -> Kind.SHELF_ORDER
     }
 
 /** The value used for the kind in routes and on the wire. */
@@ -38,6 +40,8 @@ val Kind.wire: String
         Kind.SECRET_RULE -> "secret_rule"
         Kind.GLYPH -> "glyph"
         Kind.BRIDGE -> "bridge"
+        Kind.FIRST_LINE -> "first_line"
+        Kind.SHELF_ORDER -> "shelf_order"
     }
 
 fun kindFromWire(value: String?): Kind? = Kind.entries.firstOrNull { it.wire == value }
@@ -48,6 +52,8 @@ val Kind.titleRes: Int
         Kind.SECRET_RULE -> R.string.kind_secret_rule
         Kind.GLYPH -> R.string.kind_glyph
         Kind.BRIDGE -> R.string.kind_bridge
+        Kind.FIRST_LINE -> R.string.kind_first_line
+        Kind.SHELF_ORDER -> R.string.kind_shelf_order
     }
 
 val Kind.icon: ImageVector
@@ -55,6 +61,8 @@ val Kind.icon: ImageVector
         Kind.SECRET_RULE -> Icons.Filled.Search
         Kind.GLYPH -> Icons.Filled.Create
         Kind.BRIDGE -> Icons.AutoMirrored.Filled.ArrowForward
+        Kind.FIRST_LINE -> Icons.Filled.Create // temporary, Task 13
+        Kind.SHELF_ORDER -> Icons.Filled.Search // temporary, Task 13
     }
 
 /** One accent per kind; the lighter variant keeps contrast on the dark background. */
@@ -65,6 +73,8 @@ fun Kind.accent(): Color {
         Kind.SECRET_RULE -> if (dark) TealLight else Teal
         Kind.GLYPH -> if (dark) PlumLight else Plum
         Kind.BRIDGE -> if (dark) AmberLight else Amber
+        Kind.FIRST_LINE -> if (dark) PlumLight else Plum // temporary, Task 13
+        Kind.SHELF_ORDER -> if (dark) TealLight else Teal // temporary, Task 13
     }
 }
 
@@ -76,6 +86,8 @@ fun Kind.container(): Color {
         Kind.SECRET_RULE -> if (dark) TealContainerDark else TealContainer
         Kind.GLYPH -> if (dark) PlumContainerDark else PlumContainer
         Kind.BRIDGE -> if (dark) AmberContainerDark else AmberContainer
+        Kind.FIRST_LINE -> if (dark) PlumContainerDark else PlumContainer // temporary, Task 13
+        Kind.SHELF_ORDER -> if (dark) TealContainerDark else TealContainer // temporary, Task 13
     }
 }
 
@@ -85,4 +97,6 @@ val Kind.hintRes: Int
         Kind.SECRET_RULE -> R.string.kind_secret_rule_hint
         Kind.GLYPH -> R.string.kind_glyph_hint
         Kind.BRIDGE -> R.string.kind_bridge_hint
+        Kind.FIRST_LINE -> R.string.kind_first_line_hint
+        Kind.SHELF_ORDER -> R.string.kind_shelf_order_hint
     }

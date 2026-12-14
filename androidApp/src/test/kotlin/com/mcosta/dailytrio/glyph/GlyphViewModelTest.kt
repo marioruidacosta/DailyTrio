@@ -77,6 +77,8 @@ private class GlyphPlay : PlayApi {
         return ActionResult(attempt(wrongTries = wrongTries).copy(hintUsed = true, hint = Hint.GlyphHint(3, "fox")), null)
     }
 
+    override suspend fun firstLineGuess(date: String, book: String): ActionResult = error("unused")
+    override suspend fun shelfSubmit(date: String, order: List<String>): ActionResult = error("unused")
     override suspend fun giveUp(date: String, kind: Kind): ActionResult {
         giveUps += kind
         return ActionResult(attempt(Status.GAVE_UP, wrongTries), null)

@@ -207,7 +207,7 @@ fun DailyTrioApp(
                         )
                         BridgeScreen(viewModel)
                     }
-                    null -> PuzzlePlaceholder(entry)
+                    Kind.FIRST_LINE, Kind.SHELF_ORDER, null -> PuzzlePlaceholder(entry)
                 }
             }
         }
