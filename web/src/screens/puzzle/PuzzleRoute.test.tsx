@@ -38,12 +38,6 @@ describe('PuzzleRoute', () => {
     expect(await screen.findByRole('heading', { name: 'Secret Rule' })).toBeInTheDocument()
   })
 
-  it('keeps a placeholder for kinds without a screen', async () => {
-    renderRoute({ day: () => Promise.resolve(fullDay(DATE)) } as unknown as PlayApi, 'shelf_order')
-    expect(await screen.findByRole('heading', { name: 'Shelf Order' })).toBeInTheDocument()
-    expect(screen.getByText('Coming soon.')).toBeInTheDocument()
-  })
-
   it('sends an unknown kind to Today', async () => {
     renderRoute({ day: () => Promise.resolve(fullDay(DATE)) } as unknown as PlayApi, 'nonsense')
     expect(await screen.findByText('Today page')).toBeInTheDocument()

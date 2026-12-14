@@ -1,12 +1,12 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ErrorBanner } from '../../app/ErrorBanner'
-import { KIND_STYLE } from '../../app/kindStyle'
 import { KINDS } from '../../core/kinds'
 import type { Kind } from '../../core/kinds'
 import { BridgeScreen } from '../bridge/BridgeScreen'
 import { FirstLineScreen } from '../firstline/FirstLineScreen'
 import { GlyphScreen } from '../glyph/GlyphScreen'
 import { RuleScreen } from '../rule/RuleScreen'
+import { ShelfScreen } from '../shelf/ShelfScreen'
 import './puzzle.css'
 import { usePuzzle } from './usePuzzle'
 
@@ -32,12 +32,7 @@ function LoadedPuzzle({ date, kind }: { date: string; kind: Kind }) {
       {puzzle?.kind === 'glyph' && <GlyphScreen {...props} puzzle={puzzle} />}
       {puzzle?.kind === 'bridge' && <BridgeScreen {...props} puzzle={puzzle} />}
       {puzzle?.kind === 'first_line' && <FirstLineScreen {...props} puzzle={puzzle} />}
-      {puzzle?.kind === 'shelf_order' && (
-        <>
-          <h1 style={{ color: KIND_STYLE[puzzle.kind].accent }}>{KIND_STYLE[puzzle.kind].title}</h1>
-          <p className="soft">Coming soon.</p>
-        </>
-      )}
+      {puzzle?.kind === 'shelf_order' && <ShelfScreen {...props} puzzle={puzzle} />}
     </main>
   )
 }
