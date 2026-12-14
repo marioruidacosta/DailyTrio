@@ -75,7 +75,8 @@ const FIRST_LINE = {
     title: "Title b0",
     author: "Author b0",
     year: 1830,
-    text: "It was a dark and stormy night.",
+    // The full opening; the public text is only its cut start.
+    text: "It was a dark and stormy night. The rain fell in torrents.",
     clues: ["T. b.", "1830s", "England"],
   },
 };
@@ -145,6 +146,8 @@ Deno.test("today never exposes secrets", async () => {
   assertFalse(json.match(/ruleId|dictionary|examplePath|"answers?"/));
   for (const p of r.body.puzzles) assertEquals(p.attempt.explanation, undefined);
   assertEquals(viewOf(r, "first_line").attempt.clues, []);
+  const fullOnly = FIRST_LINE.secret.text.slice(FIRST_LINE.public.text.length).trim();
+  assert(FIRST_LINE.secret.text.startsWith(FIRST_LINE.public.text) && fullOnly !== "");
   const secretValues = [
     "bookId",
     "wikidata",
@@ -152,6 +155,7 @@ Deno.test("today never exposes secrets", async () => {
     ...FIRST_LINE.secret.clues,
     String(FIRST_LINE.secret.year),
     ...Object.values(SHELF.secret.years).map(String),
+    fullOnly,
   ];
   for (const s of secretValues) assertFalse(json.includes(s), s);
 });
