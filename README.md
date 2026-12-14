@@ -51,7 +51,7 @@ Notes:
 
 - The book catalogues are committed JSON: `data/books/first-lines.json` (First Line) and `data/books/shelf.json` (Shelf Order). Nothing reads the network at play or generate time. See `data/ATTRIBUTION.md` for the sources.
 - To recheck the opening lines against Project Gutenberg texts (from a mirror, 1 request per 2 s, cached under `build/gutenberg/`): `deno run --allow-read --allow-write=build --allow-net tools/books/check-first-lines.ts`.
-- To rebuild the Shelf Order catalogue from Wikidata (CC0): `deno run --allow-net=query.wikidata.org --allow-read=data --allow-write=data/books tools/books/build-shelf.ts`. Review the diff of `data/books/shelf.json` before committing.
+- To rebuild the Shelf Order catalogue from Wikidata (CC0): `deno run --allow-net=query.wikidata.org --allow-read=data --allow-write=data/books tools/books/build-shelf.ts`. Besides Wikidata it reads `data/books/first-lines.json` (a First Line book keeps its reviewed year), `data/books/year-overrides.json` (years Wikidata gets wrong) and `data/books/shelf-edits.json` (dropped works and fixed titles, authors and tiers), so those manual fixes survive a rerun. Review the diff of `data/books/shelf.json` before committing.
 - Both tools need the network. Behind a TLS-inspecting proxy, set `DENO_TLS_CA_STORE=system`.
 - The Supabase project decides the sign-in code length (6 to 10 digits); the app accepts any of them.
 - The photo nudity check runs on the phone (`androidApp/src/main/assets/nsfw.tflite`); see `tools/nsfw/README.md` for where the model comes from.

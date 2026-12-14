@@ -450,10 +450,12 @@ Screen: five book cards in a column labelled "Oldest" at the top and "Newest" at
 
 ### Task 17: Go live (owner's OK for each step)
 
-Not a code task; the controller runs it after the final review, before the pull request is merged.
+Not a code task; the controller runs it after the final review. Step 1 comes before the pull request is merged, the rest after, in this order.
 
-- [ ] **Step 1:** Ask the owner, then apply `2026121307_book_games.sql` to the hosted project (Supabase MCP `apply_migration` or the owner in the SQL editor) and add its history row (`docs/supabase-setup.md` step 4).
-- [ ] **Step 2:** Ask the owner, then deploy `play`: `npx supabase functions deploy play --use-api --project-ref kacoewhjfblpasdezzbk --yes`.
-- [ ] **Step 3:** Ask the owner, then run the generator once (GitHub Actions `generate.yml` by `workflow_dispatch` after merge, or locally with the secrets from `.env.local`). Check: today and the next 21 dates each have 5 rows in `puzzles`.
-- [ ] **Step 4:** Ask the owner, then install the debug build on the phone (`adb install -r`). The owner checks the brain icon and splash, the name, five cards, both new puzzles and the podium.
+- [ ] **Step 1:** Before merge, ask the owner, then apply `2026121307_book_games.sql` to the hosted project (Supabase MCP `apply_migration` or the owner in the SQL editor) and add its history row (`docs/supabase-setup.md` step 4).
+- [ ] **Step 2:** Merge, then ask the owner and run the generator once by `workflow_dispatch` (GitHub Actions `generate.yml`). Check: today and the next 21 dates each have 5 rows in `puzzles`.
+- [ ] **Step 3:** Ask the owner, then deploy `play`: `npx supabase functions deploy play --use-api --project-ref kacoewhjfblpasdezzbk --yes`.
+- [ ] **Step 4:** Ask the owner, then install the debug build on the phone (`adb install -r`). The owner checks the brain icon (also the monochrome themed icon) and the splash contrast, the name, five cards, both new puzzles and the podium; the First Line quote size with the keyboard open; Shelf drag inside the scrolling column; and the TalkBack Move up and Move down actions.
 - [ ] **Step 5:** Tell the owner the dashboard steps that are theirs: Supabase Auth email sender name and templates say Brainshelf; the Play listing later uses Brainshelf.
+
+Deploying `play` before the generator run makes Today return 503 until it runs; applying the migration after merge makes the scheduled generator's upsert fail the kind check.
