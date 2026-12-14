@@ -11,5 +11,8 @@ type Workbox = NonNullable<VitePWAOptions['workbox']>
 export const workboxOptions: Workbox = {
   navigateFallback: 'index.html',
   runtimeCaching: [],
+  // A new worker takes over at once; register.ts reloads the page when the player next returns to it.
+  skipWaiting: true,
+  clientsClaim: true,
   globIgnores: ['words/**', 'nsfw/**', 'assets/tfjs-*.js', 'assets/nudity-*.js'],
 }

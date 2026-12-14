@@ -31,6 +31,11 @@ describe('service worker config', () => {
     expect(workboxOptions.runtimeCaching).toEqual([])
   })
 
+  it('takes over at once', () => {
+    expect(workboxOptions.skipWaiting).toBe(true)
+    expect(workboxOptions.clientsClaim).toBe(true)
+  })
+
   it('falls back to the app shell', () => {
     expect(workboxOptions.navigateFallback).toBe('index.html')
   })

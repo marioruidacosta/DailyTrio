@@ -13,7 +13,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       react(),
       // The manifest is a hand-written file in public/ and the page registers the worker itself (src/pwa/register.ts).
-      VitePWA({ manifest: false, injectRegister: false, registerType: 'prompt', workbox: workboxOptions }),
+      VitePWA({ manifest: false, injectRegister: false, registerType: 'autoUpdate', workbox: workboxOptions }),
     ],
     build: {
       rollupOptions: {
