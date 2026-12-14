@@ -112,7 +112,7 @@
     "title": "A Portrait of the Artist as a Young Man",
     "author": "James Joyce",
     "initials": "J. J.",
-    "year": 1918,
+    "year": 1916,
     "country": "Ireland",
     "authorDied": 1941,
     "text": "Once upon a time and a very good time it was there was a moocow coming down along the road and this moocow that was coming down along the road met a nicens little boy named baby tuckoo....",
@@ -302,6 +302,19 @@
     "authorDied": 1942,
     "text": "“Thanks be, I’m done with geometry, learning or teaching it,” said Anne Shirley, a trifle vindictively, as she thumped a somewhat battered volume of Euclid into a big chest of books, banged the lid in triumph, and sat down upon it, looking at Diana Wright across the Green Gables garret, with gray eyes that were like a morning sky.",
     "gutenberg": 544,
+    "fame": 3
+  },
+  {
+    "id": "armadale",
+    "wikidata": "Q4792516",
+    "title": "Armadale",
+    "author": "Wilkie Collins",
+    "initials": "W. C.",
+    "year": 1866,
+    "country": "England",
+    "authorDied": 1889,
+    "text": "On a warm May night, in the year eighteen hundred and fifty-one, the Reverend Decimus Brock—at that time a visitor to the Isle of Man—retired to his bedroom at Castletown, with a serious personal responsibility in close pursuit of him, and with no distinct idea of the means by which he might relieve himself from the pressure of his present circumstances.",
+    "gutenberg": 1895,
     "fame": 3
   },
   {
@@ -553,7 +566,7 @@
     "title": "Daisy Miller",
     "author": "Henry James",
     "initials": "H. J.",
-    "year": 1879,
+    "year": 1878,
     "country": "United States",
     "authorDied": 1916,
     "text": "At the little town of Vevey, in Switzerland, there is a particularly comfortable hotel.",
@@ -598,6 +611,22 @@
     "text": "Dombey sat in the corner of the darkened room in the great arm-chair by the bedside, and Son lay tucked up warm in a little basket bedstead, carefully disposed on a low settee immediately in front of the fire and close to it, as if his constitution were analogous to that of a muffin, and it was essential to toast him brown while he was very new.",
     "gutenberg": 821,
     "fame": 2
+  },
+  {
+    "id": "don-quixote",
+    "wikidata": "Q480",
+    "title": "Don Quixote",
+    "author": "Miguel de Cervantes",
+    "initials": "M. C.",
+    "year": 1605,
+    "country": "Spain",
+    "authorDied": 1616,
+    "translator": "John Ormsby",
+    "translatorDied": 1895,
+    "translationYear": 1885,
+    "text": "In a village of La Mancha, the name of which I have no desire to call to mind, there lived not long since one of those gentlemen that keep a lance in the lance-rack, an old buckler, a lean hack, and a greyhound for coursing.",
+    "gutenberg": 996,
+    "fame": 1
   },
   {
     "id": "dracula",
@@ -918,6 +947,19 @@
     "text": "It was during the time I wandered about and starved in Christiania: Christiania, this singular city, from which no man departs without carrying away the traces of his sojourn there.",
     "gutenberg": 8387,
     "fame": 2
+  },
+  {
+    "id": "ivanhoe",
+    "wikidata": "Q840974",
+    "title": "Ivanhoe",
+    "author": "Walter Scott",
+    "initials": "W. S.",
+    "year": 1819,
+    "country": "Scotland",
+    "authorDied": 1832,
+    "text": "In that pleasant district of merry England which is watered by the river Don, there extended in ancient times a large forest, covering the greater part of the beautiful hills and valleys which lie between Sheffield and the pleasant town of Doncaster.",
+    "gutenberg": 82,
+    "fame": 1
   },
   {
     "id": "jacobs-room",
@@ -1342,6 +1384,19 @@
     "fame": 2
   },
   {
+    "id": "narrative-of-the-life-of-frederick-dougl",
+    "wikidata": "Q2904743",
+    "title": "Narrative of the Life of Frederick Douglass",
+    "author": "Frederick Douglass",
+    "initials": "F. D.",
+    "year": 1845,
+    "country": "United States",
+    "authorDied": 1895,
+    "text": "I was born in Tuckahoe, near Hillsborough, and about twelve miles from Easton, in Talbot county, Maryland.",
+    "gutenberg": 23,
+    "fame": 2
+  },
+  {
     "id": "new-grub-street",
     "wikidata": "Q29053296",
     "title": "New Grub Street",
@@ -1470,7 +1525,7 @@
     "title": "Oliver Twist",
     "author": "Charles Dickens",
     "initials": "C. D.",
-    "year": 1839,
+    "year": 1838,
     "country": "England",
     "authorDied": 1870,
     "text": "Among other public buildings in a certain town, which for many reasons it will be prudent to refrain from mentioning, and to which I will assign no fictitious name, there is one anciently common to most towns, great or small: to wit, a workhouse; and in this workhouse was born; on a day and date which I need not trouble myself to repeat, inasmuch as it can be of no possible consequence to the reader, in this stage of the business at all events; the item of mortality whose name is prefixed to the head of this chapter.",
@@ -1551,7 +1606,7 @@
     "title": "Paul and Virginia",
     "author": "Bernardin de Saint-Pierre",
     "initials": "B. S. P.",
-    "year": 1787,
+    "year": 1788,
     "country": "France",
     "authorDied": 1814,
     "translator": "Helen Maria Williams",
@@ -1769,6 +1824,19 @@
     "fame": 1
   },
   {
+    "id": "rob-roy",
+    "wikidata": "Q2156104",
+    "title": "Rob Roy",
+    "author": "Walter Scott",
+    "initials": "W. S.",
+    "year": 1817,
+    "country": "Scotland",
+    "authorDied": 1832,
+    "text": "You have requested me, my dear friend, to bestow some of that leisure, with which Providence has blessed the decline of my life, in registering the hazards and difficulties which attended its commencement.",
+    "gutenberg": 7025,
+    "fame": 2
+  },
+  {
     "id": "robinson-crusoe",
     "wikidata": "Q483034",
     "title": "Robinson Crusoe",
@@ -1780,6 +1848,22 @@
     "text": "I was born in the year 1632, in the city of York, of a good family, though not of that country, my father being a foreigner of Bremen, who settled first at Hull.",
     "gutenberg": 521,
     "fame": 1
+  },
+  {
+    "id": "rudin",
+    "wikidata": "Q1094891",
+    "title": "Rudin",
+    "author": "Ivan Turgenev",
+    "initials": "I. T.",
+    "year": 1856,
+    "country": "Russia",
+    "authorDied": 1883,
+    "translator": "Constance Garnett",
+    "translatorDied": 1946,
+    "translationYear": 1894,
+    "text": "It was a quiet summer morning.",
+    "gutenberg": 6900,
+    "fame": 3
   },
   {
     "id": "sense-and-sensibility",
@@ -1983,6 +2067,19 @@
     "fame": 2
   },
   {
+    "id": "the-ambassadors",
+    "wikidata": "Q650571",
+    "title": "The Ambassadors",
+    "author": "Henry James",
+    "initials": "H. J.",
+    "year": 1903,
+    "country": "United States",
+    "authorDied": 1916,
+    "text": "Strether’s first question, when he reached the hotel, was about his friend; yet on his learning that Waymarsh was apparently not to arrive till evening he was not wholly disconcerted.",
+    "gutenberg": 432,
+    "fame": 3
+  },
+  {
     "id": "the-autobiography-of-benjamin-franklin",
     "wikidata": "Q7714957",
     "title": "The Autobiography of Benjamin Franklin",
@@ -2033,6 +2130,19 @@
     "text": "On a certain afternoon, in the late springtime, the bell upon Tunstall Moat House was heard ringing at an unaccustomed hour.",
     "gutenberg": 848,
     "fame": 2
+  },
+  {
+    "id": "the-bride-of-lammermoor",
+    "wikidata": "Q2659725",
+    "title": "The Bride of Lammermoor",
+    "author": "Walter Scott",
+    "initials": "W. S.",
+    "year": 1819,
+    "country": "Scotland",
+    "authorDied": 1832,
+    "text": "Few have been in my secret while I was compiling these narratives, nor is it probable that they will ever become public during the life of their author.",
+    "gutenberg": 471,
+    "fame": 3
   },
   {
     "id": "the-brothers-karamazov",
@@ -2100,6 +2210,22 @@
     "authorDied": 1797,
     "text": "Manfred, Prince of Otranto, had one son and one daughter: the latter, a most beautiful virgin, aged eighteen, was called Matilda.",
     "gutenberg": 696,
+    "fame": 2
+  },
+  {
+    "id": "the-charterhouse-of-parma",
+    "wikidata": "Q1165714",
+    "title": "The Charterhouse of Parma",
+    "author": "Stendhal",
+    "initials": "S.",
+    "year": 1839,
+    "country": "France",
+    "authorDied": 1842,
+    "translator": "C. K. Scott Moncrieff",
+    "translatorDied": 1930,
+    "translationYear": 1925,
+    "text": "On the 15th of May, 1796, General Bonaparte made his entry into Milan at the head of that young army which had shortly before crossed the Bridge of Lodi and taught the world that after all these centuries Cæsar and Alexander had a successor.",
+    "gutenberg": 66374,
     "fame": 2
   },
   {
@@ -2270,7 +2396,7 @@
     "title": "The Gift of the Magi",
     "author": "O. Henry",
     "initials": "O. H.",
-    "year": 1906,
+    "year": 1905,
     "country": "United States",
     "authorDied": 1910,
     "text": "One dollar and eighty-seven cents.",
@@ -2315,6 +2441,19 @@
     "text": "High above the city, on a tall column, stood the statue of the Happy Prince.",
     "gutenberg": 902,
     "fame": 2
+  },
+  {
+    "id": "the-heart-of-midlothian",
+    "wikidata": "Q2091094",
+    "title": "The Heart of Midlothian",
+    "author": "Walter Scott",
+    "initials": "W. S.",
+    "year": 1818,
+    "country": "Scotland",
+    "authorDied": 1832,
+    "text": "The times have changed in nothing more (we follow as we were wont the manuscript of Peter Pattieson) than in the rapid conveyance of intelligence and communication betwixt one part of Scotland and another.",
+    "gutenberg": 6944,
+    "fame": 3
   },
   {
     "id": "the-history-of-henry-esmond",
@@ -2578,7 +2717,7 @@
     "title": "The Last of the Mohicans",
     "author": "James Fenimore Cooper",
     "initials": "J. F. C.",
-    "year": 1824,
+    "year": 1826,
     "country": "United States",
     "authorDied": 1851,
     "text": "It was a feature peculiar to the colonial wars of North America, that the toils and dangers of the wilderness were to be encountered before the adverse hosts could meet.",
@@ -2721,7 +2860,7 @@
     "title": "The Mysterious Island",
     "author": "Jules Verne",
     "initials": "J. V.",
-    "year": 1874,
+    "year": 1875,
     "country": "France",
     "authorDied": 1905,
     "translator": "Agnes Kinloch Kingston",
@@ -2860,6 +2999,19 @@
     "text": "It is imperative that now at once, while these stupendous events are still clear in my mind, I should set them down with that exactness of detail which time may blur.",
     "gutenberg": 126,
     "fame": 3
+  },
+  {
+    "id": "the-portrait-of-a-lady",
+    "wikidata": "Q861017",
+    "title": "The Portrait of a Lady",
+    "author": "Henry James",
+    "initials": "H. J.",
+    "year": 1881,
+    "country": "United States",
+    "authorDied": 1916,
+    "text": "Under certain circumstances there are few hours in life more agreeable than the hour dedicated to the ceremony known as afternoon tea.",
+    "gutenberg": 2833,
+    "fame": 2
   },
   {
     "id": "the-possessed",
@@ -3027,6 +3179,19 @@
     "fame": 2
   },
   {
+    "id": "the-scarlet-letter",
+    "wikidata": "Q907568",
+    "title": "The Scarlet Letter",
+    "author": "Nathaniel Hawthorne",
+    "initials": "N. H.",
+    "year": 1850,
+    "country": "United States",
+    "authorDied": 1864,
+    "text": "A throng of bearded men, in sad-colored garments, and gray, steeple-crowned hats, intermixed with women, some wearing hoods and others bareheaded, was assembled in front of a wooden edifice, the door of which was heavily timbered with oak, and studded with iron spikes.",
+    "gutenberg": 25344,
+    "fame": 1
+  },
+  {
     "id": "the-scarlet-pimpernel",
     "wikidata": "Q1249536",
     "title": "The Scarlet Pimpernel",
@@ -3084,7 +3249,7 @@
     "title": "The Secret Garden",
     "author": "Frances Hodgson Burnett",
     "initials": "F. H. B.",
-    "year": 1912,
+    "year": 1911,
     "country": "England",
     "authorDied": 1924,
     "text": "When Mary Lennox was sent to Misselthwaite Manor to live with her uncle everybody said she was the most disagreeable-looking child ever seen.",
@@ -3210,6 +3375,32 @@
     "text": "Once upon a time there were four little Rabbits, and their names were—Flopsy, Mopsy, Cotton-tail, and Peter.",
     "gutenberg": 14838,
     "fame": 1
+  },
+  {
+    "id": "the-talisman",
+    "wikidata": "Q952340",
+    "title": "The Talisman",
+    "author": "Walter Scott",
+    "initials": "W. S.",
+    "year": 1825,
+    "country": "Scotland",
+    "authorDied": 1832,
+    "text": "The burning sun of Syria had not yet attained its highest point in the horizon, when a knight of the Red Cross, who had left his distant northern home and joined the host of the Crusaders in Palestine, was pacing slowly along the sandy deserts which lie in the vicinity of the Dead Sea, or, as it is called, the Lake Asphaltites, where the waves of the Jordan pour themselves into an inland sea, from which there is no discharge of waters.",
+    "gutenberg": 1377,
+    "fame": 3
+  },
+  {
+    "id": "the-tenant-of-wildfell-hall",
+    "wikidata": "Q44701",
+    "title": "The Tenant of Wildfell Hall",
+    "author": "Anne Brontë",
+    "initials": "A. B.",
+    "year": 1848,
+    "country": "England",
+    "authorDied": 1849,
+    "text": "My father, as you know, was a sort of gentleman farmer in ——shire; and I, by his express desire, succeeded him in the same quiet occupation, not very willingly, for ambition urged me to higher aims, and self-conceit assured me that, in disregarding its voice, I was burying my talent in the earth, and hiding my light under a bushel.",
+    "gutenberg": 969,
+    "fame": 2
   },
   {
     "id": "the-thirty-nine-steps",
@@ -3556,6 +3747,19 @@
     "fame": 2
   },
   {
+    "id": "tom-jones",
+    "wikidata": "Q248096",
+    "title": "Tom Jones",
+    "author": "Henry Fielding",
+    "initials": "H. F.",
+    "year": 1749,
+    "country": "England",
+    "authorDied": 1754,
+    "text": "An author ought to consider himself, not as a gentleman who gives a private or eleemosynary treat, but rather as one who keeps a public ordinary, at which all persons are welcome for their money.",
+    "gutenberg": 6593,
+    "fame": 2
+  },
+  {
     "id": "tono-bungay",
     "wikidata": "Q1535422",
     "title": "Tono-Bungay",
@@ -3807,6 +4011,51 @@
     "text": "It was a wonderful night, such a night as is only possible when we are young, dear reader.",
     "gutenberg": 36034,
     "fame": 2
+  },
+  {
+    "id": "wilhelm-meisters-apprenticeship",
+    "wikidata": "Q1194031",
+    "title": "Wilhelm Meister's Apprenticeship",
+    "author": "Johann Wolfgang von Goethe",
+    "initials": "J. W. G.",
+    "year": 1795,
+    "country": "Germany",
+    "authorDied": 1832,
+    "translator": "Thomas Carlyle",
+    "translatorDied": 1881,
+    "translationYear": 1824,
+    "text": "The play was late in breaking up: old Barbara went more than once to the window, and listened for the sound of carriages.",
+    "gutenberg": 36483,
+    "fame": 3
+  },
+  {
+    "id": "winesburg-ohio",
+    "wikidata": "Q10958564",
+    "title": "Winesburg, Ohio",
+    "author": "Sherwood Anderson",
+    "initials": "S. A.",
+    "year": 1919,
+    "country": "United States",
+    "authorDied": 1941,
+    "text": "The writer, an old man with a white mustache, had some difficulty in getting into bed.",
+    "gutenberg": 416,
+    "fame": 2
+  },
+  {
+    "id": "with-fire-and-sword",
+    "wikidata": "Q927292",
+    "title": "With Fire and Sword",
+    "author": "Henryk Sienkiewicz",
+    "initials": "H. S.",
+    "year": 1884,
+    "country": "Poland",
+    "authorDied": 1916,
+    "translator": "Jeremiah Curtin",
+    "translatorDied": 1906,
+    "translationYear": 1890,
+    "text": "The year 1647 was that wonderful year in which manifold signs in the heavens and on the earth announced misfortunes of some kind and unusual events.",
+    "gutenberg": 37027,
+    "fame": 3
   },
   {
     "id": "wives-and-daughters",

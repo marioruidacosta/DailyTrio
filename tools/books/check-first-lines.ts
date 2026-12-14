@@ -1,5 +1,5 @@
 // Checks every opening line in data/books/first-lines.json against its
-// Project Gutenberg text: it must appear in the first 20,000 characters.
+// Project Gutenberg text: it must appear in the first quarter of the body.
 // Manual run, needs the network on first use:
 //   DENO_TLS_CA_STORE=system deno run --allow-read --allow-write=build --allow-net tools/books/check-first-lines.ts
 // Texts come from a Gutenberg mirror (never www.gutenberg.org), one request
@@ -29,18 +29,19 @@ export function normaliseForMatch(s: string): string {
     .trim();
 }
 
-/** An opening must be at the opening: how far into the stripped body it may end. */
-export const OPENING_WINDOW = 20_000;
+/** An opening must be at the opening: the share of the stripped body it must end within. */
+export const OPENING_SHARE = 0.25;
 
 /**
- * True when `text` ends within the first `OPENING_WINDOW` characters of
- * `body` (a stripped Gutenberg body); both sides normalised, and the window
- * is counted on the normalised body.
+ * True when `text` ends within the first `OPENING_SHARE` of `body` (a stripped
+ * Gutenberg body); both sides normalised, and the share is counted on the
+ * normalised body, so long prefaces are allowed.
  */
 export function openingFound(body: string, text: string): boolean {
   const needle = normaliseForMatch(text);
-  const at = normaliseForMatch(body).indexOf(needle);
-  return at >= 0 && at + needle.length <= OPENING_WINDOW;
+  const haystack = normaliseForMatch(body);
+  const at = haystack.indexOf(needle);
+  return at >= 0 && at + needle.length <= haystack.length * OPENING_SHARE;
 }
 
 /** The text between the "*** START OF" and "*** END OF" lines; the whole text when they are missing. */

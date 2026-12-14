@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import { normaliseForMatch, OPENING_WINDOW, openingFound, stripGutenbergHeader } from "./check-first-lines.ts";
+import { normaliseForMatch, OPENING_SHARE, openingFound, stripGutenbergHeader } from "./check-first-lines.ts";
 
 Deno.test("normalises quotes and spaces", () => {
   assertEquals(
@@ -19,14 +19,19 @@ Deno.test("stripGutenbergHeader keeps only the body", () => {
   assertEquals(stripGutenbergHeader("No markers here."), "No markers here.");
 });
 
-Deno.test("opening must sit in the first 20,000 characters", () => {
-  assertEquals(OPENING_WINDOW, 20_000);
+Deno.test("opening must sit in the first quarter of the body", () => {
+  assertEquals(OPENING_SHARE, 0.25);
   const opening = "Call me Ishmael.";
-  assertEquals(openingFound("CHAPTER 1.\r\n\r\nCall me\r\nIshmael. Some years ago", opening), true);
+  const rest = (n: number) => " " + "y".repeat(n);
+  const pre = (n: number) => "x".repeat(n) + " ";
+  assertEquals(openingFound("CHAPTER 1.\r\n\r\nCall me\r\nIshmael. Some years ago" + rest(200), opening), true);
   assertEquals(openingFound("No such line here.", opening), false);
-  const pad = (n: number) => "x".repeat(n) + " ";
-  assertEquals(openingFound(pad(OPENING_WINDOW - opening.length - 2) + opening, opening), true);
-  assertEquals(openingFound(pad(OPENING_WINDOW) + opening, opening), false);
-  // the whole opening must fit inside the window, not just its start
-  assertEquals(openingFound(pad(OPENING_WINDOW - 6) + opening, opening), false);
+  // a long preface is fine while the opening ends within the first 25%
+  assertEquals(openingFound(pre(50_000) + opening + rest(160_000), opening), true);
+  assertEquals(openingFound(pre(50_000) + opening + rest(100_000), opening), false);
+  // the whole opening must fit inside the quarter, not just its start
+  const body = pre(100 - opening.length - 1 + 5) + opening + rest(299 - 5);
+  assertEquals(normaliseForMatch(body).length, 400);
+  assertEquals(openingFound(body, opening), false);
+  assertEquals(openingFound(pre(100 - opening.length - 1) + opening + rest(299), opening), true);
 });
