@@ -57,12 +57,22 @@ Deno.test("text is 20 to 600 characters", () => {
   }
 });
 
+/** First letters of the author's capitalised name words, in order ("de", "van", "von" skipped). */
+function nameInitials(author: string): string {
+  return author.split(/[\s-]+/).filter((w) => /^\p{Lu}/u.test(w)).map((w) => normalizeSearch(w)[0]).join("");
+}
+
+Deno.test("nameInitials keeps order and skips particles", () => {
+  assertEquals(nameInitials("Jane Austen"), "ja");
+  assertEquals(nameInitials("Bernardin de Saint-Pierre"), "bsp");
+  assertEquals(nameInitials("Émile Zola"), "ez");
+  assert(nameInitials("Jane Austen") !== normalizeSearch("A. J.").replaceAll(" ", ""));
+});
+
 Deno.test("initials match author", () => {
   for (const b of books) {
-    const firsts = new Set(normalizeSearch(b.author).split(" ").map((w) => w[0]));
     const letters = normalizeSearch(b.initials).replaceAll(" ", "");
-    assert(letters.length > 0, b.id);
-    for (const l of letters) assert(firsts.has(l), `${b.id}: ${b.initials} vs ${b.author}`);
+    assertEquals(letters, nameInitials(b.author), `${b.id}: ${b.initials} vs ${b.author}`);
   }
 });
 

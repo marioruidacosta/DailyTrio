@@ -1,5 +1,6 @@
 // Checks every opening line in data/books/first-lines.json against its
-// Project Gutenberg text. Manual run, needs the network on first use:
+// Project Gutenberg text: it must appear in the first 20,000 characters.
+// Manual run, needs the network on first use:
 //   DENO_TLS_CA_STORE=system deno run --allow-read --allow-write=build --allow-net tools/books/check-first-lines.ts
 // Texts come from a Gutenberg mirror (never www.gutenberg.org), one request
 // per 2 s, cached under build/gutenberg/.
@@ -14,7 +15,8 @@ const TIMEOUT_MS = 180_000;
 /**
  * For matching only: lower case (printed small caps such as "MARLEY was
  * dead"), curly quotes to straight, "--" to an em dash, `_` italic marks
- * dropped, every run of whitespace (incl. no-break space) to one space, trimmed.
+ * dropped, every run of whitespace (incl. no-break space) to one space,
+ * spaces next to an em dash dropped ("were-- Flopsy"), trimmed.
  */
 export function normaliseForMatch(s: string): string {
   return s.normalize("NFC").toLowerCase()
@@ -23,7 +25,22 @@ export function normaliseForMatch(s: string): string {
     .replaceAll("--", "\u2014")
     .replaceAll("_", "")
     .replace(/\s+/g, " ")
+    .replace(/ ?\u2014 ?/g, "\u2014")
     .trim();
+}
+
+/** An opening must be at the opening: how far into the stripped body it may end. */
+export const OPENING_WINDOW = 20_000;
+
+/**
+ * True when `text` ends within the first `OPENING_WINDOW` characters of
+ * `body` (a stripped Gutenberg body); both sides normalised, and the window
+ * is counted on the normalised body.
+ */
+export function openingFound(body: string, text: string): boolean {
+  const needle = normaliseForMatch(text);
+  const at = normaliseForMatch(body).indexOf(needle);
+  return at >= 0 && at + needle.length <= OPENING_WINDOW;
 }
 
 /** The text between the "*** START OF" and "*** END OF" lines; the whole text when they are missing. */
@@ -73,13 +90,13 @@ async function main(): Promise<number> {
   for (const b of books) {
     let body: string;
     try {
-      body = normaliseForMatch(stripGutenbergHeader(await gutenbergText(b.gutenberg)));
+      body = stripGutenbergHeader(await gutenbergText(b.gutenberg));
     } catch (e) {
       mismatches++;
       console.log(`MISSING ${b.id} (ebook ${b.gutenberg}): ${(e as Error).message}`);
       continue;
     }
-    if (!body.includes(normaliseForMatch(b.text))) {
+    if (!openingFound(body, b.text)) {
       mismatches++;
       console.log(`MISMATCH ${b.id} (ebook ${b.gutenberg}): ${b.text.slice(0, 80)}`);
     }
