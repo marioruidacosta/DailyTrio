@@ -42,7 +42,7 @@ Use a **new free Brevo account just for this game**, not Libravio's.
 
 ## 4. Apply the migrations (Agent with owner's OK, or Owner)
 
-Six files, in this order:
+Seven files, in this order:
 
 1. `supabase/migrations/2026121301_core.sql`
 2. `supabase/migrations/2026121302_profiles.sql`
@@ -50,8 +50,9 @@ Six files, in this order:
 4. `supabase/migrations/2026121304_boards.sql`
 5. `supabase/migrations/2026121305_service_role_grants.sql`
 6. `supabase/migrations/2026121306_hardening.sql`
+7. `supabase/migrations/2026121307_book_games.sql`
 
-File 5 matters on hosted projects: new projects did not grant the public schema to `service_role`, so the generator, loaders and functions (which use the secret key) failed with `42501 permission denied`. The local Supabase used in CI grants it by default. File 6 adds `blocked_substrings`, the username token rule, the report lock, the relative photo URL and `search_path` hardening.
+File 5 matters on hosted projects: new projects did not grant the public schema to `service_role`, so the generator, loaders and functions (which use the secret key) failed with `42501 permission denied`. The local Supabase used in CI grants it by default. File 6 adds `blocked_substrings`, the username token rule, the report lock, the relative photo URL and `search_path` hardening. File 7 widens the puzzle kinds to five (First Line, Shelf Order) and makes the streak count a day when every puzzle stored for it is finished.
 
 Option A (Agent): Supabase MCP `apply_migration`, once per file, when signed in.
 
@@ -74,6 +75,7 @@ update supabase_migrations.schema_migrations set version = '2026121303' where na
 update supabase_migrations.schema_migrations set version = '2026121304' where name = 'boards';
 update supabase_migrations.schema_migrations set version = '2026121305' where name = 'service_role_grants';
 update supabase_migrations.schema_migrations set version = '2026121306' where name = 'hardening';
+update supabase_migrations.schema_migrations set version = '2026121307' where name = 'book_games';
 ```
 
 (Use the `name` values the listing shows.)
@@ -83,7 +85,7 @@ Option B (SQL editor) writes no history rows, so add them:
 ```sql
 insert into supabase_migrations.schema_migrations (version, name)
 values ('2026121301','core'),('2026121302','profiles'),('2026121303','moderation'),('2026121304','boards'),
-  ('2026121305','service_role_grants'),('2026121306','hardening')
+  ('2026121305','service_role_grants'),('2026121306','hardening'),('2026121307','book_games')
 on conflict do nothing;
 ```
 
