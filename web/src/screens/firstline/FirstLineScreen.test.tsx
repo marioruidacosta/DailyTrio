@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { GameError } from '../../api/play'
@@ -6,6 +7,7 @@ import type { ActionResult, DayView, PuzzleView } from '../../api/types'
 import { attempt, playWith } from '../../test-fakes'
 import { Harness } from '../../test-harness'
 import { PuzzleRoute } from '../puzzle/PuzzleRoute'
+import { useFirstLine } from './useFirstLine'
 
 const DATE = '2026-12-14'
 const CHOICES = [
@@ -91,17 +93,35 @@ describe('FirstLineScreen', () => {
   })
 
   it('ignores a second guess while busy', async () => {
+    // Both calls run in one tick, before any re-render, so only the busy guard can stop the second.
     let resolve: (r: ActionResult) => void = () => {}
     const firstLineGuess = vi.fn().mockReturnValue(new Promise<ActionResult>((r) => (resolve = r)))
+    const apply = vi.fn()
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <Harness play={playWith(day(puzzleWith()), { firstLineGuess })}>{children}</Harness>
+    )
+    const { result } = renderHook(
+      () => useFirstLine({ date: DATE, puzzle: puzzleWith() as Extract<PuzzleView, { kind: 'first_line' }>, apply, reload: vi.fn() }),
+      { wrapper },
+    )
+    act(() => {
+      result.current.guess(CHOICES[1])
+      result.current.guess(CHOICES[1])
+    })
+    expect(firstLineGuess).toHaveBeenCalledTimes(1)
+    await act(async () => resolve(wrong(['b2'], [])))
+    expect(apply).toHaveBeenCalledTimes(1)
+  })
+
+  it('Try again after an invalid book clears the error and sends nothing', async () => {
+    const firstLineGuess = vi.fn().mockRejectedValue(new GameError('INVALID_ITEM'))
     renderScreen(playWith(day(puzzleWith()), { firstLineGuess }))
     await search('emma')
     fireEvent.click(screen.getByRole('button', { name: /Emma/ }))
-    const yes = screen.getByRole('button', { name: 'Guess' })
-    fireEvent.click(yes)
-    fireEvent.click(yes)
+    fireEvent.click(screen.getByRole('button', { name: 'Guess' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument())
     expect(firstLineGuess).toHaveBeenCalledTimes(1)
-    resolve(wrong(['b2'], []))
-    await waitFor(() => expect(screen.getByText('5 of 6 left')).toBeInTheDocument())
   })
 
   it('keeps the query when the call fails', async () => {

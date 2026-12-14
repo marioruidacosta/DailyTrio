@@ -6,7 +6,8 @@ import type { Kind } from '../../core/kinds'
 
 /**
  * The player actions every puzzle screen shares. Everything goes through one busy guard (`act`), including Hint and
- * Give up. `onRetry` repeats the last failed action; when the attempt is already over on the server it reloads instead.
+ * Give up. `onRetry` repeats the last failed action; when the attempt is already over on the server it reloads instead, and an
+ * invalid item is dropped, not resent.
  */
 export function usePuzzleActions(date: string, kind: Kind, apply: (result: ActionResult) => void, reload: () => void) {
   const { play } = useServices()
@@ -29,6 +30,9 @@ export function usePuzzleActions(date: string, kind: Kind, apply: (result: Actio
     if (error?.code === 'FINISHED') {
       clearError()
       reload()
+    } else if (error?.code === 'INVALID_ITEM') {
+      // The server refused the item itself; sending it again would fail the same way.
+      clearError()
     } else if (last.current) {
       void run(last.current)
     }
