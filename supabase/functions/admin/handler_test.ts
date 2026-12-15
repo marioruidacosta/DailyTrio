@@ -26,21 +26,33 @@ const player = (user: string, last: string | null): FlaggedPlayer => ({
 });
 
 function fake(
-  opts: { players?: FlaggedPlayer[]; known?: boolean } = {},
+  opts: {
+    players?: FlaggedPlayer[];
+    known?: boolean;
+    failing?: boolean;
+    userIdThrows?: boolean;
+  } = {},
 ) {
   const calls: string[] = [];
   const deps: AdminDeps = {
     userId: (t) =>
-      Promise.resolve(t === "admin" ? ADMIN : t === "player" ? PLAYER : null),
+      opts.userIdThrows
+        ? Promise.reject(new Error("auth down: secret detail"))
+        : Promise.resolve(
+          t === "admin" ? ADMIN : t === "player" ? PLAYER : null,
+        ),
     adminIds: new Set([ADMIN]),
     db: {
       flagged() {
         calls.push("flagged");
+        if (opts.failing) {
+          return Promise.reject(new Error("db down: secret detail"));
+        }
         return Promise.resolve(opts.players ?? []);
       },
       restore(user, what) {
         calls.push(`restore:${user}:${what}`);
-        return Promise.resolve();
+        return Promise.resolve(opts.known ?? true);
       },
       removeAvatar(user) {
         calls.push(`avatar:${user}`);
@@ -253,4 +265,79 @@ Deno.test("fetchAllPages pages until a short page", async () => {
 Deno.test("chunk splits ids into bounded groups", () => {
   assertEquals(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
   assertEquals(chunk([], 2), []);
+});
+
+Deno.test("restore of an unknown user is 404", async () => {
+  const { deps, calls } = fake({ known: false });
+  const res = await serveHttp(
+    post("admin", { action: "restore", user: TARGET, what: "username" }),
+    deps,
+  );
+  assertEquals(res.status, 404);
+  assertEquals(await res.json(), { error: "unknown_user" });
+  assertEquals(calls, [`restore:${TARGET}:username`]);
+});
+
+Deno.test("the admin cannot remove their own account", async () => {
+  const { deps, calls } = fake();
+  for (const user of [ADMIN, ADMIN.toUpperCase()]) {
+    const res = await serveHttp(
+      post("admin", { action: "remove", user }),
+      deps,
+    );
+    assertEquals(res.status, 400);
+    assertEquals(await res.json(), { error: "bad_request" });
+  }
+  assertEquals(calls, []);
+});
+
+Deno.test("GET is 405", async () => {
+  const { deps, calls } = fake();
+  const res = await serveHttp(
+    new Request("http://localhost/admin", {
+      method: "GET",
+      headers: { Authorization: "Bearer admin" },
+    }),
+    deps,
+  );
+  assertEquals(res.status, 405);
+  assertEquals(await res.json(), { error: "method_not_allowed" });
+  assertEquals(calls, []);
+});
+
+Deno.test("Auth unavailable is 503 without detail", async () => {
+  const { deps, calls } = fake({ userIdThrows: true });
+  const res = await serveHttp(post("admin", { action: "flagged" }), deps);
+  assertEquals(res.status, 503);
+  assertEquals(await res.text(), JSON.stringify({ error: "auth_unavailable" }));
+  assertEquals(calls, []);
+});
+
+Deno.test("a database failure is 500 without detail", async () => {
+  const { deps } = fake({ failing: true });
+  const res = await serveHttp(post("admin", { action: "flagged" }), deps);
+  assertEquals(res.status, 500);
+  assertEquals(await res.text(), JSON.stringify({ error: "server_error" }));
+});
+
+Deno.test("a non-admin with a bad user id is still 403", async () => {
+  const { deps, calls } = fake();
+  for (const action of ["restore", "remove"]) {
+    const res = await serveHttp(
+      post("player", { action, user: "not-a-uuid", what: "photo" }),
+      deps,
+    );
+    assertEquals(res.status, 403);
+    assertEquals(await res.json(), { error: "not_admin" });
+  }
+  assertEquals(calls, []);
+});
+
+Deno.test("ADMIN_USER_IDS matches whatever the case", async () => {
+  const ids = parseAdminIds(` ${ADMIN.toUpperCase()} ,`);
+  assertEquals(ids, new Set([ADMIN]));
+  const { deps } = fake();
+  deps.adminIds = ids;
+  const res = await serveHttp(post("admin", { action: "whoami" }), deps);
+  assertEquals(await res.json(), { admin: true });
 });

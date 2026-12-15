@@ -59,10 +59,10 @@ async function flagged(): Promise<FlaggedPlayer[]> {
     reports.push(
       ...await fetchAllPages<ReportRow>(async (from, to) => {
         const r = await sb.from("reports").select("target, what, created_at")
-          .in("target", ids).order("created_at").order("reporter").range(
-            from,
-            to,
-          );
+          // created_at alone ties; reporter, target, what (the primary key) make the paging order total.
+          .in("target", ids).order("created_at").order("reporter").order(
+            "target",
+          ).order("what").range(from, to);
         if (r.error) fail("reports query");
         return r.data as ReportRow[];
       }),
@@ -93,17 +93,20 @@ Deno.serve((req) =>
       flagged,
       async restore(user, what) {
         // Unhide and clear the reports together: left behind, one new report would re-hide at once.
+        // Two statements, not one transaction: a retry after a failure in between finishes the job.
         const col = what === "photo" ? "photo_hidden" : "username_hidden";
         const up = await sb.from("profiles").update({ [col]: false }).eq(
           "user_id",
           user,
-        );
+        ).select("user_id");
         if (up.error) fail("unhide");
+        if (up.data.length === 0) return false;
         const del = await sb.from("reports").delete().eq("target", user).eq(
           "what",
           what,
         );
         if (del.error) fail("clear reports");
+        return true;
       },
       async removeAvatar(user) {
         const { error } = await sb.storage.from("avatars").remove([

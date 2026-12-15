@@ -18,8 +18,8 @@ export interface AdminDeps {
   adminIds: Set<string>;
   db: {
     flagged(): Promise<FlaggedPlayer[]>;
-    /** Unhides the profile column and deletes the reports for (user, what). */
-    restore(user: string, what: "photo" | "username"): Promise<void>;
+    /** Unhides the profile column and deletes the reports for (user, what); false when there is no such profile. */
+    restore(user: string, what: "photo" | "username"): Promise<boolean>;
     /** Removes avatars/<user>/avatar.jpg; a missing file is not an error. */
     removeAvatar(user: string): Promise<void>;
     /** Deletes the auth user (everything cascades); false when no such user. */
@@ -112,8 +112,14 @@ export async function serveHttp(
       if (what !== "photo" && what !== "username") {
         return json({ error: "bad_request" }, 400);
       }
-      await deps.db.restore(user, what);
+      if (!await deps.db.restore(user, what)) {
+        return json({ error: "unknown_user" }, 404);
+      }
       return json({ ok: true }, 200);
+    }
+    // The owner must never remove their own account from here by a slip of the finger.
+    if (user.toLowerCase() === uid.toLowerCase()) {
+      return json({ error: "bad_request" }, 400);
     }
     await deps.db.removeAvatar(user);
     if (!await deps.db.deleteUser(user)) {
