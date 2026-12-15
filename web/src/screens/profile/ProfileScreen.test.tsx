@@ -209,6 +209,37 @@ describe('ProfileScreen profile', () => {
     expect(await screen.findByRole('heading', { name: 'mario' })).toBeInTheDocument()
   })
 
+  it('the avatar grid is one Tab stop, moved with the arrow keys', async () => {
+    renderProfile(makeAccount(IN).account, '/profile/avatar')
+    const group = await screen.findByRole('radiogroup', { name: 'Choose an avatar' })
+    const radio = (n: number) => within(group).getByRole('radio', { name: `Avatar ${n}` })
+    await waitFor(() => expect(radio(3)).toHaveAttribute('aria-checked', 'true'))
+    expect(radio(3)).toHaveAttribute('tabindex', '0')
+    expect(radio(4)).toHaveAttribute('tabindex', '-1')
+    radio(3).focus()
+    fireEvent.keyDown(radio(3), { key: 'ArrowRight' })
+    expect(radio(4)).toHaveFocus()
+    fireEvent.keyDown(radio(4), { key: 'ArrowUp' })
+    fireEvent.keyDown(radio(3), { key: 'ArrowLeft' })
+    expect(radio(2)).toHaveFocus()
+    fireEvent.keyDown(radio(2), { key: 'End' })
+    expect(radio(24)).toHaveFocus()
+    fireEvent.keyDown(radio(24), { key: 'ArrowRight' })
+    expect(radio(1)).toHaveFocus()
+  })
+
+  it('Use a photo does nothing while an avatar change runs', async () => {
+    const { account } = makeAccount(IN, { setAvatarBuiltin: vi.fn().mockReturnValue(new Promise(() => undefined)) })
+    renderProfile(account, '/profile/avatar')
+    const group = await screen.findByRole('radiogroup', { name: 'Choose an avatar' })
+    fireEvent.click(within(group).getByRole('radio', { name: 'Avatar 7' }))
+    const photo = screen.getByRole('link', { name: 'Use a photo' })
+    await waitFor(() => expect(photo).toHaveAttribute('aria-disabled', 'true'))
+    fireEvent.click(photo)
+    expect(screen.getByRole('heading', { name: 'Choose an avatar' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Use a photo' })).not.toBeInTheDocument()
+  })
+
   it('a failed avatar change stays on the picker and says why', async () => {
     const { account } = makeAccount(IN, { setAvatarBuiltin: vi.fn().mockRejectedValue(new AccountException('NETWORK')) })
     renderProfile(account, '/profile/avatar')

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccountException } from '../../api/account'
@@ -216,5 +216,28 @@ describe('checkNudity', () => {
     expect(first).toEqual({ drawings: 0.1, hentai: 0.15, neutral: 0.2, porn: 0.5, sexy: 0.05 })
     expect(libs.load).toHaveBeenCalledTimes(1)
     expect(classify).toHaveBeenCalledWith(FAKE_IMAGE, 5)
+  })
+})
+
+describe('photo route', () => {
+  it('the photo route waits for the session before it opens the photo screen', async () => {
+    let emit: (s: SessionState) => void = () => {}
+    const acc = account({
+      onSession: (l: (s: SessionState) => void) => {
+        emit = l
+        return () => {}
+      },
+    })
+    render(
+      <Harness play={fakePlay([])} account={acc} route="/profile/photo">
+        <Routes>
+          <Route path="/profile/*" element={<ProfileRoutes />} />
+        </Routes>
+      </Harness>,
+    )
+    await Promise.resolve()
+    expect(screen.queryByRole('heading', { name: 'Use a photo' })).not.toBeInTheDocument()
+    act(() => emit(IN))
+    expect(await screen.findByRole('heading', { name: 'Use a photo' })).toBeInTheDocument()
   })
 })

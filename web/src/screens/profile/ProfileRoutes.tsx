@@ -18,7 +18,9 @@ export function ProfileRoutes() {
       <Route path="blocked" element={guard(<BlockedList model={model} />)} />
       <Route
         path="photo"
-        element={guard(
+        // Nothing until the session is known: the photo screen starts a 5 MB model download, and a signed-out
+        // visitor is sent back to /profile instead.
+        element={model.session === null ? null : guard(
           <PhotoScreen
             currentBuiltin={model.profile?.avatarBuiltin ?? 1}
             onBack={() => navigate('/profile/avatar')}
