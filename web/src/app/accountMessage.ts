@@ -25,7 +25,8 @@ export function accountMessage(e: unknown): string {
     }
   }
   if (e instanceof GameError) {
-    return e.code === 'NETWORK' || e.code === 'UNAUTHORIZED' ? errorMessage(e) : errorMessage(new GameError('UNKNOWN'))
+    const passed = e.code === 'NETWORK' || e.code === 'UNAUTHORIZED' || e.code === 'AUTH_UNAVAILABLE'
+    return passed ? errorMessage(e) : errorMessage(new GameError('UNKNOWN'))
   }
   return errorMessage(new GameError('UNKNOWN'))
 }

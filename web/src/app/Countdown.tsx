@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import { formatCountdown } from './format'
 
+const secondsLeft = (target: Date, now: () => Date) => Math.max(0, Math.floor((target.getTime() - now().getTime()) / 1000))
+
 /** "Next puzzles in" with the time left as a large number, ticking once a second until [target]. */
 export function Countdown({ target, now }: { target: Date; now: () => Date }) {
-  const secondsLeft = () => Math.max(0, Math.floor((target.getTime() - now().getTime()) / 1000))
-  const [remaining, setRemaining] = useState(secondsLeft)
+  const [remaining, setRemaining] = useState(() => secondsLeft(target, now))
   useEffect(() => {
-    setRemaining(secondsLeft())
-    const timer = setInterval(() => setRemaining(secondsLeft()), 1000)
+    const tick = () => setRemaining(secondsLeft(target, now))
+    tick()
+    const timer = setInterval(tick, 1000)
     return () => clearInterval(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, now])
   return (
     <div className="countdown">
