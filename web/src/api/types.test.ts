@@ -142,4 +142,33 @@ describe('action results', () => {
     expect(() => parseActionResult({}, 'hint')).toThrow()
     expect(() => parseActionResult([], 'hint')).toThrow()
   })
+
+  it('nested lists are checked element by element', () => {
+    const attemptWith = (extra: Record<string, unknown>) => ({ attempt: { ...head, ...extra }, verdict: null })
+    const bad: Array<Record<string, unknown>> = [
+      { tests: [{ item: 'x', fits: 'yes' }] },
+      { guesses: ['b1', 2] },
+      { clues: [null] },
+      { tries: [{ order: ['a'], positions: ['yes'] }] },
+      { explanation: { kind: 'bridge', examplePath: ['a', 3] } },
+      { explanation: { kind: 'shelf_order', books: [{ id: 'a', title: 'A', author: 'B', year: '1900' }] } },
+      { explanation: { kind: 'glyph', answer: ['a'], dictionary: { a: 'x' }, order: 'o' } },
+      { explanation: { kind: 'secret_rule', rule: 'r' } },
+      { explanation: { kind: 'first_line', title: 'T', author: 'A', year: 1900 } },
+    ]
+    for (const extra of bad) expect(() => parseActionResult(attemptWith(extra), 'hint'), JSON.stringify(extra)).toThrow()
+    expect(parseActionResult(attemptWith({ guesses: ['b1'], clues: ['c'], tests: [{ item: 'x', fits: true }] }), 'hint').attempt.guesses).toEqual(['b1'])
+    expect(() => parseActionResult({ attempt: head, verdict: { correct: false, positions: [true, 'no'] } }, 'shelf_submit')).toThrow()
+  })
+
+  it('public puzzle lists are checked element by element', () => {
+    const puzzleWith = (kind: string, pub: Record<string, unknown>) => ({
+      date: '2026-12-14', puzzles: [{ kind, difficulty: 1, attempt: head, public: pub }],
+    })
+    expect(() => parseDay(puzzleWith('secret_rule', { domain: 'word', examples: [{ item: 1, fits: true }], checkItems: [] }))).toThrow()
+    expect(() => parseDay(puzzleWith('glyph', { examples: [{ glyphs: [1.5], english: [] }], target: [], tiles: [] }))).toThrow()
+    expect(() => parseDay(puzzleWith('glyph', { examples: [], target: ['3'], tiles: [] }))).toThrow()
+    expect(() => parseDay(puzzleWith('first_line', { text: 't', choices: [{ id: 'b', title: 'T' }] }))).toThrow()
+    expect(() => parseDay(puzzleWith('shelf_order', { books: [null] }))).toThrow()
+  })
 })

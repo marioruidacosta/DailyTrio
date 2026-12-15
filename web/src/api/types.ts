@@ -137,6 +137,38 @@ function array(o: Obj, key: string): unknown[] {
   return v
 }
 
+// Element checks for the nested lists: a reply that breaks one is a bad reply, never a crash in a screen.
+type Check = (v: unknown) => boolean
+const isText: Check = (v) => typeof v === 'string'
+const isFlag: Check = (v) => typeof v === 'boolean'
+const isWhole: Check = (v) => typeof v === 'number' && Number.isInteger(v)
+const listOf = (ok: Check): Check => (v) => Array.isArray(v) && v.every(ok)
+const shape = (fields: Record<string, Check>): Check => (v) =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) && Object.entries(fields).every(([k, ok]) => ok((v as Obj)[k]))
+const recordOf = (ok: Check): Check => (v) =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every(ok)
+
+const RULE_TEST = shape({ item: isText, fits: isFlag })
+const BOOK = shape({ id: isText, title: isText, author: isText })
+const GLYPH_EXAMPLE = shape({ glyphs: listOf(isWhole), english: listOf(isText) })
+const SHELF_TRY = shape({ order: listOf(isText), positions: listOf(isFlag) })
+const SHELF_YEAR = shape({ id: isText, title: isText, author: isText, year: isWhole })
+
+const EXPLANATIONS: Record<Explanation['kind'], Check> = {
+  secret_rule: shape({ rule: isText, answers: listOf(isFlag) }),
+  glyph: shape({ answer: listOf(isText), dictionary: recordOf(isWhole), order: isText }),
+  bridge: shape({ examplePath: listOf(isText) }),
+  first_line: shape({ title: isText, author: isText, year: isWhole, text: isText }),
+  shelf_order: shape({ books: listOf(SHELF_YEAR) }),
+}
+
+/** [key] of [o] when every element passes [ok]; throws otherwise. */
+function listIn<T>(o: Obj, key: string, ok: Check): T[] {
+  const v = array(o, key)
+  if (!v.every(ok)) throw new Error(`bad ${key}`)
+  return v as T[]
+}
+
 /** Tells the three hint shapes apart: a plain string, `{glyph, meaning}`, `{book, position}`. */
 export function parseHint(json: unknown): Hint {
   if (typeof json === 'string') return { type: 'text', text: json }
@@ -166,11 +198,11 @@ export function parseAttempt(json: unknown): AttemptView {
     hintUsed: bool(o, 'hintUsed'),
   }
   if (o.hint != null) attempt.hint = parseHint(o.hint)
-  if (o.tests != null) attempt.tests = (o.tests as RuleTest[])
+  if (o.tests != null) attempt.tests = listIn<RuleTest>(o, 'tests', RULE_TEST)
   if (o.wrongTries != null) attempt.wrongTries = int(o, 'wrongTries')
-  if (o.guesses != null) attempt.guesses = o.guesses as string[]
-  if (o.clues != null) attempt.clues = o.clues as string[]
-  if (o.tries != null) attempt.tries = o.tries as ShelfTry[]
+  if (o.guesses != null) attempt.guesses = listIn<string>(o, 'guesses', isText)
+  if (o.clues != null) attempt.clues = listIn<string>(o, 'clues', isText)
+  if (o.tries != null) attempt.tries = listIn<ShelfTry>(o, 'tries', SHELF_TRY)
   if (o.explanation != null) attempt.explanation = parseExplanation(o.explanation)
   return attempt
 }
@@ -178,16 +210,10 @@ export function parseAttempt(json: unknown): AttemptView {
 function parseExplanation(json: unknown): Explanation {
   const o = obj(json, 'explanation')
   const kind = text(o, 'kind')
-  switch (kind) {
-    case 'secret_rule':
-    case 'glyph':
-    case 'bridge':
-    case 'first_line':
-    case 'shelf_order':
-      return o as unknown as Explanation
-    default:
-      throw new Error(`unknown explanation kind: ${kind}`)
-  }
+  const check = Object.prototype.hasOwnProperty.call(EXPLANATIONS, kind) ? EXPLANATIONS[kind as Explanation['kind']] : undefined
+  if (!check) throw new Error(`unknown explanation kind: ${kind}`)
+  if (!check(o)) throw new Error(`bad ${kind} explanation`)
+  return o as unknown as Explanation
 }
 
 export function parsePuzzle(json: unknown): PuzzleView {
@@ -197,15 +223,15 @@ export function parsePuzzle(json: unknown): PuzzleView {
   const pub = obj(o.public, 'public')
   switch (kind) {
     case 'secret_rule':
-      return { kind, ...common, public: { domain: text(pub, 'domain'), examples: array(pub, 'examples') as RuleTest[], checkItems: array(pub, 'checkItems') as string[] } }
+      return { kind, ...common, public: { domain: text(pub, 'domain'), examples: listIn<RuleTest>(pub, 'examples', RULE_TEST), checkItems: listIn<string>(pub, 'checkItems', isText) } }
     case 'glyph':
-      return { kind, ...common, public: { examples: array(pub, 'examples') as GlyphExample[], target: array(pub, 'target') as number[], tiles: array(pub, 'tiles') as string[] } }
+      return { kind, ...common, public: { examples: listIn<GlyphExample>(pub, 'examples', GLYPH_EXAMPLE), target: listIn<number>(pub, 'target', isWhole), tiles: listIn<string>(pub, 'tiles', isText) } }
     case 'bridge':
       return { kind, ...common, public: { start: text(pub, 'start'), target: text(pub, 'target'), maxLinks: int(pub, 'maxLinks') } }
     case 'first_line':
-      return { kind, ...common, public: { text: text(pub, 'text'), choices: array(pub, 'choices') as BookChoice[] } }
+      return { kind, ...common, public: { text: text(pub, 'text'), choices: listIn<BookChoice>(pub, 'choices', BOOK) } }
     case 'shelf_order':
-      return { kind, ...common, public: { books: array(pub, 'books') as ShelfCard[] } }
+      return { kind, ...common, public: { books: listIn<ShelfCard>(pub, 'books', BOOK) } }
     default:
       throw new Error(`unknown puzzle kind: ${kind}`)
   }
@@ -236,9 +262,7 @@ export function parseActionResult(json: unknown, action: string): ActionResult {
     case 'bridge_submit':
       return { attempt, verdict: { type: 'chain', ok: bool(v, 'ok'), links: optInt('links'), reason: optText('reason'), at: optInt('at') } }
     case 'shelf_submit': {
-      const positions = array(v, 'positions')
-      if (!positions.every((p) => typeof p === 'boolean')) throw new Error('bad positions')
-      return { attempt, verdict: { type: 'shelf', correct: bool(v, 'correct'), positions: positions as boolean[] } }
+      return { attempt, verdict: { type: 'shelf', correct: bool(v, 'correct'), positions: listIn<boolean>(v, 'positions', isFlag) } }
     }
     default:
       return { attempt, verdict: null }

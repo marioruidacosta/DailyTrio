@@ -278,7 +278,7 @@ describe('deleteAccount', () => {
   it('invokes delete-account, then signs out and starts a fresh anonymous session', async () => {
     const f = fake()
     expect(await createAccount(f.client).deleteAccount()).toBe(true)
-    expect(f.invoke).toHaveBeenCalledWith('delete-account', { body: {} })
+    expect(f.invoke).toHaveBeenCalledWith('delete-account', { body: {}, signal: expect.any(AbortSignal) })
     expect(f.signOut).toHaveBeenCalledWith({ scope: 'local' })
     expect(f.signInAnonymously).toHaveBeenCalledTimes(1)
   })
@@ -313,5 +313,59 @@ describe('deleteAccount', () => {
     const f = fake()
     f.invoke.mockResolvedValue({ data: null, error: { name: 'FunctionsFetchError' } })
     await expect(createAccount(f.client).deleteAccount()).rejects.toMatchObject({ code: 'NETWORK' })
+  })
+})
+
+describe('error mapping', () => {
+  it('a TypeError from a bug is not a network error', async () => {
+    const f = fake()
+    f.client.rpc = (async () => {
+      throw new TypeError("Cannot read properties of undefined (reading 'x')")
+    }) as unknown as SupabaseClient['rpc']
+    await expect(createAccount(f.client).myBlocks()).rejects.toMatchObject({ error: 'UNKNOWN' })
+  })
+
+  it("fetch's own TypeError is a network error", async () => {
+    const f = fake()
+    f.client.rpc = (async () => {
+      throw new TypeError('Load failed')
+    }) as unknown as SupabaseClient['rpc']
+    await expect(createAccount(f.client).myBlocks()).rejects.toMatchObject({ error: 'NETWORK' })
+  })
+
+  it('backend names count only in a Postgrest raise', async () => {
+    const f = fake()
+    f.rpcReplies.claim_username = failure('bad_request from somewhere else', { code: '42501' })
+    await expect(createAccount(f.client).claimUsername('x')).rejects.toMatchObject({ error: 'UNKNOWN' })
+    f.rpcReplies.claim_username = failure('username_taken', { code: '23505', details: 'Key (username) exists' })
+    await expect(createAccount(f.client).claimUsername('x')).rejects.toMatchObject({ error: 'USERNAME_TAKEN' })
+  })
+})
+
+describe('deleteAccount limits', () => {
+  it('gives up after the request time limit', async () => {
+    vi.useFakeTimers()
+    try {
+      const f = fake()
+      let seen: AbortSignal | undefined
+      f.invoke.mockImplementation((_name: string, options: { signal: AbortSignal }) => {
+        seen = options.signal
+        return new Promise((resolve) => {
+          options.signal.addEventListener('abort', () => resolve({ data: null, error: { name: 'FunctionsFetchError' } }))
+        })
+      })
+      const result = createAccount(f.client).deleteAccount().then(() => null, (e: unknown) => e)
+      await vi.advanceTimersByTimeAsync(15_000)
+      expect(seen?.aborted).toBe(true)
+      expect(await result).toMatchObject({ code: 'NETWORK' })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a relay error keeps its status', async () => {
+    const f = fake()
+    f.invoke.mockResolvedValue({ data: null, error: { name: 'FunctionsRelayError', context: new Response('', { status: 502 }) } })
+    await expect(createAccount(f.client).deleteAccount()).rejects.toMatchObject({ code: 'UNKNOWN', status: 502, serverCode: 'relay_error' })
   })
 })

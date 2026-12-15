@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { REQUEST_TIMEOUT_MS } from './functionClient'
 import { GameError } from './play'
 import type {
   BlockedPlayer, BoardRow, CodeMode, MyStats, Profile, ReportWhat, SessionState,
@@ -70,20 +71,27 @@ function isEmailTaken(e: unknown): boolean {
   return like.code === 'email_exists' || text.includes('email_exists') || /already been registered/i.test(text)
 }
 
+/** What the browsers say when fetch itself fails (Chrome, Node, Firefox, Safari). */
+const FETCH_FAILED = /failed to fetch|fetch failed|networkerror|network error|network connection|load failed/i
+
 function isNetwork(e: unknown): boolean {
   const like = asLike(e)
   if (like.name === 'AuthRetryableFetchError' || like.name === 'FunctionsFetchError') return true
-  if (e instanceof TypeError) return true
+  // Only fetch's own TypeError: a TypeError from a bug in our code is not a network problem.
+  if (e instanceof TypeError) return FETCH_FAILED.test(e.message)
   // Postgrest reports a failed fetch as an error with no code.
-  return !like.code && /failed to fetch|fetch failed|network|load failed/i.test(like.message ?? '')
+  return !like.code && FETCH_FAILED.test(like.message ?? '')
 }
+
+/** A `raise exception` from one of our SQL functions: Postgrest's P0001, or a Postgrest error with details. */
+const isPostgrestRaise = (like: ErrorLike) => like.code === 'P0001' || typeof like.details === 'string'
 
 function mapError(e: unknown): AccountException {
   if (e instanceof AccountException) return e
   const like = asLike(e)
   if (isNetwork(e)) return new AccountException('NETWORK', e)
   const text = errorText(like)
-  const named = NAMES.find(([name]) => new RegExp(`\\b${name}\\b`).test(text))
+  const named = isPostgrestRaise(like) ? NAMES.find(([name]) => new RegExp(`\\b${name}\\b`).test(text)) : undefined
   if (named) return new AccountException(named[1], e)
   if (isEmailTaken(e)) return new AccountException('EMAIL_TAKEN', e)
   return new AccountException('UNKNOWN', e)
@@ -200,9 +208,22 @@ export function createAccount(client: SupabaseClient): AccountApi {
   }
 
   async function postDelete(): Promise<{ status: number; body: unknown }> {
-    const { data, error } = await client.functions.invoke('delete-account', { body: {} })
+    // The same time limit as the play and admin calls: a hung request fails as NETWORK instead of spinning forever.
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+    let reply: Awaited<ReturnType<typeof client.functions.invoke>>
+    try {
+      reply = await client.functions.invoke('delete-account', { body: {}, signal: controller.signal })
+    } finally {
+      clearTimeout(timer)
+    }
+    const { data, error } = reply
     if (!error) return { status: 200, body: data }
     const like = asLike(error)
+    if (like.name === 'FunctionsRelayError') {
+      // The Supabase relay could not reach the function: keep its status for the report.
+      throw new GameError('UNKNOWN', (error as { context?: Response }).context?.status ?? 0, 'relay_error')
+    }
     if (like.name === 'FunctionsHttpError') {
       const response = (error as { context?: Response }).context
       let body: unknown = null
