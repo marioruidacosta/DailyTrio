@@ -44,6 +44,14 @@ describe('GlyphScreen', () => {
     expect(container.querySelectorAll('line')).toHaveLength(4)
   })
 
+  it('glyph: draws the nine grid dots faintly, like GlyphView', () => {
+    const { container } = render(<Glyph glyph={0} size={44} />)
+    const dots = container.querySelectorAll('circle')
+    expect(dots).toHaveLength(9)
+    for (const d of dots) expect(d).toHaveAttribute('fill-opacity', '0.25')
+    expect(container.querySelectorAll('line')).toHaveLength(0)
+  })
+
   it('glyph: submit sends the tokens in order', async () => {
     const result: ActionResult = { attempt: attempt('solved', 100), verdict: { type: 'correct', correct: true } }
     const glyphSubmit = vi.fn().mockResolvedValue(result)

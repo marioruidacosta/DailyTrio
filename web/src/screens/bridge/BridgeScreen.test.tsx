@@ -10,10 +10,16 @@ import { PuzzleRoute } from '../puzzle/PuzzleRoute'
 
 const DATE = '2026-12-14'
 
-const words = vi.hoisted(() => ({ index: null as unknown }))
-vi.mock('./useWords', () => ({ useWords: () => words.index }))
+const words = vi.hoisted(() => ({ index: null as unknown, enabled: [] as boolean[] }))
+vi.mock('./useWords', () => ({
+  useWords: (enabled = true) => {
+    words.enabled.push(enabled)
+    return words.index
+  },
+}))
 
 beforeEach(() => {
+  words.enabled = []
   words.index = new WordIndex(['moon', 'moonlight', 'monkey', 'night', 'sea', 'star'], new Set(['moon', 'night']))
 })
 
@@ -171,5 +177,14 @@ describe('BridgeScreen', () => {
     expect(screen.getByText('0 / 4 links')).toBeInTheDocument()
     expect(bridgeLink).toHaveBeenCalledTimes(1)
     expect(bridgeSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  it('a finished Bridge does not load the word list', async () => {
+    const solved = bridgePuzzle()
+    solved.attempt = attempt('solved', 100, { explanation: { kind: 'bridge', examplePath: ['sun', 'night'] } })
+    renderBridge(playWith(day(solved)))
+    await screen.findByText('Solved')
+    expect(words.enabled.length).toBeGreaterThan(0)
+    expect(words.enabled.every((on) => on === false)).toBe(true)
   })
 })

@@ -29,6 +29,17 @@ describe('useWords', () => {
     vi.unstubAllGlobals()
   })
 
+  it('fetches nothing while disabled, and loads once enabled', async () => {
+    fetchMock.mockImplementation(serve)
+    const useWords = await freshUseWords()
+    const { result, rerender } = renderHook(({ on }) => useWords(on), { initialProps: { on: false } })
+    await Promise.resolve()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(result.current).toBeNull()
+    rerender({ on: true })
+    await waitFor(() => expect(result.current).not.toBeNull())
+  })
+
   it('fetches both lists from the base url and builds the index', async () => {
     fetchMock.mockImplementation(serve)
     const useWords = await freshUseWords()

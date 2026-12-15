@@ -34,9 +34,9 @@ function WordCard({ label, word, reached = false }: { label?: string; word: stri
 
 export function BridgeScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<'bridge'>) {
   const { play } = useServices()
-  const index = useWords()
   const { busy, error, act, retryAs, inputChanged, onHint, onGiveUp, onRetry } = usePuzzleActions(date, 'bridge', apply, reload)
   const { start, target, maxLinks } = puzzle.public
+  const index = useWords(puzzle.attempt.status === 'playing')
   const [draft, setDraft] = useState<BridgeDraft>(() => bridgeDraft(start, target))
   const [input, setInput] = useState('')
   const [message, setMessage] = useState<string | null>(null)

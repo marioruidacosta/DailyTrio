@@ -1,14 +1,11 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import { PuzzleChrome } from '../../app/PuzzleChrome'
 import { dropTarget } from '../../core/shelfDraft'
 import type { PuzzleScreenProps } from '../puzzle/puzzleProps'
 import { MAX_SHELF_TRIES, useShelf } from './useShelf'
 
-/** The space between cards, in px; keep in step with `.shelf-list` in puzzle.css. */
-const CARD_GAP = 8
-
-interface Drag { index: number; pointerId: number; startY: number; heights: number[] }
+interface Drag { index: number; pointerId: number; startY: number; heights: number[]; gap: number }
 
 export function ShelfScreen(props: PuzzleScreenProps<'shelf_order'>) {
   const { date, puzzle } = props
@@ -16,15 +13,25 @@ export function ShelfScreen(props: PuzzleScreenProps<'shelf_order'>) {
   const byId = new Map(puzzle.public.books.map((b) => [b.id, b]))
   const count = s.draft.order.length
   const items = useRef<(HTMLLIElement | null)[]>([])
+  const list = useRef<HTMLOListElement>(null)
   const drag = useRef<Drag | null>(null)
   const [lifted, setLifted] = useState<{ index: number; offset: number } | null>(null)
+
+  // The handles go away while a call runs or once the puzzle ends; a drag in progress then ends with no drop.
+  useEffect(() => {
+    if (s.canMove) return
+    drag.current = null
+    setLifted(null)
+  }, [s.canMove])
 
   const start = (e: PointerEvent<HTMLElement>, index: number) => {
     if (drag.current) return
     e.currentTarget.setPointerCapture(e.pointerId)
     // Cards differ in height when titles wrap, so measure each one now.
     const heights = s.draft.order.map((_, i) => items.current[i]?.getBoundingClientRect().height ?? 0)
-    drag.current = { index, pointerId: e.pointerId, startY: e.clientY, heights }
+    // The gap comes from the stylesheet (`.shelf-list` in puzzle.css), so the two never drift apart.
+    const gap = list.current ? parseFloat(getComputedStyle(list.current).rowGap) || 0 : 0
+    drag.current = { index, pointerId: e.pointerId, startY: e.clientY, heights, gap }
     setLifted({ index, offset: 0 })
   }
   const dragTo = (e: PointerEvent<HTMLElement>) => {
@@ -35,10 +42,10 @@ export function ShelfScreen(props: PuzzleScreenProps<'shelf_order'>) {
     const d = drag.current
     if (!d || e.pointerId !== d.pointerId) return
     drag.current = null
-    e.currentTarget.releasePointerCapture(e.pointerId)
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
     setLifted(null)
     if (!drop) return
-    const to = dropTarget(s.draft, d.index, e.clientY - d.startY, d.heights, CARD_GAP)
+    const to = dropTarget(s.draft, d.index, e.clientY - d.startY, d.heights, d.gap)
     if (to !== d.index) s.move(d.index, to)
   }
 
@@ -47,12 +54,12 @@ export function ShelfScreen(props: PuzzleScreenProps<'shelf_order'>) {
       {s.playing && (
         <>
           <p className="strong" aria-live="polite">{`${s.triesLeft} of ${MAX_SHELF_TRIES} left`}</p>
-          <p>Press and hold a book, then drag it to move it</p>
+          <p>Drag a book by its handle, or use the arrows</p>
         </>
       )}
       <div className="shelf">
         <p className="field-label">Oldest</p>
-        <ol className="shelf-list">
+        <ol ref={list} className="shelf-list">
           {s.draft.order.map((id, index) => {
             const book = byId.get(id)
             if (!book) return null
@@ -83,6 +90,7 @@ export function ShelfScreen(props: PuzzleScreenProps<'shelf_order'>) {
                     onPointerMove={dragTo}
                     onPointerUp={(e) => end(e, true)}
                     onPointerCancel={(e) => end(e, false)}
+                    onLostPointerCapture={(e) => end(e, false)}
                   >
                     ⋮⋮
                   </span>

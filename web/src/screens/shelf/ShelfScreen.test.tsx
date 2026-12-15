@@ -1,7 +1,7 @@
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GameError } from '../../api/play'
 import type { ActionResult, AttemptView, DayView, PuzzleView } from '../../api/types'
 import { attempt, playWith } from '../../test-fakes'
@@ -187,20 +187,29 @@ describe('ShelfScreen', () => {
   })
 
   describe('dragging a handle', () => {
-    // jsdom has no layout: every card is 50px tall and 8px apart; capture calls are recorded.
+    const CAPTURE = ['setPointerCapture', 'releasePointerCapture', 'hasPointerCapture'] as const
+    const saved = CAPTURE.map((name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)] as const)
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      for (const [name, descriptor] of saved) {
+        if (descriptor) Object.defineProperty(HTMLElement.prototype, name, descriptor)
+        else Reflect.deleteProperty(HTMLElement.prototype, name)
+      }
+    })
+
+    // jsdom has no layout: every card is 50px tall and the list gap is 8px; capture calls are recorded.
     function setup() {
       const captured: string[] = []
       // jsdom has no PointerEvent, so pointerId and clientY would be lost.
-      if (!('PointerEvent' in window)) {
-        class FakePointerEvent extends MouseEvent {
-          pointerId: number
-          constructor(type: string, init: PointerEventInit = {}) {
-            super(type, init)
-            this.pointerId = init.pointerId ?? 0
-          }
+      class FakePointerEvent extends MouseEvent {
+        pointerId: number
+        constructor(type: string, init: PointerEventInit = {}) {
+          super(type, init)
+          this.pointerId = init.pointerId ?? 0
         }
-        Object.assign(window, { PointerEvent: FakePointerEvent })
       }
+      vi.stubGlobal('PointerEvent', FakePointerEvent)
       Object.assign(HTMLElement.prototype, {
         setPointerCapture: (id: number) => captured.push(`set${id}`),
         releasePointerCapture: (id: number) => captured.push(`release${id}`),
@@ -208,13 +217,18 @@ describe('ShelfScreen', () => {
       })
       return captured
     }
+    /** Cards 50px tall, and the list gap as the stylesheet would give it. */
+    function layout(gap = '8px') {
+      for (const li of screen.getAllByRole('listitem')) li.getBoundingClientRect = () => rect(50)
+      ;(document.querySelector('.shelf-list') as HTMLElement).style.rowGap = gap
+    }
     const rect = (h: number) => ({ height: h, top: 0, bottom: h, left: 0, right: 100, width: 100, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
 
     it('drops after the cards it passed and releases the capture', async () => {
       const captured = setup()
       renderScreen(playWith(day(puzzleWith())))
       await screen.findByText('4 of 4 left')
-      for (const li of screen.getAllByRole('listitem')) li.getBoundingClientRect = () => rect(50)
+      layout()
       const handle = within(card('Alpha')).getByTestId('drag-handle')
       fireEvent.pointerDown(handle, { pointerId: 7, clientY: 10 })
       fireEvent.pointerMove(handle, { pointerId: 7, clientY: 10 + 100 })
@@ -227,7 +241,7 @@ describe('ShelfScreen', () => {
       const captured = setup()
       renderScreen(playWith(day(puzzleWith())))
       await screen.findByText('4 of 4 left')
-      for (const li of screen.getAllByRole('listitem')) li.getBoundingClientRect = () => rect(50)
+      layout()
       const handle = within(card('Alpha')).getByTestId('drag-handle')
       fireEvent.pointerDown(handle, { pointerId: 3, clientY: 0 })
       fireEvent.pointerMove(handle, { pointerId: 3, clientY: 200 })
@@ -235,6 +249,109 @@ describe('ShelfScreen', () => {
       expect(shown()).toEqual(IDS)
       expect(captured).toEqual(['set3', 'release3'])
     })
+
+    it('reads the gap between cards from the stylesheet', async () => {
+      setup()
+      renderScreen(playWith(day(puzzleWith())))
+      await screen.findByText('4 of 4 left')
+      const handle = within(card('Alpha')).getByTestId('drag-handle')
+      // With an 8px gap, 80px passes Beta (needs 29) but not Gamma (needs 87).
+      layout('8px')
+      fireEvent.pointerDown(handle, { pointerId: 1, clientY: 0 })
+      fireEvent.pointerUp(handle, { pointerId: 1, clientY: 80 })
+      expect(shown()).toEqual(['s2', 's1', 's3', 's4', 's5'])
+      // With no gap, the same 80px from Alpha's new slot passes two cards (needs 25 and 75).
+      layout('0px')
+      const alpha = within(card('Alpha')).getByTestId('drag-handle')
+      fireEvent.pointerDown(alpha, { pointerId: 1, clientY: 0 })
+      fireEvent.pointerUp(alpha, { pointerId: 1, clientY: 80 })
+      expect(shown()).toEqual(['s2', 's3', 's4', 's1', 's5'])
+    })
+
+    it('a drop onto a locked slot stops before it', async () => {
+      setup()
+      renderScreen(playWith(day(puzzleWith({ hint: { type: 'lock', book: 's3', position: 2 }, hintUsed: true }))))
+      await screen.findByText('4 of 4 left')
+      layout()
+      // Alpha dragged two cards down would land in slot 2, which Gamma holds: it stays in slot 1.
+      const handle = within(card('Alpha')).getByTestId('drag-handle')
+      fireEvent.pointerDown(handle, { pointerId: 2, clientY: 0 })
+      fireEvent.pointerUp(handle, { pointerId: 2, clientY: 100 })
+      expect(shown()).toEqual(['s2', 's1', 's3', 's4', 's5'])
+    })
+
+    it('a locked book has no handle', async () => {
+      setup()
+      renderScreen(playWith(day(puzzleWith({ hint: { type: 'lock', book: 's3', position: 2 }, hintUsed: true }))))
+      await screen.findByText('4 of 4 left')
+      expect(within(card('Gamma')).queryByTestId('drag-handle')).not.toBeInTheDocument()
+      expect(within(card('Alpha')).getByTestId('drag-handle')).toBeInTheDocument()
+    })
+
+    it('losing the capture ends the drag with no drop', async () => {
+      setup()
+      renderScreen(playWith(day(puzzleWith())))
+      await screen.findByText('4 of 4 left')
+      layout()
+      const handle = within(card('Alpha')).getByTestId('drag-handle')
+      fireEvent.pointerDown(handle, { pointerId: 4, clientY: 0 })
+      fireEvent.pointerMove(handle, { pointerId: 4, clientY: 100 })
+      expect(card('Alpha')).toHaveClass('lifted')
+      fireEvent.lostPointerCapture(handle, { pointerId: 4 })
+      expect(card('Alpha')).not.toHaveClass('lifted')
+      expect(shown()).toEqual(IDS)
+    })
+
+    it('a drag ends when the handles go away mid-gesture', async () => {
+      setup()
+      let finish: (r: ActionResult) => void = () => {}
+      const hint = vi.fn().mockReturnValue(new Promise<ActionResult>((r) => (finish = r)))
+      renderScreen(playWith(day(puzzleWith()), { hint }))
+      await screen.findByText('4 of 4 left')
+      layout()
+      const handle = within(card('Alpha')).getByTestId('drag-handle')
+      fireEvent.pointerDown(handle, { pointerId: 5, clientY: 0 })
+      fireEvent.pointerMove(handle, { pointerId: 5, clientY: 100 })
+      fireEvent.click(screen.getByRole('button', { name: 'Hint' }))
+      expect(screen.queryByTestId('drag-handle')).not.toBeInTheDocument()
+      expect(card('Alpha')).not.toHaveClass('lifted')
+      await act(async () => finish({ attempt: attempt('playing', 0, { hintUsed: true }), verdict: null }))
+      // A fresh press starts a new drag: the old one is gone.
+      layout()
+      const again = within(card('Alpha')).getByTestId('drag-handle')
+      fireEvent.pointerDown(again, { pointerId: 6, clientY: 0 })
+      fireEvent.pointerUp(again, { pointerId: 6, clientY: 60 })
+      expect(shown()).toEqual(['s2', 's1', 's3', 's4', 's5'])
+    })
+  })
+
+  it('a hint that moves a book clears the marks; one that keeps the order keeps them', async () => {
+    const order = ['s2', 's1', 's3', 's4', 's5']
+    const tried = puzzleWith({ tries: [{ order, positions: [false, false, true, true, true] }] })
+    const lockMoving = vi.fn().mockResolvedValue({
+      attempt: attempt('playing', 0, { tries: tried.attempt.tries, hint: { type: 'lock', book: 's1', position: 0 }, hintUsed: true }),
+      verdict: null,
+    } satisfies ActionResult)
+    const view = renderScreen(playWith(day(tried), { hint: lockMoving }))
+    await screen.findByText('3 of 4 left')
+    expect(card('Gamma')).toHaveAccessibleName(/in the right place/)
+    fireEvent.click(screen.getByRole('button', { name: 'Hint' }))
+    await screen.findByLabelText(/Alpha by Ann, position 1 of 5, locked by the hint/)
+    expect(card('Gamma')).not.toHaveAccessibleName(/in the right place/)
+    view.unmount()
+
+    const lockInPlace = vi.fn().mockResolvedValue({
+      attempt: attempt('playing', 0, { tries: tried.attempt.tries, hint: { type: 'lock', book: 's3', position: 2 }, hintUsed: true }),
+      verdict: null,
+    } satisfies ActionResult)
+    renderScreen(playWith(day(tried), { hint: lockInPlace }))
+    await screen.findByText('3 of 4 left')
+    fireEvent.click(screen.getByRole('button', { name: 'Hint' }))
+    await screen.findByLabelText(/Gamma by Gus, position 3 of 5, in the right place, locked by the hint/)
+  })
+
+  it('tells the player how to move a book on the web', async () => {
+    renderScreen(playWith(day(puzzleWith())))
+    expect(await screen.findByText('Drag a book by its handle, or use the arrows')).toBeInTheDocument()
   })
 })
-

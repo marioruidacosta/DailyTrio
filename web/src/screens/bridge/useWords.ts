@@ -20,10 +20,14 @@ function loadWords(): Promise<WordIndex> {
   return loading
 }
 
-/** The autocomplete index, or null while loading or when the lists cannot be fetched (links still work, without suggestions). */
-export function useWords(): WordIndex | null {
+/**
+ * The autocomplete index, or null while loading or when the lists cannot be fetched (links still work, without
+ * suggestions). Nothing is fetched while not [enabled] (a finished Bridge needs no suggestions).
+ */
+export function useWords(enabled = true): WordIndex | null {
   const [index, setIndex] = useState<WordIndex | null>(null)
   useEffect(() => {
+    if (!enabled) return
     let live = true
     loadWords().then(
       (loaded) => {
@@ -34,6 +38,6 @@ export function useWords(): WordIndex | null {
     return () => {
       live = false
     }
-  }, [])
+  }, [enabled])
   return index
 }
