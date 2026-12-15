@@ -14,7 +14,9 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 function age(createdAt: string, now: Date): string {
-  const days = Math.floor((now.getTime() - Date.parse(createdAt)) / DAY_MS)
+  const created = Date.parse(createdAt)
+  if (Number.isNaN(created)) return 'unknown'
+  const days = Math.floor((now.getTime() - created) / DAY_MS)
   return days < 1 ? 'less than a day' : plural(days, 'day')
 }
 
@@ -72,12 +74,14 @@ export function AdminScreen() {
   const [message, setMessage] = useState<string | null>(null)
   const [removing, setRemoving] = useState<FlaggedPlayer | null>(null)
 
-  const fail = useCallback((e: unknown) => {
+  /** Shows why a call failed; returns true when the answer is "not allowed" (the page then shows that instead). */
+  const fail = useCallback((e: unknown): boolean => {
     if (e instanceof AdminError && e.code === 'NOT_ADMIN') {
       setState('denied')
-      return
+      return true
     }
     setMessage(adminMessage(e))
+    return false
   }, [])
 
   const load = useCallback(async () => {
@@ -91,8 +95,7 @@ export function AdminScreen() {
       setPlayers(await admin.flagged())
       setState('ready')
     } catch (e) {
-      fail(e)
-      setState((s) => (s === 'denied' ? s : 'failed'))
+      if (!fail(e)) setState('failed')
     }
   }, [admin, fail])
 
@@ -100,14 +103,18 @@ export function AdminScreen() {
     void load()
   }, [load])
 
-  /** Runs one admin call behind the busy guard; a failure leaves the row and shows the reason. */
-  const act = (call: () => Promise<void>, apply: () => void) => {
+  /**
+   * Runs one admin call on [p] behind the busy guard. A failure leaves the row and shows the reason, except when the
+   * account is already gone (a stale list, or a second remove): then its row goes too.
+   */
+  const act = (p: FlaggedPlayer, call: () => Promise<void>, apply: () => void) => {
     setMessage(null)
     void run(async () => {
       try {
         await call()
       } catch (e) {
         fail(e)
+        if (e instanceof AdminError && e.code === 'UNKNOWN_USER') setPlayers((list) => list.filter((q) => q.user !== p.user))
         return
       }
       apply()
@@ -116,6 +123,7 @@ export function AdminScreen() {
 
   const restore = (p: FlaggedPlayer, what: Hideable) =>
     act(
+      p,
       () => admin.restore(p.user, what),
       () =>
         setPlayers((list) =>
@@ -129,6 +137,7 @@ export function AdminScreen() {
 
   const remove = (p: FlaggedPlayer) =>
     act(
+      p,
       () => admin.remove(p.user),
       () => setPlayers((list) => list.filter((q) => q.user !== p.user)),
     )

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
+import { AccountException } from '../../api/account'
 import { AdminError } from '../../api/admin'
 import type { AdminApi, FlaggedPlayer } from '../../api/admin'
 import type { AccountApi } from '../../api/account'
@@ -57,6 +58,13 @@ describe('AdminScreen', () => {
     renderAdmin(api)
     fireEvent.click(await screen.findByRole('button', { name: 'Restore photo of zed' }))
     expect(await screen.findByText('You are not allowed to see this page.')).toBeInTheDocument()
+  })
+
+  it('shows the same page when the list answers 403, without a retry', async () => {
+    const { api } = admin([ZED], { flagged: vi.fn().mockRejectedValue(new AdminError('NOT_ADMIN', 403)) })
+    renderAdmin(api)
+    expect(await screen.findByText('You are not allowed to see this page.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
 
   it('lists flagged players', async () => {
@@ -165,6 +173,28 @@ describe('AdminScreen', () => {
     expect(spies.remove).not.toHaveBeenCalled()
     finish()
     await waitFor(() => expect(confirm).toBeEnabled())
+  })
+
+  it('drops the row when the account is already gone', async () => {
+    const { api } = admin([ZED, AMY], { remove: vi.fn().mockRejectedValue(new AdminError('UNKNOWN_USER', 404)) })
+    renderAdmin(api)
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove account of zed' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }))
+    expect(await screen.findByText('That account no longer exists.')).toBeInTheDocument()
+    expect(screen.queryByRole('listitem', { name: 'zed' })).not.toBeInTheDocument()
+    expect(row('amy')).toBeInTheDocument()
+  })
+
+  it('a token failure before the call says what happened', async () => {
+    const { api } = admin([ZED], { restore: vi.fn().mockRejectedValue(new AccountException('NETWORK')) })
+    renderAdmin(api)
+    fireEvent.click(await screen.findByRole('button', { name: 'Restore photo of zed' }))
+    expect(await screen.findByText('No connection. Check your network and try again.')).toBeInTheDocument()
+  })
+
+  it('a bad account date shows an unknown age instead of NaN days', async () => {
+    renderAdmin(admin([{ ...ZED, createdAt: 'not a date' }]).api)
+    expect(await screen.findByText('Account age: unknown')).toBeInTheDocument()
   })
 
   it('offers a retry when the list cannot load', async () => {
