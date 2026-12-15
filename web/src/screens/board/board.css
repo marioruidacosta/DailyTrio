@@ -1,6 +1,7 @@
 .tabs { display: flex; border-bottom: 1px solid color-mix(in srgb, var(--ink-soft) 30%, transparent); }
 .tab { flex: 1; font: inherit; min-height: 48px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--ink-soft); cursor: pointer; }
 .tab[aria-selected='true'] { color: var(--ink); font-weight: 700; border-bottom-color: var(--ink); }
+.tab-panel { display: flex; flex-direction: column; gap: 12px; }
 .board-list { list-style: none; margin: 0; padding: 0; }
 .podium { display: flex; align-items: flex-end; gap: 4px; padding: 16px 8px; }
 .podium-place { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 12px; }
