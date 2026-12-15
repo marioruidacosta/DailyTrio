@@ -22,6 +22,7 @@ function account(over: Partial<AccountApi> = {}, session: SessionState = SIGNED_
       listener(session)
       return () => {}
     },
+    ensureSession: vi.fn().mockResolvedValue(undefined),
     boardToday: vi.fn().mockResolvedValue(rows),
     boardAllTime: vi.fn().mockResolvedValue(rows),
     report: vi.fn().mockResolvedValue(undefined),
@@ -39,6 +40,32 @@ function renderBoard(acc: AccountApi) {
 }
 
 describe('BoardScreen', () => {
+  it('board signs in anonymously before the first load', async () => {
+    // Opened cold at #/board (a restored tab, a shared link): the board rpcs are for signed-in roles only.
+    const order: string[] = []
+    renderBoard(account({
+      ensureSession: vi.fn().mockImplementation(() => {
+        order.push('session')
+        return Promise.resolve()
+      }),
+      boardToday: vi.fn().mockImplementation(() => {
+        order.push('board')
+        return Promise.resolve(ROWS)
+      }),
+    }))
+    await screen.findByRole('list', { name: 'Podium' })
+    expect(order.slice(0, 2)).toEqual(['session', 'board'])
+  })
+
+  it('a failed sign-in shows the error, and Try again signs in and loads', async () => {
+    const ensureSession = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined)
+    const acc = account({ ensureSession })
+    renderBoard(acc)
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('list', { name: 'Podium' })).toBeInTheDocument()
+    expect(ensureSession).toHaveBeenCalledTimes(2)
+  })
+
   it('podium shows 1 2 3 left to right', async () => {
     renderBoard(account())
     const podium = await screen.findByRole('list', { name: 'Podium' })

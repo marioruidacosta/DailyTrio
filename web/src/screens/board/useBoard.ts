@@ -34,6 +34,9 @@ export function useBoard() {
       const id = ++latest.current
       setLoading(true)
       try {
+        // Every route is an entry point on the web: the board rpcs are granted to signed-in roles only.
+        await account.ensureSession()
+        if (id !== latest.current) return
         const next = which === 'today' ? await account.boardToday() : await account.boardAllTime()
         if (id !== latest.current) return
         setRows(next)
