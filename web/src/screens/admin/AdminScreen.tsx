@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AdminError } from '../../api/admin'
 import type { FlaggedPlayer, Hideable } from '../../api/admin'
-import { photoUrl } from '../../core/avatars'
 import { useAction } from '../../app/useAction'
+import { photoSrc } from '../../app/env'
 import { shortDate } from '../../app/format'
 import { useServices } from '../../app/servicesContext'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
@@ -34,7 +34,7 @@ function PlayerRow(props: {
 }) {
   const { player, now, busy } = props
   const name = nameOf(player)
-  const photo = player.photoUrl ? photoUrl((import.meta.env.VITE_SUPABASE_URL ?? '').trim(), player.photoUrl) : null
+  const photo = player.photoUrl ? photoSrc(player.photoUrl) : null
   return (
     <li className="card admin-row" aria-label={name}>
       <div className="row">

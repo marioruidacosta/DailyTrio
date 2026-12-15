@@ -162,4 +162,20 @@ describe('play errors', () => {
     })
     await expect(api.today()).rejects.toMatchObject({ code: 'NETWORK' })
   })
+
+  it('a malformed reply keeps the status it came with', async () => {
+    const { api } = setup(() => reply(201, '{"nope":1}'))
+    await expect(api.ruleTest(date, 'apple')).rejects.toMatchObject({ code: 'UNKNOWN', status: 201, serverCode: 'bad_reply' })
+  })
+
+  it('a token failure rejects with that failure and sends nothing', async () => {
+    const fetchMock = vi.fn()
+    const failure = new Error('no session')
+    const api = createPlay('https://x.supabase.co', () => Promise.reject(failure), {
+      publishableKey: 'sb_publishable_k',
+      fetch: fetchMock as unknown as typeof fetch,
+    })
+    await expect(api.today()).rejects.toBe(failure)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
 })

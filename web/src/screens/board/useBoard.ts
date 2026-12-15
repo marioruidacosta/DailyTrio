@@ -3,6 +3,7 @@ import type { GameError } from '../../api/play'
 import type { BoardRow } from '../../api/types'
 import { toGameError } from '../../app/errors'
 import { useServices } from '../../app/servicesContext'
+import { useOnVisible } from '../../app/useOnVisible'
 import { nextSetAt } from '../../core/days'
 
 export type BoardTab = 'today' | 'all_time'
@@ -76,13 +77,7 @@ export function useBoard() {
     }
   }, [player, load])
 
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void load()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [load])
+  useOnVisible(() => void load())
 
   useEffect(() => {
     if (tab !== 'today') return

@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { SUPABASE_KEY, SUPABASE_URL } from '../app/env'
 
 /** The minimal storage the Supabase auth client needs. */
 export interface AuthStorage {
@@ -63,9 +64,7 @@ let client: SupabaseClient | null = null
 /** The one Supabase client, from the `VITE_` build settings. The session is kept in the safe storage above. */
 export function supabaseClient(): SupabaseClient {
   if (!client) {
-    const url = (import.meta.env.VITE_SUPABASE_URL ?? '').trim()
-    const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim()
-    client = createClient(url, key, {
+    client = createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: {
         storage: createSafeStorage(),
         autoRefreshToken: true,

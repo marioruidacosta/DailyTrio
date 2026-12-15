@@ -1,5 +1,5 @@
-import { REQUEST_TIMEOUT_MS } from './play'
-import type { PlayOptions } from './play'
+import { createFunctionClient, errorCode } from './functionClient'
+import type { FunctionOptions } from './functionClient'
 
 export type AdminErrorCode =
   | 'NOT_SIGNED_IN' | 'NOT_ADMIN' | 'BAD_REQUEST' | 'UNKNOWN_USER' | 'AUTH_UNAVAILABLE' | 'NETWORK' | 'UNKNOWN'
@@ -37,15 +37,7 @@ export interface AdminApi {
 }
 
 function mapError(status: number, text: string): AdminError {
-  let code: string | null = null
-  try {
-    const body: unknown = JSON.parse(text)
-    if (typeof body === 'object' && body !== null && typeof (body as { error?: unknown }).error === 'string') {
-      code = (body as { error: string }).error
-    }
-  } catch {
-    // not JSON: keep the status only
-  }
+  const code = errorCode(text)
   if (status === 401) return new AdminError('NOT_SIGNED_IN', status)
   if (status === 403) return new AdminError('NOT_ADMIN', status)
   if (status === 400) return new AdminError('BAD_REQUEST', status)
@@ -77,38 +69,12 @@ function parsePlayer(json: unknown): FlaggedPlayer {
 export function createAdmin(
   baseUrl: string,
   token: (forceRefresh?: boolean) => Promise<string>,
-  options: PlayOptions,
+  options: FunctionOptions,
 ): AdminApi {
-  const url = baseUrl.replace(/\/+$/, '') + '/functions/v1/admin'
-  const doFetch = options.fetch ?? ((input, init) => fetch(input, init))
-  const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS
-
-  async function send(body: string, bearer: string): Promise<{ status: number; text: string }> {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), timeoutMs)
-    try {
-      const response = await doFetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: options.publishableKey,
-          Authorization: `Bearer ${bearer}`,
-        },
-        body,
-        signal: controller.signal,
-      })
-      return { status: response.status, text: await response.text() }
-    } catch {
-      throw new AdminError('NETWORK')
-    } finally {
-      clearTimeout(timer)
-    }
-  }
+  const call = createFunctionClient(baseUrl, 'admin', token, options, () => new AdminError('NETWORK'))
 
   async function request(action: string, fields: Record<string, unknown> = {}): Promise<unknown> {
-    const body = JSON.stringify({ action, ...fields })
-    let reply = await send(body, await token(false))
-    if (reply.status === 401) reply = await send(body, await token(true))
+    const reply = await call(action, fields)
     if (reply.status < 200 || reply.status > 299) throw mapError(reply.status, reply.text)
     try {
       return JSON.parse(reply.text)

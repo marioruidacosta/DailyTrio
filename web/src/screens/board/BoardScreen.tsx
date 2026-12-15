@@ -5,7 +5,8 @@ import type { BoardRow, ReportWhat } from '../../api/types'
 import { ErrorBanner } from '../../app/ErrorBanner'
 import { useAction } from '../../app/useAction'
 import { useServices } from '../../app/servicesContext'
-import { BUILTIN_AVATARS, photoUrl } from '../../core/avatars'
+import { BUILTIN_AVATARS } from '../../core/avatars'
+import { photoSrc } from '../../app/env'
 import { Avatar } from '../../ui/Avatar'
 import { canModerate, gapBefore, PLACE_LABELS, PODIUM_SIZES, splitPodium } from './boardLayout'
 import './board.css'
@@ -17,8 +18,7 @@ const FAILED = 'That did not work. Nothing was changed.'
 const NOTICE_MS = 5_000
 const TABS: Array<[BoardTab, string]> = [['today', 'Today'], ['all_time', 'All time']]
 
-const photoOf = (row: BoardRow) =>
-  row.photoUrl ? photoUrl((import.meta.env.VITE_SUPABASE_URL ?? '').trim(), row.photoUrl) : null
+const photoOf = (row: BoardRow) => (row.photoUrl ? photoSrc(row.photoUrl) : null)
 
 function RingedAvatar({ row, size, label, ring }: { row: BoardRow; size: number; label: string; ring?: number }) {
   return (

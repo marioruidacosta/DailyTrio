@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AboutScreen } from '../screens/about/AboutScreen'
 import { AdminScreen } from '../screens/admin/AdminScreen'
@@ -10,12 +9,12 @@ import { TodayScreen } from '../screens/today/TodayScreen'
 import './app.css'
 import { Nav } from './Nav'
 import { ServicesProvider } from './services'
-import { createProductionServices } from './servicesContext'
+import { productionServices } from './servicesContext'
 import type { Services } from './servicesContext'
 
 /** [services] are injected by tests; the site builds the real ones. */
 export function App({ services }: { services?: Services }) {
-  const provided = useMemo(() => services ?? createProductionServices(), [services])
+  const provided = services ?? productionServices()
   return (
     <ServicesProvider services={provided}>
       <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>

@@ -3,6 +3,7 @@ import type { GameError } from '../../api/play'
 import type { PuzzleView } from '../../api/types'
 import { toGameError } from '../../app/errors'
 import { useServices } from '../../app/servicesContext'
+import { useOnVisible } from '../../app/useOnVisible'
 import { nextSetAt, todayUtc } from '../../core/days'
 
 export interface TodayState {
@@ -79,10 +80,6 @@ export function useToday() {
   useEffect(() => {
     alive.current = true
     void load()
-    const onVisible = () => {
-      if (document.visibilityState !== 'hidden') void load()
-    }
-    document.addEventListener('visibilitychange', onVisible)
     const tick = setInterval(() => {
       if (loading.current) return
       const { date, error } = latest.current
@@ -93,9 +90,10 @@ export function useToday() {
     return () => {
       alive.current = false
       clearInterval(tick)
-      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [load, now])
+
+  useOnVisible(() => void load())
 
   return { ...state, refresh: load }
 }

@@ -1,4 +1,6 @@
 import type { Kind } from '../core/kinds'
+import { createFunctionClient, errorCode } from './functionClient'
+import type { FunctionOptions } from './functionClient'
 import { parseActionResult, parseDay } from './types'
 import type { ActionResult, DayView } from './types'
 
@@ -33,26 +35,14 @@ export interface PlayApi {
   giveUp(date: string, kind: Kind): Promise<ActionResult>
 }
 
-export interface PlayOptions {
-  publishableKey: string
-  fetch?: typeof fetch
-  timeoutMs?: number
-}
+export type PlayOptions = FunctionOptions
 
-export const REQUEST_TIMEOUT_MS = 15_000
+export { REQUEST_TIMEOUT_MS } from './functionClient'
 
 const BAD_REPLY = 'bad_reply'
 
 function mapError(status: number, text: string): GameError {
-  let code: string | null = null
-  try {
-    const body: unknown = JSON.parse(text)
-    if (typeof body === 'object' && body !== null && typeof (body as { error?: unknown }).error === 'string') {
-      code = (body as { error: string }).error
-    }
-  } catch {
-    // not JSON: keep the status only
-  }
+  const code = errorCode(text)
   if (status === 400 && code === 'invalid_item') return new GameError('INVALID_ITEM')
   if (status === 400 && code === 'bad_request') return new GameError('BAD_REQUEST')
   if (status === 400 && code === 'no_puzzle') return new GameError('NO_PUZZLE')
@@ -71,52 +61,22 @@ export function createPlay(
   token: (forceRefresh?: boolean) => Promise<string>,
   options: PlayOptions,
 ): PlayApi {
-  const url = baseUrl.replace(/\/+$/, '') + '/functions/v1/play'
-  const doFetch = options.fetch ?? ((input, init) => fetch(input, init))
-  const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS
+  const call = createFunctionClient(baseUrl, 'play', token, options, () => new GameError('NETWORK'))
 
-  async function send(body: string, bearer: string): Promise<{ status: number; text: string }> {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), timeoutMs)
+  /** The decoded body of a 2xx reply; a body that does not decode is UNKNOWN with the reply's own status. */
+  async function request<T>(action: string, fields: Record<string, unknown>, decode: (json: unknown) => T): Promise<T> {
+    const reply = await call(action, fields)
+    if (reply.status < 200 || reply.status > 299) throw mapError(reply.status, reply.text)
     try {
-      const response = await doFetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: options.publishableKey,
-          Authorization: `Bearer ${bearer}`,
-        },
-        body,
-        signal: controller.signal,
-      })
-      return { status: response.status, text: await response.text() }
+      return decode(JSON.parse(reply.text))
     } catch {
-      throw new GameError('NETWORK')
-    } finally {
-      clearTimeout(timer)
+      throw new GameError('UNKNOWN', reply.status, BAD_REPLY)
     }
   }
 
-  async function request(action: string, fields: Record<string, unknown> = {}): Promise<string> {
-    const body = JSON.stringify({ action, ...fields })
-    let reply = await send(body, await token(false))
-    if (reply.status === 401) reply = await send(body, await token(true))
-    if (reply.status >= 200 && reply.status <= 299) return reply.text
-    throw mapError(reply.status, reply.text)
-  }
-
-  function decoded<T>(text: string, status: number, decode: (json: unknown) => T): T {
-    try {
-      return decode(JSON.parse(text))
-    } catch {
-      throw new GameError('UNKNOWN', status, BAD_REPLY)
-    }
-  }
-
-  const loadDay = async (action: string, fields?: Record<string, unknown>) =>
-    decoded(await request(action, fields), 200, parseDay)
-  const act = async (action: string, fields: Record<string, unknown>) =>
-    decoded(await request(action, fields), 200, (json) => parseActionResult(json, action))
+  const loadDay = (action: string, fields: Record<string, unknown> = {}) => request(action, fields, parseDay)
+  const act = (action: string, fields: Record<string, unknown>) =>
+    request(action, fields, (json) => parseActionResult(json, action))
 
   return {
     today: () => loadDay('today'),

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { MyStats } from '../../api/types'
-import { BUILTIN_AVATARS, avatarPublicPath, photoUrl } from '../../core/avatars'
+import { BUILTIN_AVATARS, avatarPublicPath } from '../../core/avatars'
+import { photoSrc } from '../../app/env'
 import { useServices } from '../../app/servicesContext'
 import { Avatar } from '../../ui/Avatar'
 import { DeleteAccount } from './DeleteAccount'
@@ -42,9 +43,7 @@ function useIsAdmin(): boolean {
 function ProfileContent({ model }: { model: ProfileModel }) {
   const isAdmin = useIsAdmin()
   const profile = model.profile!
-  const photo = profile.photoPath
-    ? photoUrl((import.meta.env.VITE_SUPABASE_URL ?? '').trim(), avatarPublicPath(profile.photoPath, profile.photoSetAt))
-    : null
+  const photo = profile.photoPath ? photoSrc(avatarPublicPath(profile.photoPath, profile.photoSetAt)) : null
   return (
     <>
       <div className="profile-head">

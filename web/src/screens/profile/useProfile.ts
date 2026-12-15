@@ -3,6 +3,7 @@ import type { BlockedPlayer, CodeMode, MyStats, Profile, SessionState } from '..
 import { accountMessage } from '../../app/accountMessage'
 import { useServices } from '../../app/servicesContext'
 import { useAccountAction } from '../../app/useAccountAction'
+import { useOnVisible } from '../../app/useOnVisible'
 
 const USERNAME = /^[A-Za-z0-9_]{3,20}$/
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
@@ -70,14 +71,7 @@ export function useProfile() {
   }, [signedIn, userId, loadProfile])
 
   // An installed app comes back to the front with old numbers: read them again, silently.
-  useEffect(() => {
-    if (!signedIn) return
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void loadProfile(true)
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [signedIn, loadProfile])
+  useOnVisible(() => void loadProfile(true), signedIn)
 
   /** Not behind the busy guard, so a retry is never skipped. */
   const loadBlocked = useCallback(async () => {
