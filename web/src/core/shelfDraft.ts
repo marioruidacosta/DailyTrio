@@ -5,8 +5,9 @@
  */
 export type ShelfDraft = { order: string[]; locked: Record<number, string> }
 
-export function shelfDraft(order: string[], locked: Record<number, string> = {}): ShelfDraft {
-  return { order, locked }
+/** A draft owns copies of [order] and [locked]: later changes to the caller's array or map never reach it. */
+export function shelfDraft(order: readonly string[], locked: Readonly<Record<number, string>> = {}): ShelfDraft {
+  return { order: [...order], locked: { ...locked } }
 }
 
 const isLocked = (d: ShelfDraft, i: number): boolean => i in d.locked

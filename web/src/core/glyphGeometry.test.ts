@@ -5,7 +5,7 @@ import { EDGES, dot, segments } from './glyphGeometry'
 
 describe('glyphGeometry', () => {
   it('edges match the backend file', () => {
-    const text = readFileSync(resolve(process.cwd(), '../supabase/functions/_shared/engine/glyph/glyphs.ts'), 'utf8')
+    const text = readFileSync(resolve(__dirname, '../../../supabase/functions/_shared/engine/glyph/glyphs.ts'), 'utf8')
     const start = text.indexOf('export const EDGES')
     expect(start).toBeGreaterThanOrEqual(0)
     const body = text.substring(start, text.indexOf('];', start))

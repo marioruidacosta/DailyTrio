@@ -79,4 +79,14 @@ describe('shelfDraft', () => {
     const top = shelfDraft(['a', 'b', 'c'], { 0: 'a' })
     expect(dropTarget(top, 1, -5000, [100, 100, 100], 10)).toBe(1)
   })
+
+  it('keeps its own copy of the order and the locks', () => {
+    const order = [...abcde]
+    const locked: Record<number, string> = { 1: 'b' }
+    const d = shelfDraft(order, locked)
+    order[0] = 'z'
+    locked[3] = 'd'
+    expect(d.order).toEqual(abcde)
+    expect(d.locked).toEqual({ 1: 'b' })
+  })
 })

@@ -40,4 +40,22 @@ describe('days', () => {
     expect(weekdayLabel('2026-12-12')).toBe('Saturday')
     expect(weekdayLabel('2026-12-14')).toBe('Monday')
   })
+
+  it.each(['America/Sao_Paulo', 'Pacific/Kiritimati', 'Asia/Kolkata'])('gives the same answers on a device in %s', (zone) => {
+    const saved = process.env.TZ
+    process.env.TZ = zone
+    try {
+      // The zone took effect: the device clock is not on UTC.
+      expect(at('2026-12-14T23:30:00Z').getTimezoneOffset()).not.toBe(0)
+      expect(todayUtc(at('2026-12-14T23:30:00Z'))).toBe('2026-12-14')
+      expect(todayUtc(at('2026-12-15T00:30:00Z'))).toBe('2026-12-15')
+      expect(nextSetAt(at('2026-12-14T23:30:00Z'))).toEqual(at('2026-12-15T00:00:00Z'))
+      expect(pastDays('2026-12-14')).toEqual(['2026-12-13', '2026-12-12'])
+      expect(revealAt('2026-12-14')).toEqual(at('2026-12-15T00:10:00Z'))
+      expect(weekdayLabel('2026-12-14')).toBe('Monday')
+    } finally {
+      if (saved === undefined) delete process.env.TZ
+      else process.env.TZ = saved
+    }
+  })
 })

@@ -5,8 +5,11 @@ describe('avatars', () => {
   it('24 distinct built-in avatars with ids 1 to 24', () => {
     expect(BUILTIN_AVATARS.map((a) => a.id)).toEqual(Array.from({ length: 24 }, (_, i) => i + 1))
     // Ignoring the id, no two drawings are the same.
-    const drawings = new Set(BUILTIN_AVATARS.map((a) => JSON.stringify({ ...a, id: 0 })))
-    expect(drawings.size).toBe(24)
+    const drawing = (a: (typeof BUILTIN_AVATARS)[number]) => [a.background, a.face, a.shape, a.eyes, a.mouth, a.extra]
+    const same = (a: unknown[], b: unknown[]) => a.every((v, i) => v === b[i])
+    for (const [i, a] of BUILTIN_AVATARS.entries()) {
+      for (const b of BUILTIN_AVATARS.slice(i + 1)) expect(same(drawing(a), drawing(b)), `${a.id} and ${b.id}`).toBe(false)
+    }
   })
 
   it('colours are #RRGGBB', () => {
