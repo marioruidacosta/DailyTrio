@@ -1,4 +1,5 @@
 import type { NSFWJS } from 'nsfwjs/core'
+import { reloadIfUpdatePending } from '../../pwa/register'
 
 /** Where the site serves the MobileNetV2 (224) files (`scripts/copy-assets.mjs` puts them there). Never a CDN. */
 const modelUrl = () => `${import.meta.env.BASE_URL}nsfw/`
@@ -22,6 +23,9 @@ function loadModel(): Promise<NSFWJS> {
     return nsfw.load(modelUrl(), { size: 224 })
   })().catch((e) => {
     model = null // a failed load (offline) is tried again next time
+    // After a deploy the old lazy chunks are gone from the site: only the new build can load the model. The photo
+    // screen holds no typed input, so reloading now loses nothing.
+    reloadIfUpdatePending()
     throw e
   })
   return model

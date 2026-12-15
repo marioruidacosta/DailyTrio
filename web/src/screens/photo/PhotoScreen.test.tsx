@@ -46,6 +46,7 @@ function account(over: Record<string, unknown> = {}) {
     },
     myProfile: vi.fn().mockResolvedValue(null),
     myStats: vi.fn().mockResolvedValue(null),
+    ensureSession: vi.fn().mockResolvedValue(undefined),
     boardToday: vi.fn().mockResolvedValue([]),
     uploadPhoto: vi.fn().mockResolvedValue({}),
     ...over,

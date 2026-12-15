@@ -3,6 +3,25 @@ interface WorkerContainer extends EventTarget {
   register(url: string, options: { scope: string }): Promise<{ update(): Promise<unknown> }>
 }
 
+/** True once a new worker took over this page and the page has not reloaded yet. */
+let updateWaiting = false
+let reloadPage: () => void = () => undefined
+
+/** A new deploy's worker controls this page, which still runs the old build until its deferred reload. */
+export function updatePending(): boolean {
+  return updateWaiting
+}
+
+/**
+ * For a lazy chunk that failed to load: while an update is pending, the old hashed chunks are gone from the site and
+ * no retry can succeed, so the page reloads now. Returns whether it did.
+ */
+export function reloadIfUpdatePending(): boolean {
+  if (!updateWaiting) return false
+  reloadPage()
+  return true
+}
+
 /**
  * Registers the worker, then keeps the installed app current. A Home Screen app is resumed, not reopened, so on
  * every return to the foreground it asks for a new worker. A new worker takes over at once (skipWaiting and
@@ -16,13 +35,20 @@ export function startServiceWorker(
   url: string,
   scope: string,
 ): void {
-  const hadController = Boolean(sw.controller)
+  // A fresh page (every first launch of the Home Screen app) has no controller until the first worker claims it.
+  let controlled = Boolean(sw.controller)
   let registration: { update(): Promise<unknown> } | undefined
   let reloadOnResume = false
+  updateWaiting = false
+  reloadPage = reload
 
   sw.addEventListener('controllerchange', () => {
-    // The first worker claiming a fresh visit is not an update.
-    if (hadController) reloadOnResume = true
+    // The first worker claiming a fresh visit is not an update; every later change in this page's life is.
+    if (controlled) {
+      reloadOnResume = true
+      updateWaiting = true
+    }
+    controlled = true
   })
   doc.addEventListener('visibilitychange', () => {
     if (doc.visibilityState !== 'visible') return
