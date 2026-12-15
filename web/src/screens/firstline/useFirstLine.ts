@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { ActionResult, BookChoice } from '../../api/types'
 import { useServices } from '../../app/servicesContext'
 import { filterBooks } from '../../core/bookSearch'
@@ -14,11 +14,9 @@ export const FIRST_LINE_GUESSES = 6
  */
 export function useFirstLine({ date, puzzle, apply, reload }: PuzzleScreenProps<'first_line'>) {
   const { play } = useServices()
-  const { busy, error, act, onHint, onGiveUp, onRetry, clearError } = usePuzzleActions(date, 'first_line', apply, reload)
+  const { busy, error, act, inputChanged, onHint, onGiveUp, onRetry } = usePuzzleActions(date, 'first_line', apply, reload)
   const [query, setQueryState] = useState('')
   const [pending, setPending] = useState<BookChoice | null>(null)
-  // True while the error on screen belongs to a guess; Retry would send that book again.
-  const failedGuess = useRef(false)
 
   const { choices } = puzzle.public
   const wrongIds = useMemo(() => puzzle.attempt.guesses ?? [], [puzzle.attempt.guesses])
@@ -34,10 +32,7 @@ export function useFirstLine({ date, puzzle, apply, reload }: PuzzleScreenProps<
   const setQuery = (text: string) => {
     if (busy) return
     // The player moved on: do not offer to replay the old guess.
-    if (failedGuess.current) {
-      failedGuess.current = false
-      clearError()
-    }
+    inputChanged()
     setQueryState(text)
   }
 
@@ -45,9 +40,7 @@ export function useFirstLine({ date, puzzle, apply, reload }: PuzzleScreenProps<
     setPending(null)
     if (!canGuess) return
     void act(async () => {
-      failedGuess.current = true
       const result: ActionResult = await play.firstLineGuess(date, book.id)
-      failedGuess.current = false
       apply(result)
       const wrongGuess = result.verdict?.type === 'correct' && !result.verdict.correct
       if (wrongGuess || result.attempt.status !== 'playing') setQueryState('')

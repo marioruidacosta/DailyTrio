@@ -35,7 +35,7 @@ function WordCard({ label, word, reached = false }: { label?: string; word: stri
 export function BridgeScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<'bridge'>) {
   const { play } = useServices()
   const index = useWords()
-  const { busy, error, act, onHint, onGiveUp, onRetry } = usePuzzleActions(date, 'bridge', apply, reload)
+  const { busy, error, act, retryAs, inputChanged, onHint, onGiveUp, onRetry } = usePuzzleActions(date, 'bridge', apply, reload)
   const { start, target, maxLinks } = puzzle.public
   const [draft, setDraft] = useState<BridgeDraft>(() => bridgeDraft(start, target))
   const [input, setInput] = useState('')
@@ -50,6 +50,7 @@ export function BridgeScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<
     if (!canEdit) return
     setInput(text)
     setMessage(null)
+    inputChanged()
   }
 
   const add = () => {
@@ -68,7 +69,11 @@ export function BridgeScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<
         setDraft(next)
         setInput('')
         setMessage(null)
-        if (isComplete(next)) await submit(next)
+        if (isComplete(next)) {
+          // The link is in; if the chain check fails, Retry checks the chain again instead of re-adding the word.
+          retryAs(() => submit(next))
+          await submit(next)
+        }
       } else if (verdict === 'invalid') {
         // The typed word stays so the player can fix it.
         setMessage(`No link between ${from} and ${word} — try another word`)
@@ -91,6 +96,7 @@ export function BridgeScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<
     if (!canEdit || links(draft) === 0) return
     setDraft(undo(draft))
     setMessage(null)
+    inputChanged()
   }
 
   const full = playing && !canAdd(draft) && !isComplete(draft)

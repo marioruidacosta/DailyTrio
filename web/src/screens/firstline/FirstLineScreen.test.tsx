@@ -173,4 +173,14 @@ describe('FirstLineScreen', () => {
     expect(screen.queryByText('Call me …')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Search by title or author')).not.toBeInTheDocument()
   })
+
+  it('typing after a failed hint drops the banner and sends nothing', async () => {
+    const hint = vi.fn().mockRejectedValue(new GameError('NETWORK'))
+    renderScreen(playWith(day(puzzleWith()), { hint }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Hint' }))
+    await screen.findByRole('button', { name: 'Try again' })
+    await search('emma')
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    expect(hint).toHaveBeenCalledTimes(1)
+  })
 })

@@ -20,7 +20,7 @@ function GlyphRow({ glyphs }: { glyphs: number[] }) {
 
 export function GlyphScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<'glyph'>) {
   const { play } = useServices()
-  const { busy, error, act, onHint, onGiveUp, onRetry } = usePuzzleActions(date, 'glyph', apply, reload)
+  const { busy, error, act, inputChanged, onHint, onGiveUp, onRetry } = usePuzzleActions(date, 'glyph', apply, reload)
   const [answer, setAnswer] = useState<string[]>([])
   /** The last check was wrong; cleared as soon as the answer changes. */
   const [lastWrong, setLastWrong] = useState(false)
@@ -34,6 +34,7 @@ export function GlyphScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<'
     if (!canEdit) return
     setAnswer(next)
     setLastWrong(false)
+    inputChanged()
   }
   const check = () => {
     if (!canEdit || answer.length === 0) return

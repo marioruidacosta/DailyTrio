@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
+import { GameError } from '../../api/play'
 import type { ActionResult, DayView, PuzzleView } from '../../api/types'
 import { segments } from '../../core/glyphGeometry'
 import { attempt, playWith } from '../../test-fakes'
@@ -95,5 +96,20 @@ describe('GlyphScreen', () => {
     expect(await screen.findByText('The dictionary')).toBeInTheDocument()
     expect(screen.getByText('rise')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Check' })).not.toBeInTheDocument()
+  })
+
+  it('an edit after a failed check drops the banner, and the next check sends the new answer', async () => {
+    const result: ActionResult = { attempt: attempt('solved', 100), verdict: { type: 'correct', correct: true } }
+    const glyphSubmit = vi.fn().mockRejectedValueOnce(new GameError('NETWORK')).mockResolvedValue(result)
+    renderGlyph(playWith(day(glyphPuzzle()), { glyphSubmit }))
+    fireEvent.click(await screen.findByRole('button', { name: 'sun' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    await screen.findByRole('button', { name: 'Try again' })
+    fireEvent.click(screen.getByRole('button', { name: 'moon' }))
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    expect(await screen.findByText('Solved')).toBeInTheDocument()
+    expect(glyphSubmit).toHaveBeenCalledTimes(2)
+    expect(glyphSubmit).toHaveBeenLastCalledWith(DATE, ['sun', 'moon'])
   })
 })

@@ -131,4 +131,45 @@ describe('BridgeScreen', () => {
     fireEvent.change(await screen.findByLabelText('Next word'), { target: { value: 'mo' } })
     expect(screen.queryByRole('button', { name: 'moon' })).not.toBeInTheDocument()
   })
+
+  it('an edited word after a failed link drops the banner, and the next Add sends the new word', async () => {
+    const bridgeLink = vi.fn().mockRejectedValueOnce(new GameError('NETWORK')).mockResolvedValue(link('valid'))
+    renderBridge(playWith(day(bridgePuzzle()), { bridgeLink }))
+    await addWord('star')
+    await screen.findByRole('button', { name: 'Try again' })
+    fireEvent.change(screen.getByLabelText('Next word'), { target: { value: 'moon' } })
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(await screen.findByText('1 / 4 links')).toBeInTheDocument()
+    expect(bridgeLink).toHaveBeenCalledTimes(2)
+    expect(bridgeLink).toHaveBeenLastCalledWith(DATE, 'sun', 'moon')
+  })
+
+  it('Try again after a failed chain check sends the chain again, not the last link', async () => {
+    const bridgeLink = vi.fn().mockResolvedValue(link('valid'))
+    const bridgeSubmit = vi.fn().mockRejectedValueOnce(new GameError('NETWORK')).mockResolvedValue({
+      attempt: attempt('solved', 100),
+      verdict: { type: 'chain', ok: true, links: 1, reason: null, at: null },
+    })
+    renderBridge(playWith(day(bridgePuzzle()), { bridgeLink, bridgeSubmit }))
+    await addWord('night')
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Solved')).toBeInTheDocument()
+    expect(bridgeLink).toHaveBeenCalledTimes(1)
+    expect(bridgeSubmit).toHaveBeenCalledTimes(2)
+    expect(bridgeSubmit).toHaveBeenLastCalledWith(DATE, ['sun', 'night'])
+  })
+
+  it('Undo after a failed chain check drops the banner and sends nothing', async () => {
+    const bridgeLink = vi.fn().mockResolvedValue(link('valid'))
+    const bridgeSubmit = vi.fn().mockRejectedValue(new GameError('NETWORK'))
+    renderBridge(playWith(day(bridgePuzzle()), { bridgeLink, bridgeSubmit }))
+    await addWord('night')
+    await screen.findByRole('button', { name: 'Try again' })
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    expect(screen.getByText('0 / 4 links')).toBeInTheDocument()
+    expect(bridgeLink).toHaveBeenCalledTimes(1)
+    expect(bridgeSubmit).toHaveBeenCalledTimes(1)
+  })
 })

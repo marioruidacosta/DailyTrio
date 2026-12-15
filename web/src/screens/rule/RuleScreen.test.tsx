@@ -120,4 +120,40 @@ describe('RuleScreen', () => {
     expect(screen.getByLabelText('moon does not fit')).toBeInTheDocument()
     expect(screen.queryByLabelText('Test an item')).not.toBeInTheDocument()
   })
+
+  it('an edited item after a failed test drops the banner, and the next test sends the new item', async () => {
+    const ruleTest = vi.fn().mockRejectedValueOnce(new GameError('NETWORK')).mockResolvedValue({
+      attempt: attempt('playing', 0, { tests: [{ item: 'pear', fits: false }] }),
+      verdict: null,
+    })
+    renderRule(playWith(day(rulePuzzle()), { ruleTest }))
+    const input = await screen.findByLabelText('Test an item')
+    fireEvent.change(input, { target: { value: 'apple' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Test' }))
+    await screen.findByRole('button', { name: 'Try again' })
+    fireEvent.change(input, { target: { value: 'pear' } })
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Test' }))
+    expect(await screen.findByLabelText('pear does not fit')).toBeInTheDocument()
+    expect(ruleTest).toHaveBeenCalledTimes(2)
+    expect(ruleTest).toHaveBeenLastCalledWith(DATE, 'pear')
+  })
+
+  it('a changed answer after a failed classify drops the banner, and the next submit sends the new answers', async () => {
+    const ruleClassify = vi.fn().mockRejectedValueOnce(new GameError('NETWORK')).mockResolvedValue({
+      attempt: attempt('solved', 100),
+      verdict: { type: 'correct', correct: true },
+    })
+    renderRule(playWith(day(rulePuzzle()), { ruleClassify }))
+    fireEvent.click(await screen.findByRole('button', { name: 'I know it' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Fits' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Fits' })[1])
+    fireEvent.click(screen.getByRole('button', { name: 'Submit answers' }))
+    await screen.findByRole('button', { name: 'Try again' })
+    fireEvent.click(screen.getAllByRole('button', { name: "Doesn't fit" })[1])
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Submit answers' }))
+    expect(await screen.findByText('Solved')).toBeInTheDocument()
+    expect(ruleClassify).toHaveBeenLastCalledWith(DATE, [true, false])
+  })
 })

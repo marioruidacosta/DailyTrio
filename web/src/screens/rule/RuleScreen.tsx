@@ -20,7 +20,7 @@ function ItemList({ items }: { items: { item: string; fits: boolean }[] }) {
 
 export function RuleScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<'secret_rule'>) {
   const { play } = useServices()
-  const { busy, error, act, onHint, onGiveUp, onRetry, clearError } = usePuzzleActions(date, 'secret_rule', apply, reload)
+  const { busy, error, act, inputChanged, onHint, onGiveUp, onRetry } = usePuzzleActions(date, 'secret_rule', apply, reload)
   const [item, setItem] = useState('')
   const [classifying, setClassifying] = useState(false)
   const [answers, setAnswers] = useState<(boolean | null)[]>([])
@@ -48,7 +48,10 @@ export function RuleScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<'s
     if (!canSubmit) return
     void act(async () => apply(await play.ruleClassify(date, chosen.map((a) => a === true))))
   }
-  const answer = (index: number, fits: boolean) => setAnswers(chosen.map((a, i) => (i === index ? fits : a)))
+  const answer = (index: number, fits: boolean) => {
+    setAnswers(chosen.map((a, i) => (i === index ? fits : a)))
+    inputChanged()
+  }
 
   const correct = attempt.explanation?.kind === 'secret_rule' ? attempt.explanation.answers : null
 
@@ -73,7 +76,7 @@ export function RuleScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<'s
               value={item}
               onChange={(e) => {
                 setItem(e.target.value)
-                if (invalidItem) clearError()
+                inputChanged()
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') test()

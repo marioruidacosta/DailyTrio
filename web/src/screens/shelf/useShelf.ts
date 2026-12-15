@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { ActionResult, ShelfTry } from '../../api/types'
 import { useServices } from '../../app/servicesContext'
 import { move as moveBook, moveDownTarget, moveUpTarget, shelfDraft } from '../../core/shelfDraft'
@@ -21,7 +21,7 @@ interface Marked { order: string[]; positions: boolean[] }
  */
 export function useShelf({ date, puzzle, apply, reload }: PuzzleScreenProps<'shelf_order'>) {
   const { play } = useServices()
-  const { busy, error, act, onHint, onGiveUp, onRetry, clearError } = usePuzzleActions(date, 'shelf_order', apply, reload)
+  const { busy, error, act, inputChanged, onHint, onGiveUp, onRetry } = usePuzzleActions(date, 'shelf_order', apply, reload)
   const ids = useMemo(() => puzzle.public.books.map((b) => b.id), [puzzle.public.books])
   const tries = puzzle.attempt.tries
   const lastTry: ShelfTry | undefined = tries?.[tries.length - 1]
@@ -29,8 +29,6 @@ export function useShelf({ date, puzzle, apply, reload }: PuzzleScreenProps<'she
 
   const [order, setOrder] = useState<string[]>(() => (lastTry && isPermutation(lastTry.order, ids) ? lastTry.order : ids))
   const [marked, setMarked] = useState<Marked | null>(() => (lastTry && isPermutation(lastTry.order, ids) ? { order: lastTry.order, positions: lastTry.positions } : null))
-  // True while the error on screen belongs to a submit; Retry would send that old order again.
-  const failedSubmit = useRef(false)
 
   const draft: ShelfDraft = useMemo(() => {
     const lock = puzzle.attempt.hint?.type === 'lock' ? puzzle.attempt.hint : null
@@ -52,10 +50,7 @@ export function useShelf({ date, puzzle, apply, reload }: PuzzleScreenProps<'she
     const next = moveBook(draft, from, to)
     if (next === draft) return
     // The player moved on: do not offer to replay the old order.
-    if (failedSubmit.current) {
-      failedSubmit.current = false
-      clearError()
-    }
+    inputChanged()
     setOrder(next.order)
     setMarked(null)
   }
@@ -64,9 +59,7 @@ export function useShelf({ date, puzzle, apply, reload }: PuzzleScreenProps<'she
     if (!canSubmit) return
     const sent = draft.order
     void act(async () => {
-      failedSubmit.current = true
       const result: ActionResult = await play.shelfSubmit(date, sent)
-      failedSubmit.current = false
       if (result.verdict?.type === 'shelf') setMarked({ order: sent, positions: result.verdict.positions })
       apply(result)
     })
