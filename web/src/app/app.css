@@ -29,13 +29,20 @@ h1, h2, p { margin: 0; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .btn-outline { background: transparent; color: var(--ink); }
 .btn-block { width: 100%; }
+/* Outline danger: red text. Filled danger (a confirm): red fill with paper text, readable in both themes. */
+.btn-danger { color: var(--error); border-color: transparent; }
+.btn.btn-danger:not(.btn-outline) { background: var(--error); border-color: var(--error); color: var(--paper); }
+.error-text { color: var(--error); }
+.field { font: inherit; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--ink-soft); background: var(--card); color: var(--ink); width: 100%; }
+.field-label { font-weight: 600; }
+.fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .banner { border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .banner-error { background: color-mix(in srgb, var(--error) 15%, var(--card)); color: var(--ink); }
 .practice-banner { background: var(--card); padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; }
 .puzzle-title { font-size: 1.75rem; }
 .back-header { display: flex; align-items: center; gap: 12px; }
 .back-link { color: var(--ink); min-height: 44px; display: inline-flex; align-items: center; }
-.scrim { position: fixed; inset: 0; background: rgb(0 0 0 / 0.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.scrim { position: fixed; inset: 0; z-index: 20; background: rgb(0 0 0 / 0.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .dialog { background: var(--card); border-radius: 16px; padding: 24px; max-width: 400px; display: flex; flex-direction: column; gap: 12px; }
 .nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--card); border-top: 1px solid color-mix(in srgb, var(--ink-soft) 30%, transparent); padding-bottom: env(safe-area-inset-bottom); }
 .nav-link { flex: 1; min-height: 56px; display: flex; align-items: center; justify-content: center; color: var(--ink-soft); text-decoration: none; font-weight: 500; }

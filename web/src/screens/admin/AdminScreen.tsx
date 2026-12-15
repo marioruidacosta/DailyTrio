@@ -5,6 +5,7 @@ import { photoUrl } from '../../core/avatars'
 import { useAction } from '../../app/useAction'
 import { shortDate } from '../../app/format'
 import { useServices } from '../../app/servicesContext'
+import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { adminMessage } from './adminMessage'
 import './admin.css'
 
@@ -169,26 +170,19 @@ export function AdminScreen() {
       {message && <p role="alert" className="error-text">{message}</p>}
       {body}
       {removing && (
-        <div className="scrim" onKeyDown={(e) => e.key === 'Escape' && setRemoving(null)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="remove-title" className="dialog">
-            <h2 id="remove-title">Remove this account?</h2>
-            <p>This deletes the photo and the account and cannot be undone.</p>
-            <div className="row">
-              <button type="button" className="btn btn-outline" autoFocus onClick={() => setRemoving(null)}>Cancel</button>
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={() => {
-                  const target = removing
-                  setRemoving(null)
-                  remove(target)
-                }}
-              >
-                Remove
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="Remove this account?"
+          body="This deletes the photo and the account and cannot be undone."
+          confirmLabel="Remove"
+          danger
+          busy={busy}
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => {
+            const target = removing
+            setRemoving(null)
+            remove(target)
+          }}
+        />
       )}
     </main>
   )

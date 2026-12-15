@@ -183,4 +183,27 @@ describe('FirstLineScreen', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
     expect(hint).toHaveBeenCalledTimes(1)
   })
+
+  it('the guess dialog takes focus and closes on Escape', async () => {
+    renderScreen(playWith(day(puzzleWith())))
+    await search('emma')
+    fireEvent.click(screen.getByRole('button', { name: /Emma/ }))
+    expect(within(screen.getByRole('dialog', { name: 'Guess Emma?' })).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('drops the book awaiting confirmation once the attempt stops playing', () => {
+    const wrapper = ({ children }: { children: ReactNode }) => <Harness play={playWith(day(puzzleWith()))}>{children}</Harness>
+    const { result, rerender } = renderHook(
+      ({ p }: { p: PuzzleView }) => useFirstLine({ date: DATE, puzzle: p as Extract<PuzzleView, { kind: 'first_line' }>, apply: vi.fn(), reload: vi.fn() }),
+      { wrapper, initialProps: { p: puzzleWith() } },
+    )
+    act(() => {
+      result.current.ask(CHOICES[1])
+    })
+    expect(result.current.pending).toEqual(CHOICES[1])
+    rerender({ p: puzzleWith({}, 'solved') })
+    expect(result.current.pending).toBeNull()
+  })
 })

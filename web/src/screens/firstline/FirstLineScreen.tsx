@@ -1,4 +1,5 @@
 import { PuzzleChrome } from '../../app/PuzzleChrome'
+import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import type { PuzzleScreenProps } from '../puzzle/puzzleProps'
 import { FIRST_LINE_GUESSES, useFirstLine } from './useFirstLine'
 
@@ -61,16 +62,14 @@ export function FirstLineScreen(props: PuzzleScreenProps<'first_line'>) {
         </>
       )}
       {s.pending && (
-        <div className="scrim">
-          <div role="dialog" aria-modal="true" aria-labelledby="guess-title" className="dialog">
-            <h2 id="guess-title">{`Guess ${s.pending.title}?`}</h2>
-            <p>{s.pending.author}</p>
-            <div className="row">
-              <button type="button" className="btn btn-outline" onClick={s.cancel}>Cancel</button>
-              <button type="button" className="btn" onClick={() => s.guess(s.pending!)}>Guess</button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title={`Guess ${s.pending.title}?`}
+          body={s.pending.author}
+          confirmLabel="Guess"
+          busy={s.busy}
+          onCancel={s.cancel}
+          onConfirm={() => s.guess(s.pending!)}
+        />
       )}
     </PuzzleChrome>
   )

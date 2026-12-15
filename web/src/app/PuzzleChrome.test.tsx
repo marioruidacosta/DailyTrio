@@ -24,7 +24,7 @@ describe('PuzzleChrome', () => {
     expect(screen.getByText('the puzzle')).toBeInTheDocument()
   })
 
-  it('offers the hint once and shows its text', () => {
+  it('offers the hint and calls it once per tap', () => {
     const h = chrome('bridge')
     fireEvent.click(screen.getByRole('button', { name: 'Hint' }))
     expect(h.onHint).toHaveBeenCalledTimes(1)
@@ -100,5 +100,29 @@ describe('PuzzleChrome', () => {
     expect(screen.getByText('Something changed while you played. Try again.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(h.onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('the give-up dialog takes focus, closes on Escape and gives focus back', () => {
+    chrome('bridge')
+    const giveUp = screen.getByRole('button', { name: 'Give up' })
+    giveUp.focus()
+    fireEvent.click(giveUp)
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(giveUp).toHaveFocus()
+  })
+
+  it('the give-up confirm is disabled while another call runs, and the dialog closes once the puzzle is over', () => {
+    const handlers = { onHint: vi.fn(), onGiveUp: vi.fn(), onRetry: vi.fn() }
+    const view = (busy: boolean, p = puzzle('bridge')) => (
+      <PuzzleChrome kind="bridge" puzzle={p} date="2026-12-14" busy={busy} error={null} {...handlers} />
+    )
+    const { rerender } = render(view(false))
+    fireEvent.click(screen.getByRole('button', { name: 'Give up' }))
+    rerender(view(true))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Give up' })).toBeDisabled()
+    rerender(view(false, puzzle('bridge', 'solved', 80)))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

@@ -152,6 +152,21 @@ describe('AdminScreen', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Restore photo of zed' })).not.toBeInTheDocument())
   })
 
+  it('the remove confirm is disabled while another call runs', async () => {
+    let finish: () => void = () => undefined
+    const restore = vi.fn().mockImplementation(() => new Promise<void>((resolve) => { finish = resolve }))
+    const { api, spies } = admin([ZED], { restore })
+    renderAdmin(api)
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove account of zed' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Restore photo of zed' }))
+    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' })
+    expect(confirm).toBeDisabled()
+    fireEvent.click(confirm)
+    expect(spies.remove).not.toHaveBeenCalled()
+    finish()
+    await waitFor(() => expect(confirm).toBeEnabled())
+  })
+
   it('offers a retry when the list cannot load', async () => {
     const flagged = vi.fn().mockRejectedValueOnce(new AdminError('NETWORK')).mockResolvedValue([ZED])
     renderAdmin(admin([], { flagged }).api)

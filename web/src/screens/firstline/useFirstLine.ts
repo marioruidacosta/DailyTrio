@@ -51,7 +51,8 @@ export function useFirstLine({ date, puzzle, apply, reload }: PuzzleScreenProps<
 
   return {
     busy, error, onHint, onGiveUp, onRetry,
-    query, setQuery, results, pending, canGuess, playing, guessesLeft, wrongGuesses,
+    // A book awaiting confirmation is dropped once the attempt is over (a reload or another device finished it).
+    query, setQuery, results, pending: playing ? pending : null, canGuess, playing, guessesLeft, wrongGuesses,
     ask: (book: BookChoice) => canGuess && setPending(book),
     cancel: () => setPending(null),
     guess,

@@ -259,6 +259,19 @@ describe('ProfileScreen profile', () => {
     expect(await screen.findByLabelText('Email')).toBeInTheDocument()
   })
 
+  it('the delete dialog takes focus, closes on Escape and gives focus back', async () => {
+    const { account, spies } = makeAccount(IN)
+    renderProfile(account)
+    const opener = await screen.findByRole('button', { name: 'Delete account' })
+    opener.focus()
+    fireEvent.click(opener)
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(opener).toHaveFocus()
+    expect(spies.deleteAccount).not.toHaveBeenCalled()
+  })
+
   it('a failed delete keeps the profile and says why', async () => {
     const { account } = makeAccount(IN, { deleteAccount: vi.fn().mockRejectedValue(new AccountException('NETWORK')) })
     renderProfile(account)

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { GameError } from '../api/play'
 import type { Explanation, PuzzleView } from '../api/types'
 import { revealAt } from '../core/days'
+import { ConfirmDialog } from '../ui/ConfirmDialog'
 import type { Kind } from '../core/kinds'
 import { ErrorBanner } from './ErrorBanner'
 import { KIND_STYLE } from './kindStyle'
@@ -52,28 +53,18 @@ export function PuzzleChrome({ kind, puzzle, date, busy, error, onHint, onGiveUp
           </div>
         </>
       )}
-      {confirming && (
-        <div className="scrim">
-          <div role="dialog" aria-modal="true" aria-labelledby="give-up-title" className="dialog">
-            <h2 id="give-up-title">Give up this puzzle?</h2>
-            <p>{attempt.practice ? 'This practice puzzle ends and shows the answer now.' : 'You will score nothing for it today.'}</p>
-            <div className="row">
-              <button type="button" className="btn btn-outline" onClick={() => setConfirming(false)}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  setConfirming(false)
-                  onGiveUp()
-                }}
-              >
-                Give up
-              </button>
-            </div>
-          </div>
-        </div>
+      {confirming && playing && (
+        <ConfirmDialog
+          title="Give up this puzzle?"
+          body={attempt.practice ? 'This practice puzzle ends and shows the answer now.' : 'You will score nothing for it today.'}
+          confirmLabel="Give up"
+          busy={busy}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false)
+            onGiveUp()
+          }}
+        />
       )}
     </div>
   )
