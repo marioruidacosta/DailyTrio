@@ -36,6 +36,20 @@ describe('check-build', () => {
     ])
   })
 
+  it.each([
+    ['TensorFlow.js', 'const v=e.getNumber("WEBGL_VERSION");'],
+    ['TensorFlow.js', 'const n="tfjs-core";'],
+    ['nsfwjs', 'class NSFWJS{};'],
+  ])('fails when the entry chunk has %s merged into it', (library, code) => {
+    expect(checkBuild(dist({ entry: code + GOOD_ENTRY }))).toEqual([`the eager chunk index-A.js contains ${library}`])
+  })
+
+  it('fails when a preloaded chunk has TensorFlow.js merged into it', () => {
+    expect(checkBuild(dist({ helpers: 'var u=1;const b="tfjs-backend-webgl";export{u as g}' }))).toEqual([
+      'the eager chunk helpers-B.js contains TensorFlow.js',
+    ])
+  })
+
   it('fails when index.html preloads tfjs', () => {
     const html = GOOD_HTML + '\n<link rel="modulepreload" crossorigin href="/DailyTrio/app/assets/tfjs-C.js">'
     expect(checkBuild(dist({ html }))).toEqual(['index.html preloads tfjs-C.js'])

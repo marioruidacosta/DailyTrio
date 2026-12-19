@@ -8,6 +8,15 @@ import { fileURLToPath } from 'node:url'
 
 /** The lazy chunks, by their stable manualChunks names. */
 const LAZY_CHUNK = /(^|\/)(tfjs|nudity)-[^/]*\.js$/
+/**
+ * Code that only TensorFlow.js or nsfwjs carry, whatever chunk they end up in: tfjs's backend and package names, and
+ * nsfwjs's package and class names. Checked against a real build: present in tfjs-*.js and nudity-*.js, absent from
+ * index-*.js and helpers-*.js.
+ */
+const LIBRARY_MARKERS = [
+  ['TensorFlow.js', /WEBGL_VERSION|tfjs-core|tfjs-backend-webgl/],
+  ['nsfwjs', /\bnsfwjs\b|NSFWJS/],
+]
 /** What the service worker must leave to the network. */
 const NOT_PRECACHED = /(^|\/)(tfjs|nudity)-[^/]*\.js$|(^|\/)words\/|(^|\/)nsfw\//
 
@@ -19,10 +28,10 @@ export function staticImports(code) {
   return [...found]
 }
 
-/** Every chunk the entry loads before the page runs: the entry and its static imports, transitively. */
-export function eagerChunks(assetsDir, entry) {
+/** Every chunk loaded before the page runs: [roots] (the entry, the preloads) and their static imports, transitively. */
+export function eagerChunks(assetsDir, ...roots) {
   const seen = new Set()
-  const queue = [entry]
+  const queue = [...roots]
   while (queue.length > 0) {
     const name = queue.shift()
     if (seen.has(name)) continue
@@ -54,8 +63,18 @@ export function checkBuild(dist) {
   const { entry, preloads } = htmlScripts(html)
   if (!entry) return ['index.html has no module script']
   for (const p of preloads) if (LAZY_CHUNK.test(p)) problems.push(`index.html preloads ${p}`)
-  for (const chunk of eagerChunks(join(dist, 'assets'), entry)) {
+  const assets = join(dist, 'assets')
+  for (const chunk of eagerChunks(assets, entry)) {
     if (LAZY_CHUNK.test(chunk)) problems.push(`the entry chunk ${entry} imports ${chunk} statically`)
+  }
+  // A manualChunks change could merge the libraries into an eager chunk under another name: look inside too.
+  for (const chunk of eagerChunks(assets, entry, ...preloads)) {
+    const file = join(assets, chunk)
+    if (LAZY_CHUNK.test(chunk) || !existsSync(file)) continue
+    const code = readFileSync(file, 'utf8')
+    for (const [library, marker] of LIBRARY_MARKERS) {
+      if (marker.test(code)) problems.push(`the eager chunk ${chunk} contains ${library}`)
+    }
   }
   const swFile = join(dist, 'sw.js')
   if (!existsSync(swFile)) {
