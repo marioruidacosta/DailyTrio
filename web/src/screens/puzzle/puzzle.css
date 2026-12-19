@@ -1,0 +1,26 @@
+.token { font: inherit; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--ink-soft); background: var(--card); color: var(--ink); cursor: pointer; }
+.token:disabled { opacity: 0.5; cursor: default; }
+.token[aria-pressed='true'] { border-color: var(--ink); border-width: 2px; font-weight: 700; }
+.item-line { display: flex; gap: 8px; }
+.glyph-row { display: flex; gap: 8px; overflow-x: auto; }
+.glyph-pair { display: flex; flex-direction: column; gap: 2px; }
+.glyph-meaning { display: flex; align-items: center; gap: 8px; }
+.word-card { background: var(--card); border-radius: 12px; padding: 16px; display: flex; gap: 12px; align-items: baseline; }
+.word-card.reached { background: var(--bridge-container); }
+.word-card .label { font-size: 0.8rem; }
+.word-card .word { font-size: 1.25rem; font-weight: 600; }
+.puzzle h2 { font-size: 1.1rem; }
+.quote-card { margin: 0; padding: 20px; border-radius: 12px; background: var(--first-line-container); font-size: 1.35rem; font-style: italic; }
+.chip { padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--ink-soft); background: var(--card); }
+.book-results { margin: 0; padding: 0; list-style: none; }
+.book-result { font: inherit; color: inherit; text-align: left; background: none; border: 0; width: 100%; min-height: 44px; padding: 8px 0; display: flex; flex-direction: column; cursor: pointer; }
+.book-result:disabled { opacity: 0.5; cursor: default; }
+.shelf { display: flex; flex-direction: column; gap: 8px; }
+.shelf-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.shelf-card { background: var(--card); border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 12px; position: relative; }
+.shelf-card.locked { background: var(--shelf-container); }
+.shelf-card.lifted { opacity: 0.85; z-index: 1; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); }
+.shelf-text { flex: 1; display: flex; flex-direction: column; }
+.shelf-mark { font-weight: 700; color: var(--shelf-accent); }
+.drag-handle { touch-action: none; cursor: grab; user-select: none; min-width: 32px; min-height: 44px; display: flex; align-items: center; justify-content: center; color: var(--ink-soft); }
+.icon-btn { font: inherit; width: 44px; min-height: 44px; border-radius: 12px; border: 1.5px solid var(--ink-soft); background: transparent; color: var(--ink); cursor: pointer; }

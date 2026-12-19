@@ -20,6 +20,11 @@ class BrandStringsTest {
     }
 
     @Test
+    fun `share link points at the web app`() {
+        assertEquals("https://marioruidacosta.github.io/DailyTrio/app/", context.getString(R.string.share_link))
+    }
+
+    @Test
     fun `app name is Brainshelf`() {
         assertEquals("Brainshelf", context.getString(R.string.app_name))
     }
