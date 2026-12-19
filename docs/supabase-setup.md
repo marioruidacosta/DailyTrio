@@ -162,9 +162,11 @@ Check (SQL editor):
 select count(*) from puzzles;   -- 66 after the first run
 ```
 
-## 8. Moderation review (Owner, SQL editor)
+## 8. Moderation review (Owner)
 
-Until the admin page exists:
+Use the admin page first: open `https://marioruidacosta.github.io/DailyTrio/app/#/admin` (Profile shows an Admin link for the owner). It lists the players the server has hidden, with their report counts, and has Restore photo, Restore username and Remove account. Remove deletes the photo first, then the account. The page works only for the ids in the `admin` function's `ADMIN_USER_IDS` secret; everyone else sees "Not allowed".
+
+If the admin page is unavailable, the same steps work in the SQL editor:
 
 1. See who is flagged:
    ```sql
