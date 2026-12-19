@@ -68,6 +68,8 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           npm run build
+          # TensorFlow.js and nsfwjs stay lazy: not imported or preloaded by the page, not precached by the worker.
+          node scripts/check-build.mjs
           mkdir -p ../_site/app
           cp -a dist/. ../_site/app/
 
@@ -77,6 +79,8 @@ jobs:
 
   deploy:
     needs: build
+    # A manual run from another branch builds and checks, but only main is ever published.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
